@@ -89,7 +89,7 @@ export async function loadHighlighter(language: string) {
         }).tokens
 
       // ANSI has no grammar state, so each line is tokenized on its own and
-      // gets the same colors whether it arrives in one piece or streams.
+      // gets the same colours whether it arrives in one piece or streams.
       const tokens = lang === 'ansi'
         ? code.split('\n').flatMap(line => tokenize(line))
         : tokenize(code)

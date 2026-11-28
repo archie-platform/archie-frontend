@@ -20,5 +20,5 @@ docker run --rm -p 8080:8080 archie-frontend
 ```
 
 The image serves the dashboard on port 8080 as a non-root user. Route `/api`,
-`/oauth2` and `/webhooks` to the backend on the same host, and everything else
+`/oauth2` and `/hooks` to the backend on the same host, and everything else
 to this image.

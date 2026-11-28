@@ -35,10 +35,10 @@ export function compact(n: number | null | undefined): string {
 }
 
 /** A cost in US dollars: "$1.23", and "$0.0023" for a sub-cent amount. A null
- * cost means work that could not be priced, not free work, so it reads "—"
+ * cost means work that could not be priced, not free work, so it reads as an em dash
  * rather than "$0". */
 export function usd(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "—";
+  if (value == null || !Number.isFinite(value)) return "\u2014";
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",

@@ -10,7 +10,7 @@ import test from "node:test";
 /**
  * Behaviour check for the chat bar's "More" menu (issue #1862): the button
  * must open its popover on screen, the tooltip must keep its accessible name,
- * and the menu items must run. Rendered behavior needs a real browser, so this
+ * and the menu items must run. Rendered behaviour needs a real browser, so this
  * drives the dev server in headless Chrome over CDP and mocks only the HTTP
  * API inside the page. It skips when no Chrome binary is installed.
  */

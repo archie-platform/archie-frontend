@@ -8,7 +8,7 @@ agent uses one policy.
 **archie-frontend** is the archie-platform dashboard. It ships as its own image
 (static files on unprivileged nginx) beside the backend image from
 archie-core, and each is released independently. Compose and the Helm chart
-run both on one host: the ingress sends `/api`, `/oauth2` and `/webhooks` to
+run both on one host: the ingress sends `/api`, `/oauth2` and `/hooks` to
 the backend and every other path here.
 
 `contract/` holds the backend contract this dashboard is checked against: the
@@ -170,6 +170,7 @@ assertion before the fix; a test that passes either way gets deleted.
 pnpm run check         # page catalogue, tests, typecheck and build: the gate
 pnpm dev               # Vite, proxying the API to ARCHIE_DEV_API
 pnpm audit             # after dependency changes
+vale <changed files>   # prose in Markdown and TypeScript comments; vale sync once first
 ```
 
 - `pnpm run check` gates the commit: `pnpm run check && git commit ...`. Never

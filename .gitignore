@@ -3,3 +3,12 @@ dist/
 .vite/
 *.tsbuildinfo
 e2e/out/
+# Vale synced packages (recreated by `vale sync`). House rules and vocabulary
+# stay tracked.
+/.vale/styles/*
+!/.vale/styles/Archie/
+!/.vale/styles/config/
+/.vale/styles/config/*
+!/.vale/styles/config/vocabularies/
+/.vale/styles/config/vocabularies/*
+!/.vale/styles/config/vocabularies/Archie/

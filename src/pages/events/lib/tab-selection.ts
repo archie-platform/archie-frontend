@@ -3,7 +3,7 @@
  *
  * Held apart from EventsPage so it can be tested without a browser: the page
  * owns the components and the query string, this owns the decision. It imports
- * nothing at all, which is what the test harness needs -- no Vue, no alias, no
+ * nothing at all, which is what the tests need -- no Vue, no alias, no
  * component load.
  */
 

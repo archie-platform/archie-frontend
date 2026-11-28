@@ -25,7 +25,7 @@ export interface SettingsSchema {
   additionalProperties?: SettingsSchema;
 }
 
-/** One registered step type, as the control-plane catalog serves it. */
+/** One registered step type, as the control-plane catalogue serves it. */
 export interface StepTypeInfo {
   name: string;
   /** The name editors show for the step type. */

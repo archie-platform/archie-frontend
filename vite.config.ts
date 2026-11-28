@@ -35,7 +35,8 @@ export default defineConfig({
       "/healthz": { target: apiTarget, changeOrigin: false },
       "/readyz": { target: apiTarget, changeOrigin: false },
       "/health": { target: apiTarget, changeOrigin: false },
-      "/webhooks": { target: apiTarget, changeOrigin: false },
+      "/hooks": { target: apiTarget, changeOrigin: false },
+      "/oauth2": { target: apiTarget, changeOrigin: false },
     },
   },
 });
