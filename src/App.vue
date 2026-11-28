@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { errors } from "@/copy/errors";
+import { START_LOCATION, useRoute, useRouter } from "vue-router";
+
+import AccountEntry from "@/accounts/AccountEntry.vue";
+import { useAccountsStore } from "@/accounts/accounts";
+
+import ChatDock from "@/chat/ChatDock.vue";
+import CommandPalette from "@/components/command-palette/CommandPalette.vue";
+import AccountMenu from "@/components/topbar/AccountMenu.vue";
+import OrgCrumb from "@/components/topbar/OrgCrumb.vue";
+import ChatTopbarButton from "@/chat/ChatTopbarButton.vue";
+import AppSidebar from "@/components/AppSidebar.vue";
+import SectionCrumb from "@/components/topbar/SectionCrumb.vue";
+import Brand from "@/components/topbar/Brand.vue";
+import Logo from "@/components/topbar/Logo.vue";
+import ConnectionPill from "@/components/topbar/ConnectionPill.vue";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { layoutComponent, resolveLayout } from "@/layouts";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { hiddenPaths, navTree } from "@/lib/nav";
+import { pageTitle } from "@/lib/page-title";
+import { useSessionStore } from "@/stores/session";
+import { Toaster } from "vue-sonner";
+import "vue-sonner/style.css";
+
+const reauthenticate=new URLSearchParams(window.location.search).has("reauth");
+const accounts=useAccountsStore();
+const session = useSessionStore();
+const route = useRoute();
+const router = useRouter();
+const canvasLayout = computed(() => resolveLayout(route.meta) === "canvas");
+const hidden = computed(() => hiddenPaths(session.sections));
+const sectionLink = computed(() =>
+  route.meta.nav === false && typeof route.meta.navPath === "string"
+    ? route.meta.navPath
+    : undefined,
+);
+const detailCrumb = computed(() => {
+  if (route.meta.nav !== false || !("id" in route.params) || !route.params.id) return "";
+  const id = String(route.params.id);
+  return route.name === "run" ? id.slice(0, 8) : id;
+});
+// The redirect below must not run during the router's first navigation: route
+// is still the start location then, so a deep link would be replaced by the
+// landing page before it resolves.
+const routerReady = ref(false);
+void router.isReady().then(() => {
+  routerReady.value = true;
+});
+const main = ref<HTMLElement | null>(null);
+// A page the caller may not open is not reachable by URL either: the nav drops
+// it, so a bookmark or a chat link must not land on a form whose saves the
+// control plane refuses.
+watch([() => route.path, hidden], () => {
+  if (!routerReady.value) return;
+  if (!hidden.value.includes(typeof route.meta.navPath === "string" ? route.meta.navPath : route.path)) return;
+  // Home may be hidden too, so land on the first destination that is served.
+  const first = navTree(hidden.value).flatMap((node) => (node.kind === "link" ? [node.entry] : node.items))[0];
+  void router.replace(first ? first.path : "/account");
+});
+// The tab keeps the served page's title until the router has resolved the
+// address the browser opened: writing one for the start location reads as a
+// missing page for as long as that takes.
+watch(() => [route.path, accounts.instance, routerReady.value], () => {
+  const scope = route.meta.org ? "Organisation" : route.meta.settings ? "Instance" : "";
+  const title = pageTitle(routerReady.value, typeof route.meta.label === "string" ? route.meta.label : "", scope, accounts.instance ?? "", errors.base.notFound.title);
+  if (title) document.title = title;
+}, { immediate: true });
+// A page load keeps focus at the top so the skip link is the first keyboard
+// stop; later navigations move focus to the new page.
+router.afterEach(async (to, from) => {
+  if (from === START_LOCATION || to.path === from.path) return;
+  await nextTick();
+  main.value?.focus({ preventScroll: true });
+});
+
+onMounted(() => {void accounts.load();});
+// A failed startup read retries on an interval, so a proxy or daemon that
+// comes back does not need a manual reload.
+let retryTimer: ReturnType<typeof setInterval> | undefined;
+watch(() => accounts.error, (message) => {
+  if (message && retryTimer === undefined) retryTimer = setInterval(() => void accounts.load(), 5000);
+  if (!message && retryTimer !== undefined) { clearInterval(retryTimer); retryTimer = undefined; }
+});
+onBeforeUnmount(() => { if (retryTimer !== undefined) clearInterval(retryTimer); });
+watch(() => accounts.status?.user, (user) => {
+ if (!user || reauthenticate) return;
+ session.initialize();
+  // Asked for once, after the shell is up: the nav paints immediately and
+  // loses the entries this process cannot back a moment later, rather than
+  // holding the page behind a request. A failed read hides nothing.
+  void session.loadCapabilities();
+});
+</script>
+
+<template>
+  <main v-if="!accounts.status" class="mx-auto flex min-h-[90dvh] max-w-md flex-col justify-center px-5 py-10">
+    <Card class="gap-0 px-6 py-6 shadow-sm">
+      <div class="mb-2"><Logo /></div>
+      <template v-if="accounts.error">
+        <h1 class="text-title font-medium">{{ errors.app.unreachable }}</h1>
+        <Alert variant="destructive" class="mt-4"><AlertDescription>{{ accounts.error }}</AlertDescription></Alert>
+        <p class="text-caption mt-3 text-fg-muted">{{ errors.app.retrying }}</p>
+      </template>
+      <p v-else class="mt-2" role="status">Connecting to Archie…</p>
+    </Card>
+  </main>
+  <AccountEntry v-else-if="!accounts.status.user || accounts.status.setup_required || reauthenticate" />
+  <TooltipProvider v-else :delay-duration="350">
+    <SidebarProvider class="bg-[var(--workspace)]">
+      <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-[60] focus:rounded-md focus:bg-card focus:px-3 focus:py-2">Skip to main content</a>
+      <AppSidebar :hidden="hidden" />
+      <SidebarInset class="min-w-0 bg-[var(--workspace)] md:ml-[var(--chat-pin-l,0px)] md:mr-[var(--chat-pin-r,0px)]" :class="canvasLayout && 'max-md:h-dvh'">
+        <header class="bg-card border-border-strong sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 shadow-[var(--shadow-sm)] sm:px-4">
+          <Brand />
+          <Breadcrumb class="max-md:min-w-0">
+            <BreadcrumbList class="flex-nowrap gap-1 sm:gap-1">
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><OrgCrumb /></BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><SectionCrumb :hidden="hidden" :link="sectionLink" /></BreadcrumbItem>
+              <template v-if="detailCrumb">
+                <BreadcrumbSeparator class="max-md:hidden" />
+                <BreadcrumbItem class="min-w-0 max-md:hidden"><BreadcrumbPage class="truncate" :class="route.name === 'run' && 'font-mono'">{{ detailCrumb }}</BreadcrumbPage></BreadcrumbItem>
+              </template>
+            </BreadcrumbList>
+          </Breadcrumb>
+          <div class="ml-auto flex shrink-0 items-center gap-4 max-sm:gap-1">
+            <ConnectionPill />
+            <CommandPalette :hidden="hidden" />
+            <ChatTopbarButton v-if="session.sections?.chat !== false" />
+            <span><AccountMenu /></span>
+          </div>
+        </header>
+        <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
+          :class="canvasLayout && 'max-md:flex max-md:min-h-0 max-md:flex-col'">
+          <!--
+            Keyed on the path and its parameters but not the query: a query-only
+            change is an entry state, so the page keeps the operator's filters,
+            while two different :id values get fresh instances -- without that
+            the second id diffs the first one in place and the previous task's
+            open tab stays open on the next.
+          -->
+          <RouterView v-slot="{ Component, route }">
+            <component :is="layoutComponent(route.meta)">
+              <component :is="Component" :key="route.path" />
+            </component>
+          </RouterView>
+        </div>
+      </SidebarInset>
+      <ChatDock v-if="session.sections?.chat !== false" />
+    </SidebarProvider>
+    <Toaster position="bottom-right" rich-colors close-button />
+  </TooltipProvider>
+</template>

@@ -1,0 +1,136 @@
+<script setup lang="ts">
+import { computed, onMounted } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+
+import PageHeader from "@/base/PageHeader.vue";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { MetadataList } from "@/components/ui/metadata-list";
+import { ReadError } from "@/components/ui/read-error";
+import { Section } from "@/components/ui/section";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Timestamp } from "@/components/ui/timestamp";
+import { api } from "@/lib/api";
+import { useRead } from "@/lib/use-read";
+
+definePage({
+  name: "controls-guard",
+  meta: {
+    label: "Guard",
+    nav: false,
+    navPath: "/controls/guards",
+    section: "controls",
+  },
+});
+
+const route = useRoute("controls-guard");
+const id = computed(() => String(route.params.id));
+
+const { data, error, reload } = useRead(() => api.guards());
+onMounted(() => void reload());
+
+const guard = computed(() => {
+  const list = data.value ?? [];
+  return list.find((j) => j.installation_id === id.value || j.name === id.value) ?? null;
+});
+
+const statusLabel = computed(() => {
+  const g = guard.value;
+  if (!g) return "";
+  if (g.built_in || g.state === "running") return "Running";
+  if (g.state === "failed" || g.error) return "Failed";
+  return g.enabled === false ? "Disabled" : g.state || "Stopped";
+});
+
+const statusVariant = computed(() => {
+  const g = guard.value;
+  if (!g) return "idle" as const;
+  if (g.built_in || g.state === "running") return "ok" as const;
+  if (g.state === "failed" || g.error) return "danger" as const;
+  return "idle" as const;
+});
+
+const details = computed(() => {
+  const g = guard.value;
+  if (!g) return [];
+  return [
+    { label: "Kind", value: g.built_in ? "Built-in" : "Extension" },
+    { label: "Mode", value: g.advisory ? "Advisory" : "Enforcing" },
+    { label: "Status", value: statusLabel.value },
+    ...(g.package ? [{ label: "Package", value: g.package, mono: true }] : []),
+    ...(g.version ? [{ label: "Version", value: g.version, mono: true }] : []),
+    ...(g.scope ? [{ label: "Scope", value: g.scope }] : []),
+    ...(g.installation_id ? [{ label: "Installation", value: g.installation_id, mono: true }] : []),
+    ...(g.digest ? [{ label: "Digest", value: g.digest, mono: true }] : []),
+  ];
+});
+
+const settingsEntries = computed(() => {
+  const g = guard.value;
+  if (!g?.settings) return [];
+  const labels = new Map((g.settings_schema ?? []).map((f) => [f.key, f.label || f.key]));
+  return Object.entries(g.settings).map(([key, value]) => ({
+    label: labels.get(key) ?? key,
+    value,
+    mono: true,
+  }));
+});
+</script>
+
+<template>
+  <div>
+    <PageHeader :title="guard?.name ?? id">
+      <template #actions>
+        <Button as-child variant="outline" size="sm"><RouterLink to="/controls/guards">All guards</RouterLink></Button>
+        <Button
+          v-if="guard && !guard.built_in && guard.installation_id"
+          as-child
+          size="sm"
+        ><RouterLink :to="{ path: '/settings/extensions', query: { tab: 'installations', configure: guard.installation_id } }">Configure</RouterLink></Button>
+      </template>
+    </PageHeader>
+
+    <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
+    <Skeleton v-else-if="!data" class="h-32 w-full" />
+    <Empty v-else-if="!guard">
+      <EmptyHeader><EmptyTitle>Guard not found</EmptyTitle></EmptyHeader>
+    </Empty>
+    <div v-else class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <Badge :variant="guard.advisory ? 'idle' : 'ok'" :title="guard.latest?.advisory_reason || undefined">{{ guard.advisory ? "Advisory" : "Enforcing" }}</Badge>
+        <Badge :variant="statusVariant">{{ statusLabel }}</Badge>
+        <Badge v-if="guard.built_in" variant="outline">Built-in</Badge>
+        <Badge v-if="guard.scope" variant="outline">{{ guard.scope }}</Badge>
+      </div>
+
+      <Alert v-if="guard.error" variant="destructive">
+        <AlertDescription>{{ guard.error }}</AlertDescription>
+      </Alert>
+
+      <Section title="Details">
+        <MetadataList :rows="details" />
+      </Section>
+
+      <Section title="Last evaluation">
+        <template v-if="guard.latest">
+          <div class="flex flex-wrap items-center gap-2 text-caption">
+            <Timestamp v-if="guard.latest.at" :at="guard.latest.at" />
+            <span v-if="guard.latest.model" class="font-mono">{{ guard.latest.model }}</span>
+            <Badge v-if="guard.latest.answer" variant="outline">{{ guard.latest.answer }}</Badge>
+            <Badge v-if="guard.latest.trusted === false" variant="warn">Not trusted</Badge>
+          </div>
+          <p v-if="guard.latest.advisory_reason" class="mt-2 text-caption text-fg-muted">{{ guard.latest.advisory_reason }}</p>
+        </template>
+        <Empty v-else>
+          <EmptyHeader><EmptyTitle>No evaluations yet</EmptyTitle></EmptyHeader>
+        </Empty>
+      </Section>
+
+      <Section v-if="settingsEntries.length" title="Settings">
+        <MetadataList :rows="settingsEntries" />
+      </Section>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed, onMounted } from "vue";
+import { RouterLink } from "vue-router";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Item, ItemGroup } from "@/components/ui/item";
+import { ReadError } from "@/components/ui/read-error";
+import { Section } from "@/components/ui/section";
+import { Timestamp } from "@/components/ui/timestamp";
+import { api } from "@/lib/api";
+import { waitsOnPerson } from "@/lib/needs-attention";
+import { useRead } from "@/lib/use-read";
+import { useLiveResource } from "@/stores/session";
+
+/** What waits on a person: approval requests, and runs a step parked. Each
+ * links to the run that needs the answer. */
+const approvals = useRead(() => api.approvals());
+const runs = useRead(() => api.runs(50));
+function reload(): void {
+  void approvals.reload();
+  void runs.reload();
+}
+onMounted(reload);
+useLiveResource("work", reload);
+
+interface Waiting {
+  key: string;
+  badge: string;
+  title: string;
+  caption: string;
+  run: string;
+  at?: string;
+}
+
+const waiting = computed<Waiting[]>(() => [
+  ...(approvals.data.value ?? [])
+    .filter((a) => waitsOnPerson(a, undefined))
+    .map((a) => ({
+      key: `approval:${a.id}`,
+      badge: "Approval",
+      title: a.summary || a.action,
+      caption: [a.action, a.target].filter(Boolean).join(" on "),
+      run: a.run_id,
+      at: a.requested_at,
+    })),
+  ...(runs.data.value ?? [])
+    .filter((r) => waitsOnPerson(undefined, r))
+    .map((r) => ({
+      key: `run:${r.id}`,
+      badge: "Parked",
+      title: r.workflow,
+      caption: r.detail || r.error || "",
+      run: r.id,
+      at: r.created_at,
+    })),
+]);
+
+// Each row is cheap, but the full list is one click away on the runs page.
+const shown = computed(() => waiting.value.slice(0, 5));
+const error = computed(() => approvals.error.value || runs.error.value);
+</script>
+
+<template>
+  <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
+  <Section v-else-if="waiting.length" title="Needs attention" class="mb-0">
+    <template #action>
+      <Button variant="ghost" size="sm" as-child><RouterLink to="/runs">{{ waiting.length > shown.length ? `All ${waiting.length}` : "All runs" }}</RouterLink></Button>
+    </template>
+    <ItemGroup>
+      <Item v-for="item in shown" :key="item.key" as="li" variant="outline" size="xs">
+        <Badge variant="warn">{{ item.badge }}</Badge>
+        <div class="min-w-0 flex-1">
+          <RouterLink :to="`/runs/${item.run}`" class="block truncate font-medium hover:underline">{{ item.title }}</RouterLink>
+          <p class="truncate text-caption text-fg-muted">
+            {{ item.caption }}<template v-if="item.at"> · <Timestamp :at="item.at" /></template>
+          </p>
+        </div>
+        <Button as-child size="sm"><RouterLink :to="`/runs/${item.run}`">Review</RouterLink></Button>
+      </Item>
+    </ItemGroup>
+  </Section>
+</template>

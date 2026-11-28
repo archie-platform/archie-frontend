@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import PolicyText from "@/controls/PolicyText.vue";
+
+definePage({
+  name: "controls",
+  // Legacy ?tab= links land on the dedicated sub-routes.
+  beforeEnter: (to) => {
+    const { tab, ...query } = to.query;
+    if (tab === "guards") return { path: "/controls/guards", query, replace: true };
+    if (tab === "action-types") return { path: "/controls/action-types", query, replace: true };
+    return true;
+  },
+  meta: {
+    label: "Controls",
+    description: "Hard rules, change-request rules, guards and action types.",
+    navPath: "/controls",
+    section: "controls",
+  },
+});
+</script>
+
+<template>
+  <div>
+    <PolicyText kind="hard-rules" title="Hard rules" />
+    <PolicyText kind="change-request" title="Change-request rules" />
+  </div>
+</template>

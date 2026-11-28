@@ -1,0 +1,12 @@
+{
+  "name": "archie-e2e",
+  "private": true,
+  "description": "Validation of a running local stack; never part of the gate",
+  "scripts": {
+    "check": "node run.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.64.0"
+  },
+  "packageManager": "pnpm@12.10.1"
+}

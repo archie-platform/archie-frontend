@@ -1,0 +1,129 @@
+# e2e
+
+Browser checks of the dashboard against a running backend, run by hand or by
+an agent, never by CI. They need a disposable backend with its own PostgreSQL
+database, the Vite dev server and Chromium.
+
+| File | What it does |
+| --- | --- |
+| `seed.sh` | Seeds the backend through the dashboard API; safe to rerun |
+| `webhook-send.sh` | Sends sample webhook deliveries; `seed.sh` uses it |
+| `run.cjs` | Runs `checks/*.cjs` in Chromium; screenshots, manifest and `report.html` to `out/<stamp>/` |
+| `checks/` | One module per behaviour |
+| `results/` | One committed report per release |
+
+## Run
+
+Start a disposable backend (see the archie-core repository) and point Vite at
+it:
+
+```bash
+ARCHIE_DEV_API=http://127.0.0.1:8484 pnpm dev
+ARCHIE_E2E_API=http://127.0.0.1:8484 bash e2e/seed.sh
+node e2e/run.cjs                             # list available checks
+node e2e/run.cjs audit-redirect              # one check
+node e2e/run.cjs all                         # all checks
+node e2e/run.cjs --headed accessibility      # watch a check in Chromium
+```
+
+Headless is the default. `--headed` opens visible Chromium and slows browser
+actions to 150ms so you can follow them; assertions and saved evidence are the
+same in both modes. The terminal prints each check before it starts. Headed mode
+requires a graphical desktop.
+
+The seed creates a local test administrator: `operator@example.test`, password
+`archie-local-e2e-password`. Use it at `http://localhost:5173`; the browser
+checks sign in with the same account. These are test fixtures for this
+loopback-only stack. To use an existing test account, set `ARCHIE_E2E_EMAIL`
+and `ARCHIE_E2E_PASSWORD` for both seeding and browser checks. Seeding never
+resets an existing account or deletes test data.
+
+The first run needs `pnpm install --dir e2e` and `pnpm --dir e2e exec playwright
+install chromium`. The cloud environment ships Chromium and Playwright
+preinstalled; run with `NODE_PATH=$(pnpm root -g)`.
+
+## Mocked settings review
+
+With the dashboard running on local Vite and the browser dependencies installed,
+run `node e2e/settings-save.cjs http://127.0.0.1:5173`. Playwright intercepts the
+API in the browser; this check needs neither sign-in nor a running backend.
+Set `CHROME_BIN` to use an installed Chromium instead of Playwright's browser.
+
+## Single-binary smoke check
+
+Point this check at an already running, disposable `archie` instance with its
+own PostgreSQL database and no external delivery connectors. Set
+`ARCHIE_SMOKE_TOKEN` to that instance's bootstrap token and
+`ARCHIE_SMOKE_URL` to its IPv4 loopback URL (for example
+`http://127.0.0.1:8080`), then run:
+
+```bash
+node e2e/archie-smoke.cjs
+```
+
+The check saves a workflow and a one-minute schedule, then verifies that its
+run links back to the schedule event and appears in the composer. It disables
+the schedule after the check but leaves records for inspection. The check needs
+no model or forge.
+If Archie is running in WSL and its loopback URL is not reachable from
+Windows, run the check with Node in the same Linux environment as Archie.
+If the schedule starts but the run does not finish, check the `events` and
+`runs` logs; readiness alone does not verify that either worker can claim work.
+
+## Release evidence
+
+```bash
+node e2e/run.cjs --record v1.54.0 all
+```
+
+writes `results/v1.54.0.md`, the pass, fail or skip of every check for
+that release. Commit it with the release. Screenshots stay in `out/`.
+
+## Writing a check
+
+A module in `checks/` exports `async ({ page, go, shot, fail, skip, settled, attach, tolerate })`.
+
+- `go(path)` loads a dashboard route: `waitUntil: 'load'` plus 1200ms.
+  Wait for elements, never for `networkidle`: the event stream never goes idle.
+- `shot(label)` saves `<check>-<kebab>[-<w>x<h>].png` after a short settle,
+  and records `{file, w, h, check}` in the manifest. The label becomes a slug,
+  so `shot('/')` becomes `routes-home.png`; a viewport other than the
+  1440x900 default adds a suffix (`-390x844`). Repeated labels get `-2`,
+  `-3`, so the test runner keeps every capture.
+- `fail(msg)` records a problem without stopping.
+- `skip(reason)` stops the check and records a skip: a missing
+  precondition, never a failure.
+- `tolerate(re)` ignores console errors matching `re`, for a response the page survives by design.
+- `attach(name, data)` saves a non-image artifact as `<check>-<name>`.
+- `settled(sel?)` waits for a selector or URL, then settles briefly.
+  It is the test runner's wait; checks need no capture wrapper or
+  ad-hoc sleeps around screenshots.
+
+Each check gets a fresh page at 1440x900 with the login `storageState`;
+a check that needs a phone viewport resizes it itself to 390x844.
+Those are the only two viewports in use. A throw, a `fail`, or any
+console or page error fails the check. One module covers one behaviour.
+Families share a prefix: `audit-*` for the audit page (redirect,
+filters, revert, runtime, views-export, retention-live, phone), and
+`workflow-*` for the canvas (loading, validation, phone-layout, logic).
+`chat-composer` covers chat input, and `chat-dock-*` covers the chat dock (pin,
+drag-cancel, layout, resize, drafts, picker, phone).
+
+`routes` loads every static route and flags text with stray leading,
+trailing or doubled spaces. `seeded` checks the seed is visible.
+`routes` visits `/logs` but the whitespace lint skips it: log lines are
+data, not copy.
+
+## Output
+
+Every run writes `out/<stamp>/` with the screenshots,
+`results.json` (the manifest: `{check, ok, ms, problems, artifacts[]}`,
+plus `skipped`/`skipReason` for skips) and `report.html`. The report is a
+self-contained test record with the commit, totals and one row per check (status,
+time, message and that check's artifacts, screenshots inline). `attach(name, data)`
+adds a non-image artifact to the current check; a failed check also gets a
+`failure` screenshot.
+
+Exits: 0 when every check passes or skips, 1 when any check fails,
+2 when the test runner itself errors. `ARCHIE_E2E_URL` points the run at
+a dashboard other than `http://localhost:5173`.

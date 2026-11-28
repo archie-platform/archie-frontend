@@ -1,0 +1,103 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from "vue";
+import { Plus } from "@lucide/vue";
+
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { ReadError } from "@/components/ui/read-error";
+import type { ExtensionScope } from "@/lib/api";
+import { useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
+import { useOrgStore } from "@/stores/org";
+import CatalogueInstallDialog from "./components/CatalogueInstallDialog.vue";
+import CataloguePreviewDialog from "./components/CataloguePreviewDialog.vue";
+import ExtensionsMarketplace from "./components/ExtensionsMarketplace.vue";
+import PackageVersionsDialog from "./components/PackageVersionsDialog.vue";
+
+definePage({
+  name: "settings-extensions-marketplace",
+  meta: {
+    navPath: "/settings",
+    settings: true,
+    label: "Extension marketplace",
+    description: "Available extensions from the configured catalogue.",
+    section: "extension_catalogue",
+  },
+});
+
+const store = useExtensionsStore();
+const org = useOrgStore();
+onMounted(() => void Promise.all([store.load(), org.loadOrg()]));
+
+// A new installation may be owned by the instance when the caller administers
+// it, by their organisation when they own it, and always by themselves.
+const scopes = computed<ExtensionScope[]>(() => {
+  const out: ExtensionScope[] = [];
+  if (org.instanceAdmin) out.push("instance");
+  if (org.org?.role === "owner") out.push("org");
+  out.push("person");
+  return out;
+});
+
+const sourceLocation = ref("");
+const sourceKey = ref("");
+watch(
+  () => store.source,
+  (view) => {
+    sourceLocation.value = view.source?.location ?? "";
+    sourceKey.value = view.source?.public_key ?? "";
+  },
+  { immediate: true },
+);
+async function saveSource(): Promise<void> {
+  if (await store.saveSource(sourceLocation.value.trim(), sourceKey.value.trim())) {
+    sourceLocation.value = store.source.source?.location ?? "";
+    sourceKey.value = store.source.source?.public_key ?? "";
+  }
+}
+
+const installing = ref<CatalogueEntry | null>(null);
+const installOpen = ref(false);
+function openInstall(entry: CatalogueEntry): void {
+  installing.value = entry;
+  installOpen.value = true;
+}
+
+const previewing = ref<CatalogueEntry | null>(null);
+const previewOpen = ref(false);
+function openPreview(entry: CatalogueEntry): void {
+  previewing.value = entry;
+  previewOpen.value = true;
+}
+
+const versionsOf = ref("");
+const versionsOpen = ref(false);
+function openVersions(name: string): void {
+  versionsOf.value = name;
+  versionsOpen.value = true;
+}
+</script>
+
+<template>
+  <div>
+    <Collapsible v-if="org.instanceAdmin" class="mb-3" :default-open="!store.source.configured && !!store.catalogueError">
+      <CollapsibleTrigger class="cursor-pointer text-caption text-fg-muted">
+        Catalogue source<span v-if="store.source.default" class="ml-1.5">(Archipelago)</span><span v-else-if="store.source.source?.location" class="ml-1.5 font-mono text-fg-subtle">({{ store.source.source.location }})</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <form class="mt-2 flex flex-wrap items-end gap-2" @submit.prevent="saveSource">
+          <Input v-model="sourceLocation" class="max-w-96 font-mono" placeholder="https://… or /path/to/catalogue.json" aria-label="Catalogue location" />
+          <Input v-model="sourceKey" class="max-w-96 font-mono" placeholder="base64 Ed25519 public key" aria-label="Catalogue public key" />
+          <Button type="submit" size="sm" :disabled="!!store.busy"><Plus data-icon="inline-start" />Save</Button>
+          <Button v-if="store.source.default === false" type="button" variant="outline" size="sm" :disabled="!!store.busy" @click="store.resetSource()">Reset to Archipelago</Button>
+        </form>
+      </CollapsibleContent>
+    </Collapsible>
+    <ReadError v-if="store.catalogueError" :message="store.catalogueError" retry-label="Retry" @retry="store.load()" />
+    <ExtensionsMarketplace v-else @install="openInstall" @versions="openVersions" @preview="openPreview" />
+
+    <CataloguePreviewDialog v-model:open="previewOpen" :entry="previewing" />
+    <CatalogueInstallDialog v-model:open="installOpen" :entry="installing" :scopes="scopes" />
+    <PackageVersionsDialog v-model:open="versionsOpen" :name="versionsOf" />
+  </div>
+</template>

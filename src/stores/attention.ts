@@ -1,0 +1,22 @@
+import { defineStore } from "pinia";
+import { ref } from "vue";
+
+import { api } from "../lib/api.ts";
+import { needsAttention } from "../lib/needs-attention.ts";
+
+/** How much waits on a person, as the shell badges it on every page. Read from
+ * the two operations that answer it, so a page shows the count without loading
+ * the dashboard. */
+export const useAttentionStore = defineStore("attention", () => {
+  const count = ref(0);
+
+  async function load(): Promise<void> {
+    // A failed read keeps the last count: the badge is a hint, and a blink to
+    // zero would read as nothing waiting.
+    const [approvals, runs] = await Promise.all([api.approvals().catch(() => undefined), api.runs(50).catch(() => undefined)]);
+    if (approvals === undefined && runs === undefined) return;
+    count.value = needsAttention(approvals ?? [], runs ?? []);
+  }
+
+  return { count, load };
+});

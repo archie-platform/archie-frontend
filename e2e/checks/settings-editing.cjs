@@ -1,0 +1,32 @@
+// Draft edits only: no saved configuration is changed.
+const assert = require('node:assert/strict');
+module.exports = async ({ page, go, shot }) => {
+  await go('/settings/channels');
+  const workspace = page.getByLabel('Workspace', { exact: true });
+  assert.equal(await page.getByRole('region', { name: 'Unsaved changes' }).count(), 0, 'unsaved bar before any edit');
+  await workspace.fill('/srv/e2e-workspace');
+  await page.getByRole('link', { name: 'Models', exact: true }).click();
+  await page.getByRole('heading', { name: 'Models' }).waitFor();
+  await page.getByRole('link', { name: 'Channels', exact: true }).click();
+  assert.equal(await page.getByLabel('Workspace', { exact: true }).inputValue(), '/srv/e2e-workspace', 'edit lost on navigation');
+  const form = await page.getByText('Chat session defaults', { exact: true }).evaluate(el => el.closest('[data-slot="card"]').getBoundingClientRect().width);
+  assert.ok(form <= 850, `settings form stretched to ${form}px`);
+  const review = page.getByRole('button', { name: 'Review and save', exact: true });
+  await review.scrollIntoViewIfNeeded();
+  const unobscured = await review.evaluate(el => { const r=el.getBoundingClientRect(); const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return hit && el.contains(hit); });
+  assert.ok(unobscured, 'Review and save is covered');
+  await review.click();
+  await page.getByRole('heading', { name: /^Review \d/ }).waitFor();
+  await page.getByText('/srv/e2e-workspace', { exact: false }).last().waitFor();
+  await shot('review');
+  await page.getByRole('button', { name: 'Discard all', exact: true }).click();
+  assert.equal(await page.getByRole('region', { name: 'Unsaved changes' }).count(), 0);
+  assert.equal(await page.getByLabel('Workspace', { exact: true }).inputValue(), '', 'discard kept the edit');
+  await page.setViewportSize({width:390,height:844});
+  await page.getByLabel('Workspace', { exact: true }).fill('/srv/e2e-workspace');
+  const mobileReview=page.getByRole('button',{name:'Review and save',exact:true});
+  await mobileReview.scrollIntoViewIfNeeded();
+  assert.ok(await mobileReview.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}), 'mobile save action covered');
+  await shot('mobile');
+  await page.getByRole('button',{name:'Discard',exact:true}).click();
+};
