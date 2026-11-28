@@ -63,7 +63,7 @@ export function archieWebMcpTools(client: DashboardApi): WebMcpTool[] {
     {
       name: "daemon_health",
       description:
-        "Read archied's readiness and the health of its components. Read-only.",
+        "Read the backend's readiness and the health of its components. Read-only.",
       inputSchema: {
         type: "object",
         properties: {},

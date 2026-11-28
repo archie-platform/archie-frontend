@@ -1,5 +1,5 @@
 /**
- * The delivered count: work that finished and left archied's hands.
+ * The delivered count: work that finished and left the backend's hands.
  *
  * A workflow can end a run `completed` instead of `merged` -- a no-change
  * build, or a triage that needed no code -- so a surface that reads `merged`
