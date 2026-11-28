@@ -1,4 +1,4 @@
-// Single place that knows how to talk to archied. Every feature folder goes
+// Single place that knows how to talk to the backend. Every feature folder goes
 // through api.* below, and every api.* method goes through send(), so the CSRF
 // header, the Content-Type, the request timeout, and the error shape live in
 // this one file.
@@ -43,7 +43,7 @@ function qs(params?: QueryParams): string {
   return s ? `?${s}` : "";
 }
 
-// errorMessage prefers what the server actually said. archied answers these
+// errorMessage prefers what the server actually said. The server answers these
 // with http.Error, i.e. a plain-text reason -- "task is not awaiting
 // approval", "max retries reached (3/3)", "Content-Type must be
 // application/json" -- and discarding it in favour of "409 Conflict" throws
@@ -96,11 +96,11 @@ export class ApiError extends Error {
 export type ActionErrorKind = "session-expired" | "refused" | "broken";
 
 // classifyActionError turns a failed operator action into a rendering
-// decision. archied's own handlers already return distinguishable status
+// decision. The server's own handlers already return distinguishable status
 // codes for a refused mutation (400/403/409/415 -- bad input, missing CSRF,
 // cross-origin, conflicting state, a body that is not JSON) versus a broken
 // one (5xx, or no status at all when fetch itself failed -- network drop,
-// timeout); 401 additionally means the session -- archied's own token cookie,
+// timeout); 401 additionally means the session -- the server's own token cookie,
 // or an upstream forward-auth proxy sitting in front of it -- has expired
 // rather than that the action was rejected or the daemon is unwell.
 export function classifyActionError(err: unknown): {
@@ -151,7 +151,7 @@ interface RequestOptions {
 }
 
 // request performs a JSON request. Every mutating method must declare a JSON
-// body: archied's handlers run authorizeTaskMutation first, and it answers 415
+// body: the backend's handlers run authorizeTaskMutation first, and it answers 415
 // unless Content-Type is application/json -- including for a mutation that has
 // no body to send, because that requirement is what makes a simple cross-origin
 // form post inexpressible. Sending the header on every mutation, rather than
@@ -1533,7 +1533,7 @@ export interface ActionTypeDetail extends ActionType {
 }
 
 /**
- * Subscribe to archied's event stream. Returns an unsubscribe function.
+ * Subscribe to the server's event stream. Returns an unsubscribe function.
  * Reconnection is the browser's job via EventSource, but a closed stream is
  * surfaced to the caller so the UI can show it rather than silently freezing.
  */

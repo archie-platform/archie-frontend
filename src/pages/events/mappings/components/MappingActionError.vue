@@ -5,7 +5,7 @@ import { actionErrorTitle, type ActionFailure } from "@/pages/events/mappings/li
 /**
  * One failed operator action. The title comes from the classified kind, so an
  * expired session reads differently from a rejected one; the message under it
- * is archied's own, which is the part an operator can act on.
+ * is the server's own, which is the part an operator can act on.
  */
 defineProps<{ failure: ActionFailure }>();
 </script>

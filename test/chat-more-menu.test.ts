@@ -130,6 +130,44 @@ async function connectChrome(debugPort: number): Promise<Cdp> {
   };
 }
 
+async function nextFrame(cdp: Cdp): Promise<void> {
+  await cdp.evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+}
+
+async function waitForDockSettled(cdp: Cdp): Promise<void> {
+  const settled = await cdp.evaluate(`(async () => {
+    const raf = () => new Promise((r) => requestAnimationFrame(r));
+    const matchesPx = (actual, styleValue) => {
+      if (!styleValue || !styleValue.endsWith("px")) return true;
+      return Math.abs(actual - parseFloat(styleValue)) <= 1;
+    };
+    await raf();
+    await raf();
+    for (let i = 0; i < 60; i++) {
+      const wrap = document.querySelector('aside[aria-label="Chat with Archie"]')?.parentElement;
+      if (!wrap) return false;
+      const running = wrap.getAnimations().filter((a) => a.playState === "running");
+      if (running.length > 0) {
+        await Promise.allSettled(running.map((a) => a.finished));
+        await raf();
+        continue;
+      }
+      const rect = wrap.getBoundingClientRect();
+      const s = wrap.style;
+      const aligned =
+        matchesPx(rect.left, s.left) &&
+        matchesPx(rect.top, s.top) &&
+        matchesPx(window.innerHeight - rect.bottom, s.bottom) &&
+        matchesPx(rect.width, s.width) &&
+        matchesPx(rect.height, s.height);
+      if (aligned) return true;
+      await raf();
+    }
+    return false;
+  })()`);
+  assert.equal(settled, true, "the chat dock settled after layout change");
+}
+
 async function startVite(): Promise<{ port: number; child: ChildProcess }> {
   const viteBin = join(uiDir, "node_modules", "vite", "bin", "vite.js");
   if (!existsSync(viteBin)) throw new Error("ui dependencies are not installed (run pnpm install)");
@@ -235,7 +273,9 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
       for (const step of [20, 60, 100]) {
         await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: collapsed.handleMidX - step, y: collapsed.handleMidY - 20, button: "left", buttons: 1 });
       }
+      await nextFrame(cdp);
       await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: collapsed.handleMidX - 100, y: collapsed.handleMidY - 20, button: "left", clickCount: 1 });
+      await waitForDockSettled(cdp);
       const afterDrag = await cdp.evaluate(`(() => {
         const dr = document.querySelector('aside[aria-label="Chat with Archie"]').getBoundingClientRect();
         return { left: dr.left, top: dr.top, expanded: !!document.querySelector('button[aria-label="Hide conversation"]') };
@@ -250,6 +290,7 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
         for (let j = 0; j < 40 && !document.querySelector('button[aria-label="More"]'); j++) await sleep(250);
         return !!document.querySelector('button[aria-label="More"]');
       })()`).then((expanded: unknown) => assert.equal(expanded, true, "the chat dock expanded and rendered the More button"));
+      await waitForDockSettled(cdp);
 
       // Dragging the expanded west resize handle past MAX_W keeps the right edge pinned (no sliding).
       const beforeW = await cdp.evaluate(`(() => {
@@ -261,7 +302,9 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
       for (const step of [100, 250, 450]) {
         await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: beforeW.wx - step, y: beforeW.wy, button: "left", buttons: 1 });
       }
+      await nextFrame(cdp);
       await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: beforeW.wx - 450, y: beforeW.wy, button: "left", clickCount: 1 });
+      await waitForDockSettled(cdp);
       const afterW = await cdp.evaluate(`(() => {
         const d = document.querySelector('aside[aria-label="Chat with Archie"]').getBoundingClientRect();
         return { right: d.right, width: d.width };

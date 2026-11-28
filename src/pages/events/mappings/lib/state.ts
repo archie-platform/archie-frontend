@@ -303,7 +303,7 @@ export function cancelDelete(): void {
 /**
  * Confirms the pending delete. A failure lands in the action alert and leaves
  * the list as it was: a refused delete says nothing about whether the daemon is
- * reachable, and reporting it as "cannot reach archied" would be untrue.
+ * reachable, and reporting it as "cannot reach the server" would be untrue.
  */
 export async function confirmDelete(): Promise<void> {
   const target = pendingDelete.value;

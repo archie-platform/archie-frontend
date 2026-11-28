@@ -26,7 +26,7 @@ import {
 /**
  * The saved mappings, in all four states: still loading, unreadable, none yet,
  * and the table. A list that cannot be read says so instead of rendering empty,
- * because "no mappings yet" and "cannot reach archied" call for different
+ * because "no mappings yet" and "cannot reach the server" call for different
  * actions from whoever is looking.
  */
 </script>
