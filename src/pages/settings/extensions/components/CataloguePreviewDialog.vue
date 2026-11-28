@@ -6,7 +6,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { addedAuthority, authorityCards } from "@/pages/settings/extensions/lib/authority";
+import { authorityCards } from "@/pages/settings/extensions/lib/authority";
 import { changeHistory, previewVersion } from "@/pages/settings/extensions/lib/catalogue-preview";
 import { GROUPS } from "@/pages/settings/extensions/lib/groups";
 import { useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
@@ -43,12 +43,6 @@ watch(
 
 const selected = computed(() => props.entry?.versions.find((item) => item.version === version.value));
 const target = computed(() => (props.entry?.update_available ? props.entry.versions.find((item) => item.version === props.entry?.latest) : undefined));
-const warnings = computed(() => {
-  const latest = target.value;
-  if (!latest) return [];
-  const required = latest.added_settings.filter((added) => added.required).length;
-  return [...addedAuthority(latest.added_grants), ...(required ? [required === 1 ? "New required setting" : `${required} new required settings`] : [])];
-});
 const icon = computed(() => GROUPS.find((group) => group.id === props.entry?.group)?.icon ?? Package);
 const counts = computed(() => ({
   changes: props.entry?.update_available && props.entry ? changeHistory(props.entry).length - 1 : 0,
@@ -90,7 +84,6 @@ async function rollBack(): Promise<void> {
         <div v-if="entry" class="flex flex-wrap gap-1.5">
           <Badge v-if="entry.installed && entry.default_version" variant="ok">Installed {{ entry.default_version }}</Badge>
           <Badge v-if="entry.update_available" variant="info">Update {{ entry.latest }}</Badge>
-          <Badge v-for="warning in warnings" :key="warning" variant="warn" class="max-w-full truncate">{{ warning }}</Badge>
         </div>
         <div v-if="entry?.update_available || entry?.rollback_version" class="flex flex-wrap gap-2">
           <Button v-if="entry.update_available" size="sm" :disabled="!!store.busy || !target?.compatible" @click="update">Update to {{ entry.latest }}</Button>
