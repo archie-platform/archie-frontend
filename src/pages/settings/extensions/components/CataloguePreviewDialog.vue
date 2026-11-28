@@ -1,107 +1,128 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { Package } from "@lucide/vue";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { MetadataList } from "@/components/ui/metadata-list";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SettingRow } from "@/components/ui/setting-row";
-import { grants, type CatalogueEntry } from "@/stores/extensions";
-import { previewVersion } from "@/pages/settings/extensions/lib/catalogue-preview";
+import { addedAuthority, authorityCards } from "@/pages/settings/extensions/lib/authority";
+import { changeHistory, previewVersion } from "@/pages/settings/extensions/lib/catalogue-preview";
+import { GROUPS } from "@/pages/settings/extensions/lib/groups";
+import { useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
+import ExtensionAuthority from "./ExtensionAuthority.vue";
+import ExtensionChanges from "./ExtensionChanges.vue";
+import ExtensionOverview from "./ExtensionOverview.vue";
+import ExtensionSettings from "./ExtensionSettings.vue";
+import ExtensionVersionSelect from "./ExtensionVersionSelect.vue";
 
 const props = defineProps<{ entry: CatalogueEntry | null }>();
+const emit = defineEmits<{ update: [name: string] }>();
 const open = defineModel<boolean>("open", { required: true });
+const store = useExtensionsStore();
 
+const tab = ref("overview");
 const version = ref("");
 watch(
-  [
-    open,
-    () => props.entry?.name,
-    () => props.entry?.default_version,
-    () => props.entry?.latest,
-    () => props.entry?.versions.map((item) => item.version).join("\u0000"),
-  ],
+  [open, () => props.entry?.name],
   ([isOpen]) => {
-    if (isOpen && props.entry) version.value = previewVersion(props.entry);
+    const entry = props.entry;
+    if (!isOpen || !entry) return;
+    tab.value = entry.update_available ? "changes" : "overview";
+    version.value = entry.update_available ? entry.latest : previewVersion(entry);
   },
   { immediate: true },
 );
-
-const selected = computed(() =>
-  props.entry?.versions.find((item) => item.version === version.value),
+// A refreshed catalogue can drop the version being shown.
+watch(
+  () => props.entry?.versions.map((item) => item.version).join("\u0000"),
+  () => {
+    if (props.entry && !props.entry.versions.some((item) => item.version === version.value)) version.value = previewVersion(props.entry);
+  },
 );
-const entryDetails = computed(() => {
-  const entry = props.entry;
-  if (!entry) return [];
-  return [
-    { label: "Package", value: entry.name, mono: true },
-    { label: "Contract", value: entry.contract, mono: true },
-    { label: "Group", value: entry.group },
-    { label: "Latest", value: entry.latest, mono: true },
-    ...(entry.default_version && entry.default_version !== entry.latest ? [{ label: "Default", value: entry.default_version, mono: true }] : []),
-    { label: "Installed", value: entry.installed ? "Yes" : "No" },
-    { label: "Update", value: entry.update_available ? entry.latest : "None" },
-  ];
+
+const selected = computed(() => props.entry?.versions.find((item) => item.version === version.value));
+const target = computed(() => (props.entry?.update_available ? props.entry.versions.find((item) => item.version === props.entry?.latest) : undefined));
+const warnings = computed(() => {
+  const latest = target.value;
+  if (!latest) return [];
+  const required = latest.added_settings.filter((added) => added.required).length;
+  return [...addedAuthority(latest.added_grants), ...(required ? [required === 1 ? "New required setting" : `${required} new required settings`] : [])];
 });
-const versionDetails = computed(() => {
-  const item = selected.value;
-  return item
-    ? [
-        { label: "Digest", value: item.digest, mono: true },
-        { label: "Registered", value: item.registered ? "Yes" : "No" },
-      ]
-    : [];
-});
-const authority = computed(() => grants(selected.value?.grants));
+const icon = computed(() => GROUPS.find((group) => group.id === props.entry?.group)?.icon ?? Package);
+const counts = computed(() => ({
+  changes: props.entry?.update_available && props.entry ? changeHistory(props.entry).length - 1 : 0,
+  authority: selected.value ? authorityCards(selected.value).length : 0,
+  settings: selected.value?.settings.length ?? 0,
+}));
+
+const tabs = [
+  { value: "changes", label: "Changes" },
+  { value: "overview", label: "Overview" },
+  { value: "authority", label: "Authority" },
+  { value: "settings", label: "Settings" },
+] as const;
+
+function update(): void {
+  if (!props.entry) return;
+  open.value = false;
+  emit("update", props.entry.name);
+}
+async function rollBack(): Promise<void> {
+  if (props.entry?.rollback_version) await store.setDefaultVersion(props.entry.name, props.entry.rollback_version);
+}
 </script>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-2xl">
-      <DialogHeader>
-        <DialogTitle>{{ entry?.display_name || entry?.name }}</DialogTitle>
-        <DialogDescription>{{ entry?.description || "Manifest metadata and authority." }}</DialogDescription>
+    <DialogContent class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl" :aria-describedby="entry?.description ? undefined : ''">
+      <DialogHeader class="gap-3 p-4 pr-12">
+        <div class="flex items-center gap-3">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <component :is="icon" class="size-5 text-fg-muted" aria-hidden="true" />
+          </span>
+          <div class="min-w-0">
+            <DialogTitle class="text-title">{{ entry?.display_name || entry?.name }}</DialogTitle>
+            <p class="text-caption text-fg-subtle"><span class="capitalize">{{ entry?.group }}</span> · {{ entry?.contract }}</p>
+          </div>
+        </div>
+        <DialogDescription v-if="entry?.description" class="text-label">{{ entry.description }}</DialogDescription>
+        <div v-if="entry" class="flex flex-wrap gap-1.5">
+          <Badge v-if="entry.installed && entry.default_version" variant="ok">Installed {{ entry.default_version }}</Badge>
+          <Badge v-if="entry.update_available" variant="info">Update {{ entry.latest }}</Badge>
+          <Badge v-for="warning in warnings" :key="warning" variant="warn" class="max-w-full truncate">{{ warning }}</Badge>
+        </div>
+        <div v-if="entry?.update_available || entry?.rollback_version" class="flex flex-wrap gap-2">
+          <Button v-if="entry.update_available" size="sm" :disabled="!!store.busy || !target?.compatible" @click="update">Update to {{ entry.latest }}</Button>
+          <Button v-if="entry.rollback_version" variant="outline" size="sm" :disabled="!!store.busy" @click="rollBack">Roll back</Button>
+        </div>
       </DialogHeader>
 
-      <div class="min-h-0 flex-1 space-y-5 overflow-y-auto p-1">
-        <MetadataList :rows="entryDetails" />
-
-        <SettingRow v-if="entry?.versions.length" label="Version" for="catalogue-preview-version">
-          <Select v-model="version">
-            <SelectTrigger id="catalogue-preview-version" class="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="item in entry.versions" :key="item.version" :value="item.version">{{ item.version }}</SelectItem>
-            </SelectContent>
-          </Select>
-        </SettingRow>
-
-        <MetadataList v-if="selected" :rows="versionDetails" />
-
-        <section v-if="selected" aria-labelledby="catalogue-preview-authority">
-          <h3 id="catalogue-preview-authority" class="mb-2 text-label font-semibold">Authority</h3>
-          <ul class="space-y-1 font-mono text-caption">
-            <li v-for="line in authority" :key="line">{{ line }}</li>
-            <li v-if="!authority.length" class="font-sans text-fg-muted">None declared</li>
-          </ul>
-        </section>
-
-        <section v-if="selected?.settings.length" aria-labelledby="catalogue-preview-settings">
-          <h3 id="catalogue-preview-settings" class="mb-2 text-label font-semibold">Settings</h3>
-          <ul class="divide-y divide-border">
-            <li v-for="field in selected.settings" :key="field.key" class="space-y-1 py-2 first:pt-0 last:pb-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium">{{ field.label || field.key }}</span>
-                <span class="font-mono text-caption text-fg-subtle">{{ field.key }}</span>
-                <Badge v-if="field.required" variant="outline">Required</Badge>
-                <Badge v-if="field.secret" variant="idle">Secret</Badge>
-                <span v-if="field.type" class="text-caption text-fg-muted">{{ field.type }}</span>
-              </div>
-              <p v-if="field.description" class="text-caption text-fg-muted">{{ field.description }}</p>
-              <p v-if="field.options?.length" class="text-caption text-fg-muted">Options: {{ field.options.join(", ") }}</p>
-            </li>
-          </ul>
-        </section>
-      </div>
+      <Tabs v-if="entry" v-model:value="tab" class="flex min-h-0 flex-1 flex-col">
+        <TabsList aria-label="Extension details" class="flex gap-4 overflow-x-auto border-b border-border px-4">
+          <TabsTab
+            v-for="item in tabs"
+            :key="item.value"
+            :value="item.value"
+            class="relative flex shrink-0 cursor-pointer items-center gap-1.5 pb-2 text-label font-medium whitespace-nowrap text-fg-muted outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring data-selected:text-foreground data-selected:after:absolute data-selected:after:inset-x-0 data-selected:after:-bottom-px data-selected:after:h-0.5 data-selected:after:bg-primary"
+          >
+            {{ item.label }}
+            <span v-if="item.value !== 'overview' && counts[item.value]" class="rounded-sm bg-muted px-1 text-caption text-fg-muted">{{ counts[item.value] }}</span>
+          </TabsTab>
+        </TabsList>
+        <div class="min-h-0 flex-1 overflow-y-auto p-4">
+          <TabsPanel value="changes" class="outline-none"><ExtensionChanges :entry="entry" /></TabsPanel>
+          <TabsPanel value="overview" class="outline-none"><ExtensionOverview :entry="entry" :version="version" /></TabsPanel>
+          <TabsPanel value="authority" class="space-y-3 outline-none">
+            <ExtensionVersionSelect v-model:version="version" :entry="entry" />
+            <ExtensionAuthority :entry="entry" :version="version" />
+          </TabsPanel>
+          <TabsPanel value="settings" class="space-y-3 outline-none">
+            <ExtensionVersionSelect v-model:version="version" :entry="entry" />
+            <ExtensionSettings :entry="entry" :version="version" />
+          </TabsPanel>
+        </div>
+      </Tabs>
     </DialogContent>
   </Dialog>
 </template>
