@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, type Component } from "vue";
-import { Eye, Package, Plus, Search, Workflow, Zap } from "@lucide/vue";
+import { computed, ref } from "vue";
+import { Eye, Package, Plus, Search } from "@lucide/vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
+import { GROUPS } from "@/pages/settings/extensions/lib/groups";
 
 /**
  * The catalogue, grouped by the group each extension belongs to. Installed
@@ -16,13 +17,6 @@ import { useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
  */
 const emit = defineEmits<{ install: [entry: CatalogueEntry]; versions: [name: string]; preview: [entry: CatalogueEntry] }>();
 const store = useExtensionsStore();
-
-// The server names each extension's group; these are its icons.
-const GROUPS: { id: string; label: string; icon: Component }[] = [
-  { id: "platform", label: "Platform", icon: Package },
-  { id: "integration", label: "Integrations", icon: Zap },
-  { id: "agent", label: "Agent", icon: Workflow },
-];
 
 const query = ref("");
 const groups = computed(() => {

@@ -63,10 +63,11 @@ function openInstall(entry: CatalogueEntry): void {
   installOpen.value = true;
 }
 
-const previewing = ref<CatalogueEntry | null>(null);
+const previewName = ref("");
+const previewing = computed(() => store.catalogue.find((entry) => entry.name === previewName.value) ?? null);
 const previewOpen = ref(false);
 function openPreview(entry: CatalogueEntry): void {
-  previewing.value = entry;
+  previewName.value = entry.name;
   previewOpen.value = true;
 }
 
@@ -96,7 +97,7 @@ function openVersions(name: string): void {
     <ReadError v-if="store.catalogueError" :message="store.catalogueError" retry-label="Retry" @retry="store.load()" />
     <ExtensionsMarketplace v-else @install="openInstall" @versions="openVersions" @preview="openPreview" />
 
-    <CataloguePreviewDialog v-model:open="previewOpen" :entry="previewing" />
+    <CataloguePreviewDialog v-model:open="previewOpen" :entry="previewing" @update="openVersions" />
     <CatalogueInstallDialog v-model:open="installOpen" :entry="installing" :scopes="scopes" />
     <PackageVersionsDialog v-model:open="versionsOpen" :name="versionsOf" />
   </div>

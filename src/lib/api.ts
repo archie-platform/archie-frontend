@@ -1192,6 +1192,8 @@ export interface SettingField {
   options?: string[];
   required?: boolean;
   secret?: boolean;
+  /** A sample value, shown beside the key. */
+  example?: string;
 }
 
 /** One event type, action, delivery or lookup a connector declared. */
@@ -1337,6 +1339,12 @@ export interface CatalogueInstallInput extends GrantsInput {
   enabled: boolean;
 }
 
+/** One entry in a version's release notes. */
+export interface CatalogueChange {
+  kind: "added" | "changed" | "fixed" | "security" | "removed";
+  text: string;
+}
+
 /** One version a catalogue offers. */
 export interface CatalogueVersion {
   version: string;
@@ -1345,6 +1353,17 @@ export interface CatalogueVersion {
   settings: SettingField[];
   /** Whether the instance has fetched this version. */
   registered: boolean;
+  /** Release date, YYYY-MM-DD. */
+  released?: string;
+  changes: CatalogueChange[];
+  /** The lowest archie release this version runs on. */
+  min_archie?: string;
+  /** False when `min_archie` is above the running archie release. */
+  compatible: boolean;
+  /** Grants this version adds to those accepted for the default version. */
+  added_grants: Grants;
+  /** Settings this version declares that the default version does not. */
+  added_settings: { key: string; required: boolean }[];
 }
 
 /** One extension a signed catalogue offers, with every version it offers. */
@@ -1360,6 +1379,8 @@ export interface CatalogueEntry {
   /** The version installations run unless they pin one. */
   default_version?: string;
   update_available: boolean;
+  /** The highest accepted version below the default version. */
+  rollback_version?: string;
 }
 
 /** Where the catalogue is read from and the key that signs it. */
