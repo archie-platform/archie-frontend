@@ -41,7 +41,7 @@ function type(value: string) {
         v-if="shown.length"
         position="popper"
         :side-offset="4"
-        class="z-50 max-h-60 w-(--reka-combobox-trigger-width) min-w-72 overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
+        class="z-50 max-h-60 w-(--reka-combobox-trigger-width) min-w-80 overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
       >
         <ComboboxViewport class="max-h-60 overflow-y-auto p-1">
           <ComboboxItem
@@ -50,7 +50,7 @@ function type(value: string) {
             :value="option"
             class="relative flex w-full cursor-default items-baseline justify-between gap-3 rounded-md px-1.5 py-1 font-mono text-label outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
           >
-            <span class="truncate">{{ option }}</span>
+            <span class="shrink-0">{{ option }}</span>
             <span v-if="described(option)" class="min-w-0 truncate text-caption font-sans text-fg-subtle">{{ described(option) }}</span>
           </ComboboxItem>
         </ComboboxViewport>
