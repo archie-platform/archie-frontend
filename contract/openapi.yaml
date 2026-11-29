@@ -1,5 +1,17 @@
 components:
   schemas:
+    AcceptPackageInputBody:
+      additionalProperties: false
+      properties:
+        manifest:
+          description: The package manifest
+        script:
+          description: The package script, TypeScript or JavaScript
+          type: string
+      required:
+        - manifest
+        - script
+      type: object
     AddMemberInputBody:
       additionalProperties: false
       properties:
@@ -20,6 +32,129 @@ components:
           type: string
       required:
         - role
+      type: object
+    AlertsAlert:
+      additionalProperties: false
+      properties:
+        acknowledged_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        acknowledged_by_id:
+          type: string
+        id:
+          type: string
+        key:
+          type: string
+        labels: {}
+        opened_at:
+          format: date-time
+          type: string
+        opened_event_id:
+          type: string
+        resolved_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        resolved_event_id:
+          type: string
+        run_id:
+          type: string
+        severity:
+          enum:
+            - critical
+            - high
+            - medium
+            - low
+            - info
+          type: string
+        source_id:
+          type: string
+        state:
+          enum:
+            - open
+            - acknowledged
+            - resolved
+            - suppressed
+          type: string
+        summary:
+          type: string
+        suppressed_until:
+          format: date-time
+          type:
+            - string
+            - "null"
+        target_id:
+          type: string
+        target_kind:
+          type: string
+        title:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - source_id
+        - key
+        - state
+        - severity
+        - title
+        - target_kind
+        - target_id
+        - labels
+        - opened_event_id
+        - opened_at
+        - updated_at
+      type: object
+    AlertsRule:
+      additionalProperties: false
+      properties:
+        default_severity:
+          description: Used when the severity path is empty or holds another value
+          enum:
+            - critical
+            - high
+            - medium
+            - low
+            - info
+          type: string
+        key_path:
+          description: Path of the source's own identifier for the condition; a repeat or a resolve finds the open alert by it
+          type: string
+        labels_path:
+          description: Path of an object kept as the alert's labels
+          type: string
+        open_type:
+          description: The event type that opens or refreshes an alert
+          type: string
+        resolve_type:
+          description: The event type that resolves it
+          type: string
+        severity_path:
+          type: string
+        source_id:
+          type: string
+        summary_path:
+          type: string
+        target_kind:
+          type: string
+        target_path:
+          description: Path of the ID of what the alert is about
+          type: string
+        title_path:
+          type: string
+      required:
+        - source_id
+        - open_type
+        - resolve_type
+        - key_path
+        - title_path
+        - default_severity
+        - target_kind
+        - target_path
       type: object
     AnswerInputBody:
       additionalProperties: false
@@ -81,6 +216,8 @@ components:
         answered_by_id:
           type: string
         answered_via:
+          type: string
+        approver_id:
           type: string
         deadline:
           format: date-time
@@ -313,6 +450,21 @@ components:
       required:
         - op
         - name
+      type: object
+    ArtefactsDependency:
+      additionalProperties: false
+      properties:
+        environment:
+          type: string
+        kind:
+          type: string
+        owner:
+          type: string
+        ref:
+          type: string
+      required:
+        - kind
+        - ref
       type: object
     AuditEvent:
       additionalProperties: false
@@ -931,6 +1083,21 @@ components:
         - kind
         - required
       type: object
+    ConnectorsCredentialRemoved:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        scope:
+          enum:
+            - instance
+            - org
+            - person
+          type: string
+      required:
+        - name
+        - scope
+      type: object
     ConnectorsCredentialRequest:
       additionalProperties: false
       properties:
@@ -1081,6 +1248,12 @@ components:
           $ref: "#/components/schemas/CatalogueGrants"
         description:
           type: string
+        dial:
+          items:
+            $ref: "#/components/schemas/PkghostDialTarget"
+          type:
+            - array
+            - "null"
         digest:
           type: string
         display_name:
@@ -1134,6 +1307,8 @@ components:
           type: string
         path:
           type: string
+        runner_label:
+          type: string
         scope:
           enum:
             - instance
@@ -1171,6 +1346,7 @@ components:
         - state
         - digest
         - egress
+        - dial
         - env
         - settings
         - settings_schema
@@ -1269,6 +1445,13 @@ components:
             type: string
           description: Each credential slot and the credential, by name, that fills it
           type: object
+        dial:
+          description: The ssh targets a scripted package may open sessions to, each with its pinned host key. Only the instance grants them
+          items:
+            $ref: "#/components/schemas/PkghostDialTarget"
+          type:
+            - array
+            - "null"
         egress:
           description: Every host the extension may reach. An empty list grants no egress
           items:
@@ -1285,6 +1468,9 @@ components:
           type:
             - array
             - "null"
+        runner_label:
+          description: The label of the remote runners that run this installation's judged actions. Empty runs them in the archie process
+          type: string
         settings:
           additionalProperties:
             type: string
@@ -1421,6 +1607,87 @@ components:
           type: boolean
       required:
         - declared
+      type: object
+    ConnectorsRemoteCall:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        digest:
+          type: string
+        idempotency_key:
+          type: string
+        input: {}
+        installation:
+          type: string
+        label:
+          type: string
+        package:
+          $ref: "#/components/schemas/ConnectorsRemotePackage"
+      required:
+        - installation
+        - label
+        - action
+        - input
+        - digest
+        - package
+      type: object
+    ConnectorsRemotePackage:
+      additionalProperties: false
+      properties:
+        dial:
+          contentEncoding: base64
+          type: string
+        egress:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        manifest:
+          contentEncoding: base64
+          type: string
+        name:
+          type: string
+        script:
+          contentEncoding: base64
+          type: string
+        version:
+          type: string
+      required:
+        - name
+        - version
+        - manifest
+        - script
+      type: object
+    ConnectorsRemoteResult:
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        failure:
+          type: string
+        output:
+          type: string
+      type: object
+    ConnectorsSandboxStatusView:
+      additionalProperties: false
+      properties:
+        active:
+          items:
+            $ref: "#/components/schemas/SandboxActiveSandbox"
+          type:
+            - array
+            - "null"
+        authority:
+          $ref: "#/components/schemas/SandboxImageAuthority"
+        backend:
+          type: string
+        configured:
+          type: boolean
+      required:
+        - configured
+        - active
       type: object
     ConnectorsServerEffects:
       additionalProperties: false
@@ -1573,11 +1840,48 @@ components:
     CreateInstallationInputBody:
       additionalProperties: false
       properties:
+        args:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        credentials:
+          additionalProperties:
+            type: string
+          description: Each credential slot and the credential, by name, that fills it
+          type: object
+        dial:
+          description: The ssh targets a scripted package may open sessions to, each with its pinned host key. Only the instance grants them
+          items:
+            $ref: "#/components/schemas/PkghostDialTarget"
+          type:
+            - array
+            - "null"
+        egress:
+          description: Every host the extension may reach. An empty list grants no egress
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        enabled:
+          type: boolean
+        env:
+          description: Host environment variables the extension may see; the instance's installations of the package bound them
+          items:
+            type: string
+          type:
+            - array
+            - "null"
         name:
           description: "What a binding calls the installation. Default: the package's name"
           type: string
         package:
           description: The accepted package to install
+          type: string
+        runner_label:
+          description: The label of the remote runners that run this installation's judged actions. Empty runs them in the archie process
           type: string
         scope:
           description: "Who owns the installation: the instance, the caller's organisation or the caller"
@@ -1586,9 +1890,25 @@ components:
             - org
             - person
           type: string
+        settings:
+          additionalProperties:
+            type: string
+          type: object
+        tools:
+          items:
+            $ref: "#/components/schemas/ConnectorsToolDecl"
+          type:
+            - array
+            - "null"
+        url:
+          type: string
+        version:
+          description: "An accepted version of the package to run. Default: the package's default version"
+          type: string
       required:
         - package
         - scope
+        - enabled
       type: object
     CreateSourceInputBody:
       additionalProperties: false
@@ -1649,6 +1969,12 @@ components:
         name:
           description: Lowercase letters and digits, joined by dots or hyphens
           type: string
+        owner:
+          description: Who owns this workflow; required to publish
+          type: string
+        purpose:
+          description: One sentence describing why this workflow exists; required to publish
+          type: string
       required:
         - name
       type: object
@@ -1695,6 +2021,8 @@ components:
           type: string
         ok:
           type: boolean
+        recipient:
+          type: string
         response:
           type: string
       required:
@@ -1726,6 +2054,8 @@ components:
         id:
           type: string
         kind:
+          type: string
+        recipient_id:
           type: string
         request_id:
           type: string
@@ -1772,8 +2102,17 @@ components:
     EditInputBody:
       additionalProperties: false
       properties:
+        end_condition: {}
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
         name:
           type: string
+        owner:
+          type:
+            - string
+            - "null"
         policy:
           description: Cedar policy text added when the proposal is approved
           type: string
@@ -1782,6 +2121,19 @@ components:
             - hard_rules
             - change_request
           type: string
+        purpose:
+          type:
+            - string
+            - "null"
+        review_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        when:
+          type:
+            - string
+            - "null"
         workflow:
           description: The workflow document
           type: string
@@ -1922,6 +2274,70 @@ components:
         - trigger_id
         - trigger
       type: object
+    EventsDryRunMatch:
+      additionalProperties: false
+      properties:
+        declared_event_type:
+          type: string
+        event_id:
+          type: string
+        failure:
+          type: string
+        inputs:
+          additionalProperties: {}
+          type: object
+        received_at:
+          format: date-time
+          type: string
+        run_input: {}
+        source_id:
+          type: string
+      required:
+        - event_id
+        - declared_event_type
+        - received_at
+      type: object
+    EventsDryRunOverrideBody:
+      additionalProperties: false
+      properties:
+        filter:
+          additionalProperties:
+            type: string
+          type: object
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+        limit:
+          format: int64
+          maximum: 500
+          minimum: 1
+          type: integer
+        when:
+          type:
+            - string
+            - "null"
+      type: object
+    EventsDryRunPreview:
+      additionalProperties: false
+      properties:
+        evaluated:
+          format: int64
+          type: integer
+        events:
+          items:
+            $ref: "#/components/schemas/EventsDryRunMatch"
+          type:
+            - array
+            - "null"
+        matched:
+          format: int64
+          type: integer
+      required:
+        - evaluated
+        - matched
+        - events
+      type: object
     EventsEventDetail:
       additionalProperties: false
       properties:
@@ -1988,6 +2404,11 @@ components:
       additionalProperties: false
       properties:
         declared_event_type:
+          type: string
+        dispatch_attempts:
+          format: int64
+          type: integer
+        dispatch_error:
           type: string
         dispatched_at:
           format: date-time
@@ -2156,6 +2577,234 @@ components:
       required:
         - id
       type: object
+    EventsScheduleBody:
+      additionalProperties: false
+      properties:
+        at_time:
+          format: date-time
+          type:
+            - string
+            - "null"
+        cron:
+          type: string
+        every_seconds:
+          format: int64
+          type:
+            - integer
+            - "null"
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+        kind:
+          type: string
+        next_run_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        time_zone:
+          type: string
+        workflow_id:
+          type: string
+      required:
+        - kind
+        - workflow_id
+      type: object
+    EventsScheduleDraftView:
+      additionalProperties: false
+      properties:
+        artefact_id:
+          type: string
+        base_version:
+          format: int64
+          type: integer
+        body:
+          $ref: "#/components/schemas/EventsScheduleBody"
+        name:
+          type: string
+        revision:
+          format: int64
+          type: integer
+        updated_at:
+          format: date-time
+          type: string
+        updated_by:
+          type: string
+      required:
+        - artefact_id
+        - name
+        - body
+        - revision
+        - updated_by
+        - updated_at
+      type: object
+    EventsScheduleRunView:
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        event_id:
+          type: string
+        finished_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          type: string
+        result:
+          enum:
+            - running
+            - succeeded
+            - failed
+            - skipped
+          type: string
+        run_id:
+          type: string
+        schedule_id:
+          type: string
+        scheduled_for:
+          format: date-time
+          type: string
+        started_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - schedule_id
+        - scheduled_for
+        - started_at
+        - result
+      type: object
+    EventsScheduleView:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        cron:
+          type: string
+        enabled:
+          type: boolean
+        end_condition: {}
+        every:
+          type: string
+        id:
+          type: string
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+        kind:
+          type: string
+        last_run_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        next_run_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        owner:
+          type: string
+        purpose:
+          type: string
+        review_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          enum:
+            - pending_approval
+            - armed
+            - paused
+          type: string
+        time_zone:
+          type: string
+        version:
+          format: int64
+          type: integer
+        workflow:
+          type: string
+        workflow_id:
+          type: string
+      required:
+        - id
+        - name
+        - kind
+        - time_zone
+        - workflow_id
+        - workflow
+        - enabled
+        - status
+      type: object
+    EventsScheduleWriteBody:
+      additionalProperties: false
+      properties:
+        at:
+          description: One-shot run timestamp
+          format: date-time
+          type:
+            - string
+            - "null"
+        cron:
+          description: 5-field cron expression or @hourly/@daily/@weekly/@monthly/@yearly macro
+          type: string
+        disabled:
+          type: boolean
+        end_condition: {}
+        every:
+          description: Fixed interval such as 1h (at least 1m)
+          type: string
+        expected_version:
+          format: int64
+          minimum: 0
+          type:
+            - integer
+            - "null"
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+        kind:
+          enum:
+            - ""
+            - cron
+            - interval
+            - once
+          type: string
+        name:
+          description: Lowercase letters, digits and hyphens, unique among schedules
+          type: string
+        owner:
+          type: string
+        pending:
+          type: boolean
+        purpose:
+          type: string
+        review_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        time_zone:
+          description: IANA time zone for cron evaluation; defaults to UTC
+          type: string
+        workflow_id:
+          format: uuid
+          type: string
+      required:
+        - name
+        - workflow_id
+      type: object
     EventsSourceCreated:
       additionalProperties: false
       properties:
@@ -2264,45 +2913,63 @@ components:
       additionalProperties: false
       properties:
         declared_event_type:
-          description: The event kind declared by the connector that fires it; fixed when every is set
           type: string
-        disabled:
-          type: boolean
         event_type_id:
-          description: Fire only for events identified as this event type of the source
-          format: uuid
-          type: string
-        every:
-          description: Fire on an interval instead of on events, such as 1h
-          examples:
-            - 1h
           type: string
         filter:
           additionalProperties:
             type: string
-          description: Event fields that must match exactly
+          type: object
+        group_id:
+          type: string
+        inputs:
+          additionalProperties:
+            type: string
           type: object
         mapping_id:
-          description: A mapping of the event type that reads the payload into the run's input under mapped
-          format: uuid
           type: string
-        name:
-          description: Lowercase letters, digits and hyphens, unique among the triggers
-          type: string
-        pending:
-          description: Save the trigger waiting for approval; it fires once a person approves it
-          type: boolean
         source_id:
-          description: The source whose events fire it; none when every is set
-          format: uuid
           type: string
+        when:
+          type: string
+        within_seconds:
+          format: int64
+          type:
+            - integer
+            - "null"
         workflow_id:
-          description: The workflow each match runs
-          format: uuid
           type: string
       required:
-        - name
         - workflow_id
+      type: object
+    EventsTriggerDraftView:
+      additionalProperties: false
+      properties:
+        artefact_id:
+          type: string
+        base_version:
+          format: int64
+          type: integer
+        body:
+          $ref: "#/components/schemas/EventsTriggerBody"
+        name:
+          type: string
+        revision:
+          format: int64
+          type: integer
+        updated_at:
+          format: date-time
+          type: string
+        updated_by:
+          type: string
+      required:
+        - artefact_id
+        - name
+        - body
+        - base_version
+        - revision
+        - updated_by
+        - updated_at
       type: object
     EventsTriggerRun:
       additionalProperties: false
@@ -2331,11 +2998,16 @@ components:
       properties:
         declared_event_type:
           type: string
+        dependencies:
+          items:
+            $ref: "#/components/schemas/ArtefactsDependency"
+          type:
+            - array
+            - "null"
         enabled:
           type: boolean
+        end_condition: {}
         event_type_id:
-          type: string
-        every:
           type: string
         filter:
           additionalProperties:
@@ -2343,10 +3015,23 @@ components:
           type: object
         id:
           type: string
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
         mapping_id:
           type: string
         name:
           type: string
+        owner:
+          type: string
+        purpose:
+          type: string
+        review_at:
+          format: date-time
+          type:
+            - string
+            - "null"
         source:
           type: string
         source_id:
@@ -2359,6 +3044,13 @@ components:
           type: string
         unsigned:
           type: boolean
+        version:
+          format: int64
+          type: integer
+        when:
+          type: string
+        within:
+          type: string
         workflow:
           type: string
         workflow_id:
@@ -2373,6 +3065,81 @@ components:
         - enabled
         - status
         - unsigned
+      type: object
+    EventsTriggerWriteBody:
+      additionalProperties: false
+      properties:
+        declared_event_type:
+          description: The event kind declared by the connector that fires it
+          type: string
+        disabled:
+          type: boolean
+        end_condition:
+          description: Optional JSON condition that retires this trigger when met
+        event_type_id:
+          description: Fire only for events identified as this event type of the source
+          format: uuid
+          type: string
+        expected_version:
+          description: Latest version edited from, for optimistic concurrency
+          format: int64
+          minimum: 0
+          type:
+            - integer
+            - "null"
+        filter:
+          additionalProperties:
+            type: string
+          description: Event fields that must match exactly
+          type: object
+        inputs:
+          additionalProperties:
+            type: string
+          description: Optional CEL expressions mapping event or mapped fields onto workflow inputs
+          type: object
+        mapping_id:
+          description: A mapping of the event type that reads the payload into the run's input under mapped
+          format: uuid
+          type: string
+        name:
+          description: Lowercase letters, digits and hyphens, unique among the triggers
+          type: string
+        owner:
+          description: Who owns this trigger; required to publish
+          type: string
+        pending:
+          description: Save the trigger waiting for approval; it fires once a person approves it
+          type: boolean
+        purpose:
+          description: One sentence describing why this trigger exists; required to publish
+          type: string
+        review_at:
+          description: Optional date when this trigger is reviewed
+          format: date-time
+          type:
+            - string
+            - "null"
+        source_id:
+          description: The source whose events fire it
+          format: uuid
+          type: string
+        when:
+          description: Optional CEL boolean condition evaluated over the event
+          type: string
+        within:
+          description: Optional event-relative deadline duration (e.g. 15m) bounding runs and approvals started by this trigger
+          examples:
+            - 15m
+          type: string
+        workflow_id:
+          description: The workflow each match runs
+          format: uuid
+          type: string
+      required:
+        - name
+        - source_id
+        - declared_event_type
+        - workflow_id
       type: object
     EventtypeHeaderCondition:
       additionalProperties: false
@@ -2872,6 +3639,22 @@ components:
       required:
         - class
       type: object
+    GovernanceModelCost:
+      additionalProperties: false
+      properties:
+        cache_read:
+          format: double
+          type: number
+        cache_write:
+          format: double
+          type: number
+        input:
+          format: double
+          type: number
+        output:
+          format: double
+          type: number
+      type: object
     GovernanceModelPolicy:
       additionalProperties: false
       properties:
@@ -3152,6 +3935,45 @@ components:
       required:
         - version
       type: object
+    GovernanceProviderModel:
+      additionalProperties: false
+      properties:
+        context_window:
+          format: int64
+          type: integer
+        cost:
+          $ref: "#/components/schemas/GovernanceModelCost"
+        id:
+          type: string
+        max_output_tokens:
+          format: int64
+          type: integer
+        name:
+          type: string
+        source:
+          description: "catalogue: the published model catalogue; provider: the provider's own listing"
+          enum:
+            - catalogue
+            - provider
+          type: string
+      required:
+        - id
+        - source
+      type: object
+    GovernanceProviderModels:
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        models:
+          items:
+            $ref: "#/components/schemas/GovernanceProviderModel"
+          type:
+            - array
+            - "null"
+      required:
+        - models
+      type: object
     GovernanceRegistration:
       additionalProperties: false
       properties:
@@ -3215,6 +4037,9 @@ components:
         recurrence_threshold:
           format: int64
           type: integer
+        sandbox_agents_per_run:
+          format: int64
+          type: integer
         timing:
           $ref: "#/components/schemas/GovernanceTiming"
       required:
@@ -3228,6 +4053,7 @@ components:
         - timing
         - actions_per_run
         - actions_per_day
+        - sandbox_agents_per_run
       type: object
     GovernanceStepRequest:
       additionalProperties: false
@@ -3331,6 +4157,118 @@ components:
       required:
         - workspaces
       type: object
+    GuardAction:
+      additionalProperties: false
+      properties:
+        connector:
+          type: string
+        digest:
+          type: string
+        effect:
+          $ref: "#/components/schemas/ConnectorsEffect"
+        input: {}
+        installation:
+          $ref: "#/components/schemas/ConnectorsInstallation"
+        name:
+          type: string
+        target:
+          $ref: "#/components/schemas/ConnectorsTarget"
+      required:
+        - connector
+        - installation
+        - name
+        - input
+        - digest
+        - target
+        - effect
+      type: object
+    GuardFinding:
+      additionalProperties: false
+      properties:
+        evidence:
+          type: string
+        strength:
+          type: string
+        text:
+          type: string
+      required:
+        - text
+      type: object
+    GuardJudgeRecord:
+      additionalProperties: false
+      properties:
+        advisory_reason:
+          type: string
+        answer:
+          type: string
+        answers: {}
+        basis:
+          type: string
+        basis_digest:
+          type: string
+        confidence:
+          format: double
+          type: number
+        endpoint_path:
+          type: string
+        eval_date:
+          type: string
+        http_status:
+          format: int64
+          type: integer
+        latency_ms:
+          format: int64
+          type: integer
+        model:
+          type: string
+        reason:
+          type: string
+        request: {}
+        response: {}
+        result_id:
+          type: string
+        trusted:
+          type: boolean
+      type: object
+    GuardVerdict:
+      additionalProperties: false
+      properties:
+        advisory:
+          type: boolean
+        blind_spots:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        ceiling:
+          type: string
+        digest:
+          type: string
+        failed:
+          type: string
+        findings:
+          items:
+            $ref: "#/components/schemas/GuardFinding"
+          type:
+            - array
+            - "null"
+        guard:
+          type: string
+        judges:
+          items:
+            $ref: "#/components/schemas/GuardJudgeRecord"
+          type:
+            - array
+            - "null"
+        owner:
+          type: string
+        version:
+          type: string
+      required:
+        - guard
+        - ceiling
+      type: object
     InstallInputBody:
       additionalProperties: false
       properties:
@@ -3371,31 +4309,6 @@ components:
       required:
         - connector
         - action
-      type: object
-    JudgementAction:
-      additionalProperties: false
-      properties:
-        connector:
-          type: string
-        digest:
-          type: string
-        effect:
-          $ref: "#/components/schemas/ConnectorsEffect"
-        input: {}
-        installation:
-          $ref: "#/components/schemas/ConnectorsInstallation"
-        name:
-          type: string
-        target:
-          $ref: "#/components/schemas/ConnectorsTarget"
-      required:
-        - connector
-        - installation
-        - name
-        - input
-        - digest
-        - target
-        - effect
       type: object
     JudgementActionTypeDetail:
       additionalProperties: false
@@ -3565,7 +4478,7 @@ components:
       additionalProperties: false
       properties:
         action:
-          $ref: "#/components/schemas/JudgementAction"
+          $ref: "#/components/schemas/GuardAction"
         action_type_id:
           type: string
         at:
@@ -3583,6 +4496,8 @@ components:
           type: string
         dry:
           type: boolean
+        facts:
+          $ref: "#/components/schemas/JudgementObservedFacts"
         id:
           type: string
         key:
@@ -3597,7 +4512,7 @@ components:
           type: string
         verdicts:
           items:
-            $ref: "#/components/schemas/JudgementVerdict"
+            $ref: "#/components/schemas/GuardVerdict"
           type:
             - array
             - "null"
@@ -3612,18 +4527,6 @@ components:
         - level
         - verdicts
         - at
-      type: object
-    JudgementFinding:
-      additionalProperties: false
-      properties:
-        evidence:
-          type: string
-        strength:
-          type: string
-        text:
-          type: string
-      required:
-        - text
       type: object
     JudgementGuardControl:
       additionalProperties: false
@@ -3698,42 +4601,6 @@ components:
         - level
         - at
       type: object
-    JudgementJudgeRecord:
-      additionalProperties: false
-      properties:
-        advisory_reason:
-          type: string
-        answer:
-          type: string
-        answers: {}
-        basis:
-          type: string
-        basis_digest:
-          type: string
-        confidence:
-          format: double
-          type: number
-        endpoint_path:
-          type: string
-        eval_date:
-          type: string
-        http_status:
-          format: int64
-          type: integer
-        latency_ms:
-          format: int64
-          type: integer
-        model:
-          type: string
-        reason:
-          type: string
-        request: {}
-        response: {}
-        result_id:
-          type: string
-        trusted:
-          type: boolean
-      type: object
     JudgementJudgeStanding:
       additionalProperties: false
       properties:
@@ -3753,6 +4620,19 @@ components:
       required:
         - trusted
         - at
+      type: object
+    JudgementObservedFacts:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+        data_class:
+          type: string
+        owner:
+          type: string
+        owner_identity:
+          type: string
       type: object
     JudgementPolicySetView:
       additionalProperties: false
@@ -3815,45 +4695,6 @@ components:
         - by
         - at
       type: object
-    JudgementVerdict:
-      additionalProperties: false
-      properties:
-        advisory:
-          type: boolean
-        blind_spots:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
-        ceiling:
-          type: string
-        digest:
-          type: string
-        failed:
-          type: string
-        findings:
-          items:
-            $ref: "#/components/schemas/JudgementFinding"
-          type:
-            - array
-            - "null"
-        guard:
-          type: string
-        judges:
-          items:
-            $ref: "#/components/schemas/JudgementJudgeRecord"
-          type:
-            - array
-            - "null"
-        owner:
-          type: string
-        version:
-          type: string
-      required:
-        - guard
-        - ceiling
-      type: object
     JudgementVersionView:
       additionalProperties: false
       properties:
@@ -3869,6 +4710,31 @@ components:
         - version
         - created_by
         - created_at
+      type: object
+    LeaseInputBody:
+      additionalProperties: false
+      properties:
+        wait_seconds:
+          description: "How long to wait for a job. Default: 25"
+          format: int64
+          minimum: 0
+          type: integer
+      type: object
+    LogInputBody:
+      additionalProperties: false
+      properties:
+        lines:
+          items:
+            type: string
+          maxItems: 1000
+          type:
+            - array
+            - "null"
+        token:
+          description: The lease token the job was leased under
+          type: string
+      required:
+        - token
       type: object
     MappingFailure:
       additionalProperties: false
@@ -4002,6 +4868,22 @@ components:
         - scope
         - "off"
       type: object
+    PkghostDialTarget:
+      additionalProperties: false
+      properties:
+        host:
+          type: string
+        host_key:
+          type: string
+        port:
+          format: int64
+          type: integer
+        protocol:
+          type: string
+      required:
+        - host
+        - port
+      type: object
     PolicyInputBody:
       additionalProperties: false
       properties:
@@ -4026,6 +4908,39 @@ components:
       required:
         - capture_id
         - fields
+      type: object
+    PreviewTriggerInputBody:
+      additionalProperties: false
+      properties:
+        declared_event_type:
+          type: string
+        event_type_id:
+          format: uuid
+          type: string
+        filter:
+          additionalProperties:
+            type: string
+          type: object
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+        limit:
+          format: int64
+          maximum: 500
+          minimum: 1
+          type: integer
+        mapping_id:
+          format: uuid
+          type: string
+        source_id:
+          format: uuid
+          type: string
+        when:
+          type: string
+        workflow_id:
+          format: uuid
+          type: string
       type: object
     ProposalsActionView:
       additionalProperties: false
@@ -4068,7 +4983,7 @@ components:
           type: string
         verdicts:
           items:
-            $ref: "#/components/schemas/JudgementVerdict"
+            $ref: "#/components/schemas/GuardVerdict"
           type:
             - array
             - "null"
@@ -4082,24 +4997,85 @@ components:
         - decision_id
         - state
       type: object
+    ProposalsFirstRunView:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+        drafted:
+          type: boolean
+        error:
+          type: string
+        finished_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        model_calls:
+          items:
+            $ref: "#/components/schemas/StoreModelCall"
+          type:
+            - array
+            - "null"
+        proposals:
+          items:
+            $ref: "#/components/schemas/ProposalsView"
+          type:
+            - array
+            - "null"
+        started_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        state:
+          enum:
+            - drafting
+            - done
+            - failed
+          type: string
+      required:
+        - drafted
+        - count
+        - proposals
+        - model_calls
+      type: object
     ProposalsTrigger:
       additionalProperties: false
       properties:
+        artefact_id:
+          type: string
         declared_event_type:
           type: string
         dry_event_id:
           type: string
+        dry_preview:
+          $ref: "#/components/schemas/EventsDryRunPreview"
         dry_run:
           $ref: "#/components/schemas/RunsDryReport"
+        end_condition: {}
         filter: {}
+        findings:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
         group_id:
           type: string
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
         installed_version:
           format: int64
           type:
             - integer
             - "null"
         name:
+          type: string
+        owner:
           type: string
         policy:
           type: string
@@ -4108,7 +5084,16 @@ components:
             - hard_rules
             - change_request
           type: string
+        purpose:
+          type: string
+        review_at:
+          format: date-time
+          type:
+            - string
+            - "null"
         source_id:
+          type: string
+        when:
           type: string
         workflow:
           type: string
@@ -4140,6 +5125,8 @@ components:
             - "null"
         answered_by_id:
           type: string
+        artefact_id:
+          type: string
         change: {}
         created_at:
           format: date-time
@@ -4149,6 +5136,7 @@ components:
           type: string
         kind:
           enum:
+            - artefact
             - root_cause_fix
             - trigger
             - workflow_change
@@ -4207,6 +5195,12 @@ components:
         - prompted_by
         - proposed_by_id
         - created_at
+      type: object
+    ProposeGroupInputBody:
+      additionalProperties: false
+      properties:
+        origin_run_id:
+          type: string
       type: object
     ProposeInputBody:
       additionalProperties: false
@@ -4268,6 +5262,95 @@ components:
             - array
             - "null"
       type: object
+    PutScheduleDraftInputBody:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        cron:
+          type: string
+        end_condition: {}
+        every:
+          type: string
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+        kind:
+          type: string
+        owner:
+          type: string
+        purpose:
+          type: string
+        review_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        revision:
+          format: int64
+          minimum: 0
+          type: integer
+        time_zone:
+          type: string
+        workflow_id:
+          format: uuid
+          type: string
+      required:
+        - revision
+        - workflow_id
+      type: object
+    PutTriggerDraftInputBody:
+      additionalProperties: false
+      properties:
+        declared_event_type:
+          type: string
+        end_condition: {}
+        event_type_id:
+          format: uuid
+          type: string
+        filter:
+          additionalProperties:
+            type: string
+          type: object
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+        mapping_id:
+          format: uuid
+          type: string
+        owner:
+          type: string
+        purpose:
+          type: string
+        review_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        revision:
+          description: Latest draft revision seen, 0 when creating a new draft
+          format: int64
+          minimum: 0
+          type: integer
+        source_id:
+          format: uuid
+          type: string
+        when:
+          type: string
+        within:
+          type: string
+        workflow_id:
+          format: uuid
+          type: string
+      required:
+        - revision
+        - workflow_id
+      type: object
     PutWorkflowInputBody:
       additionalProperties: false
       properties:
@@ -4279,6 +5362,12 @@ components:
           format: int64
           minimum: 0
           type: integer
+        owner:
+          description: Who owns this workflow; required if not already set
+          type: string
+        purpose:
+          description: One sentence describing why this workflow exists; required if not already set
+          type: string
       required:
         - body
       type: object
@@ -4303,6 +5392,21 @@ components:
           type: string
       required:
         - code
+      type: object
+    RegisterInputBody:
+      additionalProperties: false
+      properties:
+        name:
+          description: What the runner calls itself
+          maxLength: 128
+          minLength: 1
+          type: string
+        token:
+          description: The registration token
+          type: string
+      required:
+        - token
+        - name
       type: object
     RegisterVersionInputBody:
       additionalProperties: false
@@ -4378,12 +5482,72 @@ components:
       required:
         - mappings
       type: object
+    ResultInputBody:
+      additionalProperties: false
+      properties:
+        result:
+          $ref: "#/components/schemas/ConnectorsRemoteResult"
+        token:
+          description: The lease token the job was leased under
+          type: string
+      required:
+        - token
+        - result
+      type: object
     RetryRunInputBody:
       additionalProperties: false
       properties:
         from:
           description: The step to retry from, by id or as the trail names it; by default the step that parked the run
           type: string
+      type: object
+    RevertScheduleInputBody:
+      additionalProperties: false
+      properties:
+        expected_version:
+          format: int64
+          minimum: 0
+          type:
+            - integer
+            - "null"
+        version:
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - version
+      type: object
+    RevertTriggerInputBody:
+      additionalProperties: false
+      properties:
+        expected_version:
+          format: int64
+          minimum: 1
+          type:
+            - integer
+            - "null"
+        version:
+          description: The past version whose body to publish as the next version
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - version
+      type: object
+    RevertWorkflowInputBody:
+      additionalProperties: false
+      properties:
+        expected_version:
+          format: int64
+          minimum: 1
+          type: integer
+        version:
+          description: The past version whose body to publish as the next version
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - version
       type: object
     RollbackInputBody:
       additionalProperties: false
@@ -4395,6 +5559,49 @@ components:
       required:
         - version
       type: object
+    RuleInputBody:
+      additionalProperties: false
+      properties:
+        default_severity:
+          enum:
+            - critical
+            - high
+            - medium
+            - low
+            - info
+          type: string
+        key_path:
+          minLength: 1
+          type: string
+        labels_path:
+          type: string
+        open_type:
+          minLength: 1
+          type: string
+        resolve_type:
+          minLength: 1
+          type: string
+        severity_path:
+          type: string
+        summary_path:
+          type: string
+        target_kind:
+          minLength: 1
+          type: string
+        target_path:
+          minLength: 1
+          type: string
+        title_path:
+          minLength: 1
+          type: string
+      required:
+        - open_type
+        - resolve_type
+        - key_path
+        - title_path
+        - target_kind
+        - target_path
+      type: object
     RunWorkflowInputBody:
       additionalProperties: false
       properties:
@@ -4402,6 +5609,117 @@ components:
           additionalProperties: {}
           description: The workflow's inputs by name
           type: object
+      type: object
+    RunnersJobView:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        attempts:
+          format: int64
+          type: integer
+        error:
+          type: string
+        failure:
+          type: string
+        id:
+          type: string
+        label:
+          type: string
+        logs:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        state:
+          enum:
+            - queued
+            - leased
+            - finished
+          type: string
+      required:
+        - id
+        - label
+        - action
+        - state
+        - attempts
+        - logs
+      type: object
+    RunnersLease:
+      additionalProperties: false
+      properties:
+        call:
+          $ref: "#/components/schemas/ConnectorsRemoteCall"
+        job_id:
+          type: string
+        token:
+          type: string
+      required:
+        - job_id
+        - token
+        - call
+      type: object
+    RunnersLeaseReply:
+      additionalProperties: false
+      properties:
+        lease:
+          $ref: "#/components/schemas/RunnersLease"
+      type: object
+    RunnersRegistration:
+      additionalProperties: false
+      properties:
+        credential:
+          description: Shown once; the runner presents it as a bearer token
+          type: string
+        runner:
+          $ref: "#/components/schemas/RunnersRunner"
+      required:
+        - runner
+        - credential
+      type: object
+    RunnersRunner:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        labels:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        last_seen_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        registered_at:
+          format: date-time
+          type: string
+        revoked:
+          type: boolean
+      required:
+        - id
+        - name
+        - labels
+        - registered_at
+        - revoked
+      type: object
+    RunnersTokenReply:
+      additionalProperties: false
+      properties:
+        expires_at:
+          format: date-time
+          type: string
+        token:
+          description: Shown once; give it to the runner to register
+          type: string
+      required:
+        - token
+        - expires_at
       type: object
     RunsActionTrail:
       additionalProperties: false
@@ -4623,6 +5941,7 @@ components:
             - "null"
         id:
           type: string
+        outputs: {}
         result: {}
         state:
           type: string
@@ -4801,6 +6120,10 @@ components:
           type: string
         name:
           type: string
+        owner:
+          type: string
+        purpose:
+          type: string
         version:
           format: int64
           type: integer
@@ -4861,6 +6184,10 @@ components:
           type: string
         name:
           type: string
+        owner:
+          type: string
+        purpose:
+          type: string
         steps:
           items:
             type: string
@@ -4879,6 +6206,41 @@ components:
         - created_at
         - steps
         - enabled
+      type: object
+    SandboxActiveSandbox:
+      additionalProperties: false
+      properties:
+        action_class:
+          type: string
+        id:
+          type: string
+        image:
+          type: string
+        kind:
+          type: string
+        read_only:
+          type: boolean
+        started_at:
+          format: date-time
+          type: string
+        step_key:
+          type: string
+        task:
+          type: string
+      required:
+        - id
+        - task
+        - kind
+        - image
+        - started_at
+      type: object
+    SandboxImageAuthority:
+      additionalProperties: false
+      properties:
+        agent:
+          type: string
+        script:
+          type: string
       type: object
     Schema:
       additionalProperties: false
@@ -5158,13 +6520,66 @@ components:
       required:
         - label
       type: object
+    StoreModelCall:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        error:
+          type: string
+        id:
+          type: string
+        model:
+          type: string
+        purpose:
+          type: string
+        request: {}
+        response: {}
+      required:
+        - id
+        - purpose
+        - model
+        - request
+        - created_at
+      type: object
+    SuppressInputBody:
+      additionalProperties: false
+      properties:
+        until:
+          description: When the alert is open again if it hasn't resolved
+          format: date-time
+          type: string
+      required:
+        - until
+      type: object
+    SystemAdminTokenRotated:
+      additionalProperties: false
+      properties:
+        hash_prefix:
+          description: The first eight hex digits of its hash, as the bootstrap view shows it
+          type: string
+        token:
+          description: The new admin token. It is returned once; only its hash is stored
+          type: string
+      required:
+        - token
+        - hash_prefix
+      type: object
     SystemBootstrap:
       additionalProperties: false
       properties:
         admin_token_hash_prefix:
+          description: The first eight hex digits of the live admin token's hash
           type: string
         admin_token_set:
           type: boolean
+        admin_token_source:
+          description: config until an operator rotates the admin token, then control_plane
+          enum:
+            - config
+            - control_plane
+          type: string
         database_host:
           type: string
         listen:
@@ -5180,6 +6595,7 @@ components:
         - schemas
         - admin_token_hash_prefix
         - admin_token_set
+        - admin_token_source
         - sealing_identity_set
       type: object
     SystemCheck:
@@ -5310,6 +6726,25 @@ components:
           type: string
       required:
         - text
+      type: object
+    TokenInputBody:
+      additionalProperties: false
+      properties:
+        labels:
+          description: The labels the runner carries; an installation's runner label must match one
+          items:
+            type: string
+          minItems: 1
+          type:
+            - array
+            - "null"
+        ttl_seconds:
+          description: "How long the token works. Default: 24 hours"
+          format: int64
+          minimum: 60
+          type: integer
+      required:
+        - labels
       type: object
     UpdateEventTypeInputBody:
       additionalProperties: false
@@ -5880,6 +7315,261 @@ paths:
       summary: Reset an action type to its default level
       tags:
         - Controls
+  /api/alert-rules:
+    get:
+      operationId: list-alert-rules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/AlertsRule"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List how each source's events become alerts
+      tags:
+        - Alerts
+  /api/alert-rules/{source}:
+    delete:
+      operationId: delete-alert-rule
+      parameters:
+        - in: path
+          name: source
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Stop a source's events opening alerts
+      tags:
+        - Alerts
+    put:
+      operationId: put-alert-rule
+      parameters:
+        - description: The source's ID
+          in: path
+          name: source
+          required: true
+          schema:
+            description: The source's ID
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuleInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertsRule"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Declare how a source's events open and resolve alerts
+      tags:
+        - Alerts
+  /api/alerts:
+    get:
+      operationId: list-alerts
+      parameters:
+        - description: Only alerts in this state
+          explode: false
+          in: query
+          name: state
+          schema:
+            description: Only alerts in this state
+            enum:
+              - open
+              - acknowledged
+              - resolved
+              - suppressed
+            type: string
+        - explode: false
+          in: query
+          name: severity
+          schema:
+            enum:
+              - critical
+              - high
+              - medium
+              - low
+              - info
+            type: string
+        - description: Only alerts from this source
+          explode: false
+          in: query
+          name: source
+          schema:
+            description: Only alerts from this source
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: target_kind
+          schema:
+            type: string
+        - description: Only alerts about this target ID
+          explode: false
+          in: query
+          name: target
+          schema:
+            description: Only alerts about this target ID
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/AlertsAlert"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List alerts, newest first
+      tags:
+        - Alerts
+  /api/alerts/{id}:
+    get:
+      operationId: get-alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertsAlert"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get an alert
+      tags:
+        - Alerts
+  /api/alerts/{id}/acknowledge:
+    post:
+      operationId: acknowledge-alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertsAlert"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Record that the signed-in person is working an open alert
+      tags:
+        - Alerts
+  /api/alerts/{id}/reopen:
+    post:
+      operationId: reopen-alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertsAlert"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Return an acknowledged or suppressed alert to open
+      tags:
+        - Alerts
+  /api/alerts/{id}/suppress:
+    post:
+      operationId: suppress-alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuppressInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertsAlert"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Silence an unresolved alert until a time
+      tags:
+        - Alerts
   /api/approvals:
     get:
       operationId: list-approvals
@@ -6987,6 +8677,41 @@ paths:
       tags:
         - Credentials
   /api/credentials/{name}:
+    delete:
+      operationId: delete-credential
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+        - description: "Who owns the credential. Default: instance"
+          explode: false
+          in: query
+          name: scope
+          schema:
+            description: "Who owns the credential. Default: instance"
+            enum:
+              - instance
+              - org
+              - person
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectorsCredentialRemoved"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete a credential unless an installation still uses it
+      tags:
+        - Credentials
     get:
       operationId: get-credential
       parameters:
@@ -7380,6 +9105,44 @@ paths:
       summary: Fetch a catalogue version, accept its grants, and create and start an installation
       tags:
         - Extension catalogue
+  /api/first-run:
+    get:
+      operationId: get-first-run
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProposalsFirstRunView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Show the starter controls and workflows drafted on first run, and the model calls behind them
+      tags:
+        - Proposals
+  /api/first-run/draft:
+    post:
+      operationId: draft-first-run
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProposalsFirstRunView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Draft the starter controls and workflows again
+      tags:
+        - Proposals
   /api/groups:
     get:
       operationId: list-groups
@@ -7413,6 +9176,11 @@ paths:
           schema:
             format: uuid
             type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProposeGroupInputBody"
       responses:
         "200":
           content:
@@ -8694,6 +10462,30 @@ paths:
       summary: List the packages the instance accepted
       tags:
         - Installations
+    post:
+      operationId: accept-package
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptPackageInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectorsPackageState"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: "Accept a scripted package: its manifest is validated and the reason given when it is refused"
+      tags:
+        - Packages
   /api/packages/{name}:
     delete:
       operationId: remove-package
@@ -9229,6 +11021,212 @@ paths:
       summary: Reject a proposal and record why
       tags:
         - Proposals
+  /api/runner-jobs/{id}:
+    get:
+      operationId: get-runner-job
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnersJobView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Show a runner job and its logs
+      tags:
+        - Runners
+  /api/runner-tokens:
+    post:
+      operationId: create-runner-token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnersTokenReply"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Create a one-time token that registers a runner with the given labels
+      tags:
+        - Runners
+  /api/runner/jobs/{id}/logs:
+    post:
+      operationId: log-runner-job
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - {}
+      summary: Append log lines to a leased job and extend its lease
+      tags:
+        - Runners
+  /api/runner/jobs/{id}/result:
+    post:
+      operationId: complete-runner-job
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - {}
+      summary: Report the result of a leased job
+      tags:
+        - Runners
+  /api/runner/lease:
+    post:
+      operationId: lease-runner-job
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaseInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnersLeaseReply"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - {}
+      summary: Long-poll for a judged action to run, authenticated by the runner credential
+      tags:
+        - Runners
+  /api/runner/register:
+    post:
+      operationId: register-runner
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunnersRegistration"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - {}
+      summary: Exchange a registration token for a runner credential
+      tags:
+        - Runners
+  /api/runners:
+    get:
+      operationId: list-runners
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/RunnersRunner"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List the registered runners
+      tags:
+        - Runners
+  /api/runners/{id}:
+    delete:
+      operationId: revoke-runner
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Revoke a runner's credential
+      tags:
+        - Runners
   /api/runs:
     get:
       operationId: list-runs
@@ -9361,6 +11359,403 @@ paths:
       summary: Restart a parked or ended run from a step, keeping the results of the steps before it
       tags:
         - Runs
+  /api/sandboxes:
+    get:
+      operationId: list-sandboxes
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectorsSandboxStatusView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Inspect core's sandbox host, accepted images, and active sandboxes
+      tags:
+        - Sandboxes
+  /api/schedules:
+    get:
+      operationId: list-schedules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/EventsScheduleView"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List schedules
+      tags:
+        - Schedules
+    post:
+      operationId: create-schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventsScheduleWriteBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleView"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Create a cron, interval or one-shot schedule
+      tags:
+        - Schedules
+  /api/schedules/{id}:
+    delete:
+      operationId: delete-schedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Retire a schedule
+      tags:
+        - Schedules
+    get:
+      operationId: get-schedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get a schedule with its cron timing, next run and artefact record
+      tags:
+        - Schedules
+    put:
+      operationId: put-schedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventsScheduleWriteBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Update a schedule
+      tags:
+        - Schedules
+  /api/schedules/{id}/approve:
+    post:
+      operationId: approve-schedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Approve a pending schedule and publish it
+      tags:
+        - Schedules
+  /api/schedules/{id}/draft:
+    delete:
+      operationId: discard-schedule-draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Discard a schedule's unpublished draft
+      tags:
+        - Schedules
+    get:
+      operationId: get-schedule-draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleDraftView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get a schedule's unpublished draft
+      tags:
+        - Schedules
+    put:
+      operationId: put-schedule-draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutScheduleDraftInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleDraftView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Save a schedule's unpublished draft
+      tags:
+        - Schedules
+  /api/schedules/{id}/pause:
+    post:
+      operationId: pause-schedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Pause a schedule
+      tags:
+        - Schedules
+  /api/schedules/{id}/resume:
+    post:
+      operationId: resume-schedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Resume a paused schedule
+      tags:
+        - Schedules
+  /api/schedules/{id}/revert:
+    post:
+      operationId: revert-schedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevertScheduleInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Revert a schedule to an earlier published version
+      tags:
+        - Schedules
+  /api/schedules/{id}/run:
+    post:
+      operationId: run-schedule-now
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsScheduleRunView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Run a schedule now without shifting its next scheduled time
+      tags:
+        - Schedules
+  /api/schedules/{id}/runs:
+    get:
+      operationId: list-schedule-runs
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/EventsScheduleRunView"
+                type:
+                  - array
+                  - "null"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List execution history of a schedule
+      tags:
+        - Schedules
   /api/secret-engines:
     get:
       operationId: list-secret-engines
@@ -9673,6 +12068,63 @@ paths:
       summary: List agent models by alias
       tags:
         - Governance
+  /api/settings/decision-model:
+    delete:
+      operationId: delete-decision-model
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Clear the decision model; guards that need it record that they did not judge
+      tags:
+        - Governance
+    get:
+      operationId: get-decision-model
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GovernanceModel"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get the decision model the guards ask
+      tags:
+        - Governance
+    put:
+      operationId: put-decision-model
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GovernanceModel"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GovernanceModel"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Set the decision model the guards ask
+      tags:
+        - Governance
   /api/settings/instructions:
     get:
       operationId: get-instructions
@@ -9880,6 +12332,32 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Save a model provider, including its name; aliases refer to it by id and are unchanged
+      tags:
+        - Governance
+  /api/settings/model-providers/{id}/models:
+    get:
+      operationId: list-model-provider-models
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GovernanceProviderModels"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List the models found for a model provider
       tags:
         - Governance
   /api/sources:
@@ -10213,6 +12691,25 @@ paths:
       summary: Stream live dashboard updates
       tags:
         - Dashboard
+  /api/system/admin-token:
+    post:
+      operationId: rotate-admin-token
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemAdminTokenRotated"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Rotate the admin token, which is returned once; the old token stops working
+      tags:
+        - System
   /api/system/bootstrap:
     get:
       operationId: get-bootstrap
@@ -10229,7 +12726,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get the bootstrap values, which only the config file sets
+      summary: Get the bootstrap values the config file set, and the admin token hash in force
       tags:
         - System
   /api/system/health:
@@ -10348,7 +12845,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EventsTriggerBody"
+              $ref: "#/components/schemas/EventsTriggerWriteBody"
         required: true
       responses:
         "201":
@@ -10364,6 +12861,31 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Add a trigger
+      tags:
+        - Events
+  /api/triggers/preview:
+    post:
+      operationId: preview-trigger
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewTriggerInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsDryRunPreview"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Dry-run a candidate trigger condition and input mapping against stored events
       tags:
         - Events
   /api/triggers/{id}:
@@ -10388,6 +12910,31 @@ paths:
       summary: Delete a trigger
       tags:
         - Events
+    get:
+      operationId: get-trigger
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsTriggerView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get a trigger with its CEL condition, input mapping and artefact record
+      tags:
+        - Events
     put:
       operationId: put-trigger
       parameters:
@@ -10401,7 +12948,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EventsTriggerBody"
+              $ref: "#/components/schemas/EventsTriggerWriteBody"
         required: true
       responses:
         "200":
@@ -10484,6 +13031,115 @@ paths:
       summary: List the dispatches of a trigger
       tags:
         - Events
+  /api/triggers/{id}/draft:
+    delete:
+      operationId: discard-trigger-draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Discard a trigger's unpublished draft
+      tags:
+        - Events
+    get:
+      operationId: get-trigger-draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsTriggerDraftView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get a trigger's unpublished draft
+      tags:
+        - Events
+    put:
+      operationId: put-trigger-draft
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutTriggerDraftInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsTriggerDraftView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Save a trigger's unpublished draft
+      tags:
+        - Events
+  /api/triggers/{id}/dry-run:
+    post:
+      operationId: dry-run-trigger
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventsDryRunOverrideBody"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsDryRunPreview"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Dry-run a trigger or its draft against stored events
+      tags:
+        - Events
   /api/triggers/{id}/pause:
     post:
       operationId: pause-trigger
@@ -10534,6 +13190,38 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Return a paused trigger to waiting for approval
+      tags:
+        - Events
+  /api/triggers/{id}/revert:
+    post:
+      operationId: revert-trigger
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevertTriggerInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsTriggerView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Publish a new trigger version reverted from an earlier version
       tags:
         - Events
   /api/workflow-drafts:
@@ -10919,6 +13607,38 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Rename a workflow; its runs, triggers and callers refer to it by id and are unchanged
+      tags:
+        - Workflows
+  /api/workflows/{id}/revert:
+    post:
+      operationId: revert-workflow
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevertWorkflowInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunsWorkflowView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Publish a new workflow version reverted from an earlier version
       tags:
         - Workflows
   /api/workflows/{id}/runs:

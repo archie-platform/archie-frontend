@@ -22,7 +22,8 @@ import { Label } from "@/components/ui/label";
 import { Section } from "@/components/ui/section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { api, describeError, type AgentModel, type ModelPolicy, type ModelProvider } from "@/lib/api";
+import { SuggestInput } from "@/components/ui/suggest-input";
+import { api, describeError, type AgentModel, type ModelPolicy, type ModelProvider, type ProviderModels } from "@/lib/api";
 import { useRead } from "@/lib/use-read";
 import { errors } from "@/copy/errors";
 import { useSettingsStore } from "@/stores/settings";
@@ -107,6 +108,30 @@ function editAlias(alias: string, field: keyof AliasForm, value: string): void {
   if (!hasModels.value || aliasBusy.value) return;
   store.setDraftValue(aliasKind(alias), { ...aliasField(alias), [field]: value });
 }
+// The models found for each provider, read once the first time an alias selects it.
+const found = ref<Record<string, ProviderModels>>({});
+const foundFailed = ref<Record<string, string>>({});
+const requested = new Set<string>();
+async function loadFound(providerId: string): Promise<void> {
+  if (!providerId || requested.has(providerId)) return;
+  requested.add(providerId);
+  try {
+    found.value = { ...found.value, [providerId]: await api.modelProviderModels(providerId) };
+  } catch (cause) {
+    requested.delete(providerId);
+    foundFailed.value = { ...foundFailed.value, [providerId]: describeError(cause, errors.common.unknown) };
+  }
+}
+watch(
+  () => aliases.value.map((alias) => aliasField(alias).provider_id),
+  (ids) => ids.forEach((id) => void loadFound(id)),
+  { immediate: true },
+);
+const modelIds = (alias: string) => (found.value[aliasField(alias).provider_id]?.models ?? []).map((entry) => entry.id);
+const foundError = (alias: string) => {
+  const id = aliasField(alias).provider_id;
+  return found.value[id]?.error || foundFailed.value[id] || "";
+};
 const aliasBusy = ref("");
 const aliasError = ref<Record<string, string>>({});
 const tested = ref<Record<string, string>>({});
@@ -281,13 +306,14 @@ function editPolicy(field: keyof ReturnType<typeof policyForm>, value: string): 
               <SelectItem v-for="provider in providerList" :key="provider.id" :value="provider.id">{{ storedProviderName(provider) }}</SelectItem>
             </SelectContent>
           </Select>
-          <Input :id="`model-${alias}`" :model-value="aliasField(alias).model" :disabled="store.savingDrafts || !!aliasBusy" class="min-w-40 flex-1 basis-40 font-mono" placeholder="model" @update:model-value="(value) => editAlias(alias, 'model', String(value))" />
+          <SuggestInput :id="`model-${alias}`" :model-value="aliasField(alias).model" :options="modelIds(alias)" :disabled="store.savingDrafts || !!aliasBusy" class="min-w-40 flex-1 basis-40 font-mono" placeholder="model" @update:model-value="(value) => editAlias(alias, 'model', String(value))" />
           <span class="ml-auto flex items-center gap-1">
             <Button variant="outline" size="sm" :disabled="store.savingDrafts || !!aliasBusy || !aliasField(alias).provider_id || !aliasField(alias).model" @click="testAlias(alias)">Test</Button>
             <Button v-if="alias !== 'default' || storedAlias(alias)?.model" variant="ghost" size="icon" :aria-label="`Remove alias ${alias}`" :disabled="store.savingDrafts || !!aliasBusy || (!!storedAlias(alias)?.model && store.changesFor(aliasKind(alias)).length > 0)" @click="removeAlias(alias)"><Trash2 /></Button>
           </span>
         </div>
         <p v-if="tested[alias]" role="status" class="pt-1.5 text-caption text-ok">{{ tested[alias] }}</p>
+        <p v-if="foundError(alias)" role="alert" class="pt-1.5 text-caption text-warn">{{ foundError(alias) }}</p>
         <p v-if="aliasError[alias]" role="alert" class="pt-1.5 text-caption text-danger">{{ aliasError[alias] }}</p>
       </div>
       <form class="flex flex-wrap gap-2 border-t border-border pt-3" @submit.prevent="addAlias">
