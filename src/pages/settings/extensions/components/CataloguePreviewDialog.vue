@@ -21,6 +21,7 @@ const emit = defineEmits<{ update: [name: string] }>();
 const open = defineModel<boolean>("open", { required: true });
 const store = useExtensionsStore();
 
+const openingTab = (entry: CatalogueEntry | null) => (entry?.update_available ? "changes" : "overview");
 const tab = ref("overview");
 const version = ref("");
 watch(
@@ -28,7 +29,7 @@ watch(
   ([isOpen]) => {
     const entry = props.entry;
     if (!isOpen || !entry) return;
-    tab.value = entry.update_available ? "changes" : "overview";
+    tab.value = openingTab(entry);
     version.value = entry.update_available ? entry.latest : previewVersion(entry);
   },
   { immediate: true },
@@ -50,12 +51,16 @@ const counts = computed(() => ({
   settings: selected.value?.settings.length ?? 0,
 }));
 
-const tabs = [
-  { value: "changes", label: "Changes" },
+const TABS = [
   { value: "overview", label: "Overview" },
+  { value: "changes", label: "Changes" },
   { value: "authority", label: "Authority" },
   { value: "settings", label: "Settings" },
 ] as const;
+const tabs = computed(() => {
+  const opening = openingTab(props.entry);
+  return [...TABS.filter((item) => item.value === opening), ...TABS.filter((item) => item.value !== opening)];
+});
 
 function update(): void {
   if (!props.entry) return;
