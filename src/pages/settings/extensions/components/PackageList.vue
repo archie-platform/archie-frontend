@@ -117,8 +117,10 @@ async function remove(): Promise<void> {
       </div>
       <DataTable :columns="columns" :rows="rows" :row-key="(pkg) => pkg.name" :storage-key="`packages-${kind}`">
         <template #cell-name="{ row }">
-          <span class="font-medium">{{ row.display_name || row.name }}</span>
-          <span v-if="row.display_name" class="font-mono text-caption text-fg-subtle"> {{ row.name }}</span>
+          <span class="flex flex-wrap items-baseline gap-x-2">
+            <span class="font-medium">{{ row.display_name || row.name }}</span>
+            <span v-if="row.display_name && row.display_name.toLowerCase() !== row.name.toLowerCase()" class="font-mono text-caption text-fg-subtle">{{ row.name }}</span>
+          </span>
         </template>
         <template #cell-version="{ row }">{{ row.default_version || "–" }}</template>
         <template #cell-managed="{ row }">

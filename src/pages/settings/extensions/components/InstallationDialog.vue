@@ -135,7 +135,7 @@ async function submit(): Promise<void> {
             <SelectTrigger id="installation-package" class="w-full"><SelectValue placeholder="Accepted package" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="pkg in installable" :key="pkg.name" :value="pkg.name">
-                {{ pkg.display_name || pkg.name }}<span v-if="pkg.display_name" class="text-fg-subtle"> ({{ pkg.name }})</span>
+                {{ pkg.display_name || pkg.name }}<span v-if="pkg.display_name && pkg.display_name.toLowerCase() !== pkg.name.toLowerCase()" class="text-fg-subtle"> ({{ pkg.name }})</span>
               </SelectItem>
             </SelectContent>
           </Select>
