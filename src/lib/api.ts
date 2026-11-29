@@ -334,6 +334,8 @@ export const api = {
     request<ModelProvider>(`/api/settings/model-providers/${encodeURIComponent(id)}`, { method: "PUT", body: provider }),
   deleteModelProvider: (id: string) =>
     request<void>(`/api/settings/model-providers/${encodeURIComponent(id)}`, { method: "DELETE", parse: false }),
+  modelProviderModels: (id: string) =>
+    request<ProviderModels>(`/api/settings/model-providers/${encodeURIComponent(id)}/models`),
   modelClasses: () => request<ModelClass[]>("/api/settings/model-classes"),
   modelPolicy: () => request<ModelPolicy>("/api/settings/model-policy"),
   putModelPolicy: (policy: ModelPolicy) =>
@@ -1483,6 +1485,21 @@ export interface ModelProviderInput {
   class: string;
   base_url?: string;
   api_key_credential_id?: string;
+}
+
+/** A model found for a provider, in the catalogue or in the provider's own listing. */
+export interface ProviderModel {
+  id: string;
+  name?: string;
+  context_window?: number;
+  max_output_tokens?: number;
+  source: "catalogue" | "provider";
+}
+
+/** The models found for a provider; error says why its own listing is missing. */
+export interface ProviderModels {
+  models: ProviderModel[];
+  error?: string;
 }
 
 export interface ModelClass {
