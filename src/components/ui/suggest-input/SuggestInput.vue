@@ -41,7 +41,7 @@ function type(value: string) {
         v-if="shown.length"
         position="popper"
         :side-offset="4"
-        class="z-50 max-h-60 w-(--reka-combobox-trigger-width) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
+        class="z-50 max-h-60 w-(--reka-combobox-trigger-width) min-w-72 overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10"
       >
         <ComboboxViewport class="max-h-60 overflow-y-auto p-1">
           <ComboboxItem

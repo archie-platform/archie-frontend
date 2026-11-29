@@ -283,7 +283,7 @@ watch(
   { immediate: true },
 );
 const modelIds = (alias: string) => (found.value[aliasField(alias).provider_id]?.models ?? []).map((entry) => entry.id);
-const tokens = (count?: number) => (count ? `${Math.round(count / 1000)}k ctx` : "");
+const tokens = (count?: number) => (count ? `${count >= 1_000_000 ? `${Number((count / 1_000_000).toFixed(1))}M` : `${Math.round(count / 1000)}k`} ctx` : "");
 const price = (cost?: ModelCost) => (cost ? `$${cost.input ?? 0}/$${cost.output ?? 0}` : "");
 function describeModel(alias: string, id: string): string {
   const entry = found.value[aliasField(alias).provider_id]?.models.find((model) => model.id === id);
@@ -342,7 +342,7 @@ function editPolicy(field: keyof ReturnType<typeof policyForm>, value: string): 
       <SettingRow v-for="alias in aliases" :key="alias" :label="alias" :for="`model-${alias}`">
         <div class="flex flex-wrap items-center gap-2">
           <Select :model-value="aliasField(alias).provider_id" :disabled="store.savingDrafts || !!aliasBusy" @update:model-value="(value) => editAlias(alias, 'provider_id', String(value ?? ''))">
-            <SelectTrigger class="w-56 font-mono" :aria-label="`${alias} provider`"><SelectValue placeholder="Provider" /></SelectTrigger>
+            <SelectTrigger class="w-40 font-mono" :aria-label="`${alias} provider`"><SelectValue placeholder="Provider" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="provider in providerList" :key="provider.id" :value="provider.id">{{ storedProviderName(provider) }}</SelectItem>
             </SelectContent>
@@ -353,13 +353,15 @@ function editPolicy(field: keyof ReturnType<typeof policyForm>, value: string): 
             :options="modelIds(alias)"
             :describe="(id: string) => describeModel(alias, id)"
             :disabled="store.savingDrafts || !!aliasBusy"
-            class="min-w-40 flex-1 font-mono"
+            class="min-w-36 flex-1 font-mono"
             placeholder="Model"
             :aria-label="`${alias} model`"
             @update:model-value="(value) => editAlias(alias, 'model', String(value))"
           />
-          <Button variant="outline" size="sm" :disabled="store.savingDrafts || !!aliasBusy || !aliasField(alias).provider_id || !aliasField(alias).model" @click="testAlias(alias)">Test</Button>
-          <Button v-if="alias !== 'default' || storedAlias(alias)?.model" variant="ghost" size="icon-sm" :aria-label="`Remove alias ${alias}`" :title="`Remove alias ${alias}`" :disabled="store.savingDrafts || !!aliasBusy || (!!storedAlias(alias)?.model && store.changesFor(aliasKind(alias)).length > 0)" @click="removeAlias(alias)"><Trash2 /></Button>
+          <span class="ml-auto flex items-center gap-1">
+            <Button variant="outline" size="sm" :disabled="store.savingDrafts || !!aliasBusy || !aliasField(alias).provider_id || !aliasField(alias).model" @click="testAlias(alias)">Test</Button>
+            <Button v-if="alias !== 'default' || storedAlias(alias)?.model" variant="ghost" size="icon-sm" :aria-label="`Remove alias ${alias}`" :title="`Remove alias ${alias}`" :disabled="store.savingDrafts || !!aliasBusy || (!!storedAlias(alias)?.model && store.changesFor(aliasKind(alias)).length > 0)" @click="removeAlias(alias)"><Trash2 /></Button>
+          </span>
         </div>
         <p v-if="tested[alias]" role="status" class="pt-1.5 text-caption text-ok">{{ tested[alias] }}</p>
         <p v-if="foundError(alias)" role="alert" class="pt-1.5 text-caption text-warn">{{ foundError(alias) }}</p>
