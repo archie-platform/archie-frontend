@@ -5,13 +5,14 @@ import { cn } from "@/lib/utils";
 import { inputClass } from "@/components/ui/input/classes";
 
 defineOptions({ inheritAttrs: false });
-const props = defineProps<{ options: string[]; class?: string }>();
+const props = defineProps<{ options: string[]; class?: string; describe?: (option: string) => string }>();
 const model = defineModel<string>({ default: "" });
 const typed = ref(false);
 
+const described = (option: string) => props.describe?.(option) ?? "";
 const shown = computed(() => {
   const needle = typed.value ? model.value.toLowerCase() : "";
-  return props.options.filter((o) => o.toLowerCase().includes(needle)).slice(0, 50);
+  return props.options.filter((o) => `${o} ${described(o)}`.toLowerCase().includes(needle)).slice(0, 50);
 });
 
 // The listbox claims Home and End for its items; in a text field they move the caret.
@@ -47,8 +48,11 @@ function type(value: string) {
             v-for="option in shown"
             :key="option"
             :value="option"
-            class="relative flex w-full cursor-default items-center rounded-md px-1.5 py-1 font-mono text-label outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
-          >{{ option }}</ComboboxItem>
+            class="relative flex w-full cursor-default items-baseline justify-between gap-3 rounded-md px-1.5 py-1 font-mono text-label outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+          >
+            <span class="truncate">{{ option }}</span>
+            <span v-if="described(option)" class="min-w-0 truncate text-caption font-sans text-fg-subtle">{{ described(option) }}</span>
+          </ComboboxItem>
         </ComboboxViewport>
       </ComboboxContent>
     </ComboboxPortal>

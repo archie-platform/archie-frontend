@@ -1487,12 +1487,21 @@ export interface ModelProviderInput {
   api_key_credential_id?: string;
 }
 
+/** A model's list price in USD per million tokens. A missing field has no published price. */
+export interface ModelCost {
+  input?: number;
+  output?: number;
+  cache_read?: number;
+  cache_write?: number;
+}
+
 /** A model found for a provider, in the catalogue or in the provider's own listing. */
 export interface ProviderModel {
   id: string;
   name?: string;
   context_window?: number;
   max_output_tokens?: number;
+  cost?: ModelCost;
   source: "catalogue" | "provider";
 }
 
