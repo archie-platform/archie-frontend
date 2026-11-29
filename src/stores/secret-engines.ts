@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
 
-export interface SecretEngine { name: string; version?: string; source: string }
+export interface SecretEngine { name: string; version?: string; managed: boolean }
 
 export const useSecretEnginesStore = defineStore("secret-engines", () => {
   const engines = ref<SecretEngine[] | null>(null);
@@ -13,7 +13,7 @@ export const useSecretEnginesStore = defineStore("secret-engines", () => {
     const current = ++generation;
     try {
       const accepted = await api.extensions("secret-engines");
-      engines.value = accepted.map((e) => ({ name: e.name, version: e.version, source: e.path || e.url || "" }));
+      engines.value = accepted.map((e) => ({ name: e.name, version: e.version, managed: !!e.managed }));
       if (current !== generation) return;
       error.value = "";
     } catch (cause) {

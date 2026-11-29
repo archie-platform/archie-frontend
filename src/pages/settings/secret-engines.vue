@@ -10,35 +10,59 @@ definePage({
   },
 });
 
-import { Spinner } from "@/components/ui/spinner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { onMounted } from "vue";
 import { useIntervalFn } from "@vueuse/core";
+import { RotateCw } from "@lucide/vue";
+
 import PageHeader from "@/base/PageHeader.vue";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useSecretEnginesStore } from "@/stores/secret-engines";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { ReadError } from "@/components/ui/read-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSecretEnginesStore, type SecretEngine } from "@/stores/secret-engines";
 
 const store = useSecretEnginesStore();
 onMounted(store.load);
 useIntervalFn(store.load, 15_000);
+
+const packages = { path: "/settings/extensions/packages", query: { kind: "secret-engines" } };
+const marketplace = { path: "/settings/extensions/marketplace", query: { kind: "secret-engines" } };
+
+const columns: DataTableColumn<SecretEngine>[] = [
+  { id: "name", label: "Engine", fixed: true, sort: (engine) => engine.name },
+  { id: "version", label: "Version", width: "8rem", sort: (engine) => engine.version ?? "" },
+  { id: "source", label: "Source", width: "9rem", sort: (engine) => (engine.managed ? "Catalogue" : "By path") },
+];
 </script>
 
 <template>
-  <PageHeader title="Secret engines">
-    <Button variant="outline" size="sm" @click="store.load">Refresh</Button>
-  </PageHeader>
-  <p class="mb-4 text-label text-fg-muted">
-    <RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'secret-engines' } }" class="underline">Manage secret engines</RouterLink>
-    ·
-    <RouterLink :to="{ path: '/settings/extensions/marketplace', query: { kind: 'secret-engines' } }" class="underline">Browse secret engines</RouterLink>
-  </p>
-  <Alert v-if="store.error" variant="destructive"><AlertDescription>{{ store.error }}</AlertDescription></Alert>
-  <Empty v-else-if="store.engines && !store.engines.length"><EmptyHeader><EmptyTitle>No secret engines installed</EmptyTitle></EmptyHeader></Empty>
-  <Table v-else-if="store.engines">
-    <TableHeader><TableRow><TableHead>Engine</TableHead><TableHead>Version</TableHead><TableHead>Source</TableHead></TableRow></TableHeader>
-    <TableBody><TableRow v-for="engine in store.engines" :key="engine.name"><TableCell class="font-mono">{{ engine.name }}</TableCell><TableCell class="font-mono">{{ engine.version || '–' }}</TableCell><TableCell>{{ engine.source }}</TableCell></TableRow></TableBody>
-  </Table>
-  <p v-else class="flex items-center gap-2 text-label text-fg-subtle"><Spinner />Loading engine report…</p>
+  <div>
+    <PageHeader title="Secret engines">
+      <Button as-child variant="ghost" size="sm"><RouterLink :to="packages">Manage</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="marketplace">Browse</RouterLink></Button>
+      <Button variant="ghost" size="icon-sm" aria-label="Refresh" title="Refresh" @click="store.load"><RotateCw /></Button>
+    </PageHeader>
+
+    <ReadError v-if="store.error" :message="store.error" retry-label="Retry" @retry="store.load" />
+    <div v-else-if="!store.engines" role="status" aria-label="Loading secret engines" class="space-y-2">
+      <Skeleton class="h-8 w-full" />
+      <Skeleton class="h-8 w-full" />
+    </div>
+    <DataTable v-else :columns="columns" :rows="store.engines" :row-key="(engine) => engine.name" storage-key="secret-engines">
+      <template #cell-name="{ row }"><span class="font-mono text-label font-medium">{{ row.name }}</span></template>
+      <template #cell-version="{ row }"><span class="font-mono">{{ row.version || "–" }}</span></template>
+      <template #cell-source="{ row }"><Badge :variant="row.managed ? 'outline' : 'idle'">{{ row.managed ? "Catalogue" : "By path" }}</Badge></template>
+      <template #empty>
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>No secret engines</EmptyTitle>
+            <EmptyDescription>Extensions read secrets through an engine.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent><Button as-child variant="outline" size="sm"><RouterLink :to="marketplace">Browse secret engines</RouterLink></Button></EmptyContent>
+        </Empty>
+      </template>
+    </DataTable>
+  </div>
 </template>
