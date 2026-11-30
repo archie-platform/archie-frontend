@@ -34,8 +34,8 @@ export interface StepNodeData {
   stage?: string;
   occurrence?: number;
   /** The top-level stage this node resumes the run from. A branch step's own
-   * recorded name is branch-qualified and cannot resume on its own, so it
-   * names the parallel step it belongs to here. */
+   * recorded name is branch-qualified and can't resume on its own, so for a
+   * branch step this holds the parallel step it belongs to. */
   resume?: string;
   run?: StageRun;
   /** How the step differs from the definition it is compared with. */

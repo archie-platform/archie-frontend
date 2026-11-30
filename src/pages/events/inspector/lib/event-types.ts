@@ -51,7 +51,8 @@ export function parseHeaderLines(text: string): Record<string, string> {
   return out;
 }
 
-/** captureIdentity names what a capture was identified as when it arrived. */
+/** captureIdentity returns the event type a capture was identified as when it
+ * arrived, or "Unidentified". */
 export function captureIdentity(
   capture: { id: unknown; event_type_id?: string },
   types: EventType[],
@@ -61,7 +62,8 @@ export function captureIdentity(
   return { label: found ? found.name : "Deleted type", identified: true };
 }
 
-/** eventTypeLabel names an event type by id as "source / name". */
+/** eventTypeLabel returns the label of the event type with this id, as
+ * "source / name". */
 export function eventTypeLabel(
   id: string | undefined,
   types: EventType[],

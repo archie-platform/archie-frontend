@@ -32,7 +32,7 @@ export function authorityCards(version: CatalogueVersion): AuthorityCard[] {
   return cards;
 }
 
-/** Names what an update adds to the accepted grants, one entry per kind. */
+/** Lists what an update adds to the accepted grants, one entry per kind. */
 export function addedAuthority(added: Grants): string[] {
   return [
     ...(added.credentials.length ? [`New credential: ${added.credentials.join(", ")}`] : []),
