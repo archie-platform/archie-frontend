@@ -93,8 +93,9 @@ state; the UI presents them and submits operator choices.
   first.
 - Add and update components/ui components with the shadcn-vue CLI, never by
   writing or copying them by hand: `pnpm dlx shadcn-vue@latest add <name>` from
-  the repository root, or the component's registry URL when the maintainer names one. Search
-  the registry before writing a missing pattern yourself, and write one only
+  the repository root, or with the component's registry URL when the maintainer
+  provides one. Search the registry before writing a missing pattern yourself,
+  and write one only
   when no registry has it. The CLI runs through `pnpm dlx`, so it never joins
   the application's dependencies.
 - Reuse components/ui and surrounding composition patterns before writing new
