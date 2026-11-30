@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildNav, flattenRoutes, type NavRoute, type NavSpec } from "../src/lib/nav-tree.ts";
+import { buildNav, flattenRoutes, pathIsOrUnder, type NavRoute, type NavSpec } from "../src/lib/nav-tree.ts";
 
 const table: NavRoute[] = [
   { path: "/", meta: { label: "Dashboard" } },
@@ -122,6 +122,26 @@ test("an unlabelled section marks its first item with an empty divider", () => {
       ["/logs", ""],
     ],
   );
+});
+
+// Guards issue #54: a section tab matched only its exact route, so pages
+// beneath it (/settings/extensions/packages) deselected every tab. Matching is
+// prefix-based on path segments, so a sibling that merely shares a prefix
+// ("/settings/extensions-old") still does not match.
+test("a section tab stays selected on pages beneath it", () => {
+  const cases: [path: string, navPath: string, want: boolean][] = [
+    ["/settings/extensions", "/settings/extensions", true],
+    ["/settings/extensions/packages", "/settings/extensions", true],
+    ["/settings/extensions/marketplace", "/settings/extensions", true],
+    ["/settings/models", "/settings/extensions", false],
+    ["/settings/extensions-old", "/settings/extensions", false],
+    ["/settings", "/settings/extensions", false],
+    ["/", "/", true],
+    ["/runs", "/", false],
+  ];
+  for (const [path, navPath, want] of cases) {
+    assert.equal(pathIsOrUnder(path, navPath), want, `${path} vs ${navPath}`);
+  }
 });
 
 // Guards the sidebar showing "/runs" instead of "Runs": file-based routing

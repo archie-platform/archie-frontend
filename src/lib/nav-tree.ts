@@ -87,6 +87,15 @@ export type NavSpec =
     };
 
 /**
+ * pathIsOrUnder reports whether path is the nav address itself or a page
+ * beneath it, so a section stays selected on every route inside it:
+ * /settings/extensions/packages keeps Extensions selected, not nothing.
+ */
+export function pathIsOrUnder(path: string, navPath: string): boolean {
+  return path === navPath || path.startsWith(`${navPath}/`);
+}
+
+/**
  * buildNav turns the specs into the bar, with the routes the serving
  * composition cannot back removed. A group whose every child is hidden is
  * dropped; each section's label moves to its first visible item. jumpTargets
