@@ -10,7 +10,7 @@ const props = defineProps<{
   label: string;
   /** What the list accepts, comma separated, for the title. */
   fields: string;
-  /** A condition in the list's own vocabulary, shown until something is typed. */
+  /** A condition in the list's own vocabulary, shown in the tooltip. */
   example: string;
 }>();
 
@@ -24,8 +24,8 @@ const { query, draft, commit, clear } = useSysQuery();
       <InputGroupInput
         v-model="draft"
         :aria-label="label"
-        :placeholder="example"
-        :title="`Filter on ${fields}`"
+        placeholder="Filter"
+        :title="`Filter on ${fields}, for example ${example}`"
       />
       <InputGroupAddon v-if="query" align="inline-end">
         <Button type="button" variant="ghost" size="icon-xs" aria-label="Clear filter" title="Clear filter" @click="clear"><X /></Button>
