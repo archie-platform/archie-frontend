@@ -50,10 +50,10 @@ const EFFECT_OPTIONS = [
 ] as const;
 
 const editing = ref(false);
-const form = ref({ name: "", path: "", sha256: "", url: "", args: "", egress: "", env: "", credentials: "", tools: "", effects: "unset", settings: "", other: "" });
+const form = ref({ name: "", path: "", sha256: "", url: "", egress: "", env: "", credentials: "", tools: "", effects: "unset", settings: "", other: "" });
 function open(): void {
   actionError.value = "";
-  form.value = { name: "", path: "", sha256: "", url: "", args: "", egress: "", env: "", credentials: "", tools: "[]", effects: "unset", settings: "", other: "" };
+  form.value = { name: "", path: "", sha256: "", url: "", egress: "", env: "", credentials: "", tools: "[]", effects: "unset", settings: "", other: "" };
   editing.value = true;
 }
 const list = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
@@ -65,20 +65,23 @@ async function submit(): Promise<void> {
   busy.value = true;
   actionError.value = "";
   try {
-    const body: ExtensionInput = {
-      path: f.path.trim() || undefined,
-      sha256: f.sha256.trim() || undefined,
-      egress: list(f.egress),
-      env: list(f.env),
-      settings: fromLines(f.settings),
-      credentials: fromLines(f.credentials),
-    };
-    if (mcp.value) {
-      body.url = f.url.trim() || undefined;
-      body.args = list(f.args);
-      body.tools = JSON.parse(f.tools || "[]");
-      body.effects = EFFECT_OPTIONS.find((option) => option.value === f.effects)?.effects;
-    }
+    // An MCP server is reached at a URL; every other kind runs a binary.
+    const body: ExtensionInput = mcp.value
+      ? {
+          url: f.url.trim(),
+          tools: JSON.parse(f.tools || "[]"),
+          effects: EFFECT_OPTIONS.find((option) => option.value === f.effects)?.effects,
+          egress: list(f.egress),
+          credentials: fromLines(f.credentials),
+        }
+      : {
+          path: f.path.trim(),
+          sha256: f.sha256.trim(),
+          egress: list(f.egress),
+          env: list(f.env),
+          settings: fromLines(f.settings),
+          credentials: fromLines(f.credentials),
+        };
     await api.acceptExtension(props.kind, f.name.trim(), body);
     editing.value = false;
   } catch (cause) {
@@ -141,11 +144,12 @@ async function remove(): Promise<void> {
         <DialogHeader><DialogTitle>Accept {{ noun }}</DialogTitle></DialogHeader>
         <form :id="`package-${kind}`" @submit.prevent="submit">
           <SettingRow label="Name" for="package-name"><Input id="package-name" v-model="form.name" pattern="[a-z0-9][a-z0-9-]*" required /></SettingRow>
-          <SettingRow label="Path" for="package-path" hint="The binary on this host."><Input id="package-path" v-model="form.path" class="font-mono" :required="!mcp" /></SettingRow>
-          <SettingRow label="SHA-256" for="package-sha" hint="It runs only while the binary has this digest."><Input id="package-sha" v-model="form.sha256" class="font-mono" :required="!mcp" /></SettingRow>
+          <template v-if="!mcp">
+            <SettingRow label="Path" for="package-path" hint="The binary on this host."><Input id="package-path" v-model="form.path" class="font-mono" required /></SettingRow>
+            <SettingRow label="SHA-256" for="package-sha" hint="It runs only while the binary has this digest."><Input id="package-sha" v-model="form.sha256" class="font-mono" required /></SettingRow>
+          </template>
           <template v-if="mcp">
-            <SettingRow label="URL" for="package-url" hint="For a server reached over HTTP instead of run from a path."><Input id="package-url" v-model="form.url" type="url" /></SettingRow>
-            <SettingRow label="Arguments" for="package-args" hint="One per line."><Textarea id="package-args" v-model="form.args" class="font-mono" rows="2" /></SettingRow>
+            <SettingRow label="URL" for="package-url"><Input id="package-url" v-model="form.url" type="url" required /></SettingRow>
             <SettingRow label="Tools" for="package-tools" hint="The tools it may offer, as JSON: name, kind, read_only, reversibility, summary."><Textarea id="package-tools" v-model="form.tools" class="font-mono" rows="5" /></SettingRow>
             <SettingRow label="Effects" for="package-effects" hint="Chat offers a server only once this says its tools change no privileges and access no secrets.">
               <Select v-model="form.effects">
@@ -154,10 +158,10 @@ async function remove(): Promise<void> {
               </Select>
             </SettingRow>
           </template>
-          <SettingRow label="Settings" for="package-settings" hint="key=value, one per line. A key ending in _ref takes engine:key."><Textarea id="package-settings" v-model="form.settings" class="font-mono" rows="3" /></SettingRow>
+          <SettingRow v-if="!mcp" label="Settings" for="package-settings" hint="key=value, one per line. A key ending in _ref takes engine:key."><Textarea id="package-settings" v-model="form.settings" class="font-mono" rows="3" /></SettingRow>
           <SettingRow label="Credentials" for="package-credentials" hint="slot=credential, one per line."><Textarea id="package-credentials" v-model="form.credentials" class="font-mono" rows="2" /></SettingRow>
           <SettingRow label="Egress" for="package-egress" hint="Hosts it may reach, one per line."><Textarea id="package-egress" v-model="form.egress" class="font-mono" rows="2" /></SettingRow>
-          <SettingRow label="Environment" for="package-env" hint="Host variables it may see, one per line."><Textarea id="package-env" v-model="form.env" class="font-mono" rows="2" /></SettingRow>
+          <SettingRow v-if="!mcp" label="Environment" for="package-env" hint="Host variables it may see, one per line."><Textarea id="package-env" v-model="form.env" class="font-mono" rows="2" /></SettingRow>
           <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
         </form>
         <DialogFooter><Button type="submit" :form="`package-${kind}`" :disabled="busy">Accept and start</Button></DialogFooter>

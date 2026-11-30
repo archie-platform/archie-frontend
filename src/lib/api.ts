@@ -1236,7 +1236,6 @@ export interface Extension {
   error?: string;
   path?: string;
   url?: string;
-  args?: string[];
   digest?: string;
   version?: string;
   contract?: string;
@@ -1307,7 +1306,6 @@ export interface InstallationInput {
   egress?: string[];
   env?: string[];
   credentials?: Record<string, string>;
-  args?: string[];
   url?: string;
   tools?: unknown;
   enabled: boolean;
@@ -1412,7 +1410,6 @@ export interface ExtensionInput {
   path?: string;
   sha256?: string;
   url?: string;
-  args?: string[];
   egress?: string[];
   env?: string[];
   settings?: Record<string, string>;

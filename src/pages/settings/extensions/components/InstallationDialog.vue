@@ -40,7 +40,6 @@ const other = ref("");
 const credentialSlots = ref("");
 const egress = ref("");
 const env = ref("");
-const args = ref("");
 const url = ref("");
 const tools = ref("[]");
 const enabled = ref(true);
@@ -75,7 +74,6 @@ function reset(): void {
   credentialSlots.value = toLines(e?.credentials ?? {});
   egress.value = (e?.egress ?? []).join("\n");
   env.value = (e?.env ?? []).join("\n");
-  args.value = (e?.args ?? []).join("\n");
   url.value = e?.url ?? "";
   tools.value = e?.tools ? JSON.stringify(e.tools, null, 2) : "[]";
   enabled.value = e?.enabled ?? true;
@@ -105,7 +103,6 @@ async function submit(): Promise<void> {
     };
     if (isMCP.value) {
       body.url = url.value.trim();
-      body.args = list(args.value);
       body.tools = JSON.parse(tools.value || "[]");
     }
     if (props.extension) {
@@ -162,8 +159,7 @@ async function submit(): Promise<void> {
           <Input id="installation-name" v-model="name" pattern="[a-z0-9][a-z0-9-]*" :placeholder="selected?.name" />
         </SettingRow>
         <template v-if="isMCP">
-          <SettingRow label="URL" for="installation-url" hint="For a server reached over HTTP instead of run from a path."><Input id="installation-url" v-model="url" type="url" /></SettingRow>
-          <SettingRow label="Arguments" for="installation-args" hint="One per line."><Textarea id="installation-args" v-model="args" class="font-mono" rows="2" /></SettingRow>
+          <SettingRow label="URL" for="installation-url"><Input id="installation-url" v-model="url" type="url" /></SettingRow>
           <SettingRow label="Tools" for="installation-tools" hint="The tools it may offer, as JSON: name, kind, read_only, reversibility, summary.">
             <Textarea id="installation-tools" v-model="tools" class="font-mono" rows="5" />
           </SettingRow>
