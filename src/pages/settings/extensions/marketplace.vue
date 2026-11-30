@@ -13,6 +13,7 @@ import CatalogueInstallDialog from "./components/CatalogueInstallDialog.vue";
 import CataloguePreviewDialog from "./components/CataloguePreviewDialog.vue";
 import ExtensionsMarketplace from "./components/ExtensionsMarketplace.vue";
 import PackageVersionsDialog from "./components/PackageVersionsDialog.vue";
+import UninstallDialog from "./components/UninstallDialog.vue";
 
 definePage({
   name: "settings-extensions-marketplace",
@@ -77,6 +78,13 @@ function openVersions(name: string): void {
   versionsOf.value = name;
   versionsOpen.value = true;
 }
+
+const uninstalling = ref<CatalogueEntry | null>(null);
+const uninstallOpen = ref(false);
+function openUninstall(entry: CatalogueEntry): void {
+  uninstalling.value = entry;
+  uninstallOpen.value = true;
+}
 </script>
 
 <template>
@@ -95,10 +103,11 @@ function openVersions(name: string): void {
       </CollapsibleContent>
     </Collapsible>
     <ReadError v-if="store.catalogueError" :message="store.catalogueError" retry-label="Retry" @retry="store.load()" />
-    <ExtensionsMarketplace v-else @install="openInstall" @versions="openVersions" @preview="openPreview" />
+    <ExtensionsMarketplace v-else @install="openInstall" @versions="openVersions" @preview="openPreview" @uninstall="openUninstall" />
 
-    <CataloguePreviewDialog v-model:open="previewOpen" :entry="previewing" @update="openVersions" />
+    <CataloguePreviewDialog v-model:open="previewOpen" :entry="previewing" @update="openVersions" @uninstall="openUninstall" />
     <CatalogueInstallDialog v-model:open="installOpen" :entry="installing" :scopes="scopes" />
     <PackageVersionsDialog v-model:open="versionsOpen" :name="versionsOf" />
+    <UninstallDialog v-model:open="uninstallOpen" :entry="uninstalling" />
   </div>
 </template>

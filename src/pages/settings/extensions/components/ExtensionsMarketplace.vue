@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Eye, Package, Plus, Search } from "@lucide/vue";
+import { ChevronDown, Eye, Package, Plus, Search } from "@lucide/vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
@@ -15,7 +16,7 @@ import { GROUPS } from "@/pages/settings/extensions/lib/groups";
  * packages stay listed so the catalogue reads whole; they open their versions
  * when a newer one exists.
  */
-const emit = defineEmits<{ install: [entry: CatalogueEntry]; versions: [name: string]; preview: [entry: CatalogueEntry] }>();
+const emit = defineEmits<{ install: [entry: CatalogueEntry]; versions: [name: string]; preview: [entry: CatalogueEntry]; uninstall: [entry: CatalogueEntry] }>();
 const store = useExtensionsStore();
 
 const query = ref("");
@@ -65,10 +66,18 @@ const groups = computed(() => {
               <Button variant="ghost" size="sm" :aria-label="`Details for ${entry.display_name || entry.name}`" @click="emit('preview', entry)">
                 <Eye data-icon="inline-start" />Details
               </Button>
-              <Button v-if="entry.update_available" variant="outline" size="sm" :disabled="!!store.busy" @click="emit('versions', entry.name)"
-                >Update to {{ entry.latest }}</Button
-              >
-              <Badge v-else-if="entry.installed" variant="ok">Installed</Badge>
+              <DropdownMenu v-if="entry.installed">
+                <DropdownMenuTrigger as-child>
+                  <Button variant="outline" size="sm" :aria-label="`Installed actions for ${entry.display_name || entry.name}`">
+                    <Badge variant="ok">Installed</Badge>
+                    <ChevronDown aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem v-if="entry.update_available" @select="emit('versions', entry.name)">Update to {{ entry.latest }}</DropdownMenuItem>
+                  <DropdownMenuItem class="text-danger" @select="emit('uninstall', entry)">Uninstall…</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button
                 v-else
                 variant="outline"

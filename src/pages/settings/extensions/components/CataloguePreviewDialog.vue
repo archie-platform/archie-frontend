@@ -17,7 +17,7 @@ import ExtensionSettings from "./ExtensionSettings.vue";
 import ExtensionVersionSelect from "./ExtensionVersionSelect.vue";
 
 const props = defineProps<{ entry: CatalogueEntry | null }>();
-const emit = defineEmits<{ update: [name: string] }>();
+const emit = defineEmits<{ update: [name: string]; uninstall: [entry: CatalogueEntry] }>();
 const open = defineModel<boolean>("open", { required: true });
 const store = useExtensionsStore();
 
@@ -43,6 +43,7 @@ watch(
 );
 
 const selected = computed(() => props.entry?.versions.find((item) => item.version === version.value));
+const installed = computed(() => props.entry?.versions.find((item) => item.version === props.entry?.default_version));
 const target = computed(() => (props.entry?.update_available ? props.entry.versions.find((item) => item.version === props.entry?.latest) : undefined));
 const icon = computed(() => GROUPS.find((group) => group.id === props.entry?.group)?.icon ?? Package);
 const counts = computed(() => ({
@@ -67,6 +68,11 @@ function update(): void {
   open.value = false;
   emit("update", props.entry.name);
 }
+function askUninstall(): void {
+  if (!props.entry) return;
+  open.value = false;
+  emit("uninstall", props.entry);
+}
 async function rollBack(): Promise<void> {
   if (props.entry?.rollback_version) await store.setDefaultVersion(props.entry.name, props.entry.rollback_version);
 }
@@ -74,7 +80,7 @@ async function rollBack(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl" :aria-describedby="entry?.description ? undefined : ''">
+    <DialogContent class="flex h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl" :aria-describedby="entry?.description ? undefined : ''">
       <DialogHeader class="gap-3 p-4 pr-12">
         <div class="flex items-center gap-3">
           <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
@@ -90,9 +96,20 @@ async function rollBack(): Promise<void> {
           <Badge v-if="entry.installed && entry.default_version" variant="ok">Installed {{ entry.default_version }}</Badge>
           <Badge v-if="entry.update_available" variant="info">Update {{ entry.latest }}</Badge>
         </div>
-        <div v-if="entry?.update_available || entry?.rollback_version" class="flex flex-wrap gap-2">
+        <div v-if="entry?.update_available || entry?.rollback_version || entry?.installed" class="flex flex-wrap gap-2">
           <Button v-if="entry.update_available" size="sm" :disabled="!!store.busy || !target?.compatible" @click="update">Update to {{ entry.latest }}</Button>
           <Button v-if="entry.rollback_version" variant="outline" size="sm" :disabled="!!store.busy" @click="rollBack">Roll back</Button>
+          <Button
+            v-if="entry.installed"
+            variant="outline"
+            size="sm"
+            class="text-danger"
+            :disabled="!!store.busy"
+            :aria-label="`Uninstall ${entry.display_name || entry.name} ${installed?.version ?? entry.default_version} (digest ${installed?.digest})`"
+            :title="`Uninstall ${installed?.version ?? entry.default_version} (digest ${installed?.digest})`"
+            @click="askUninstall"
+            >Uninstall</Button
+          >
         </div>
       </DialogHeader>
 
