@@ -13,6 +13,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api } from "@/lib/api";
+import { statusKindOf } from "@/lib/status";
 import { useRead } from "@/lib/use-read";
 
 definePage({
@@ -32,25 +33,20 @@ const { data, error, reload } = useRead(() => api.guards());
 onMounted(() => void reload());
 
 const guard = computed(() => {
-  const list = data.value ?? [];
+  const list = data.value?.items ?? [];
   return list.find((j) => j.installation_id === id.value || j.name === id.value) ?? null;
 });
 
-const statusLabel = computed(() => {
+/** The server names a guard's status and what to show for it, so the page
+ * shows its label rather than deriving one of its own. */
+const statusShown = computed(() => {
   const g = guard.value;
-  if (!g) return "";
-  if (g.built_in || g.state === "running") return "Running";
-  if (g.state === "failed" || g.error) return "Failed";
-  return g.enabled === false ? "Disabled" : g.state || "Stopped";
+  if (!g) return { label: "", kind: "idle" as const };
+  const known = data.value?.statuses?.find((s) => s.value === g.status);
+  return { label: known?.label ?? g.status, kind: statusKindOf(known?.tone ?? "idle") };
 });
-
-const statusVariant = computed(() => {
-  const g = guard.value;
-  if (!g) return "idle" as const;
-  if (g.built_in || g.state === "running") return "ok" as const;
-  if (g.state === "failed" || g.error) return "danger" as const;
-  return "idle" as const;
-});
+const statusLabel = computed(() => statusShown.value.label);
+const statusVariant = computed(() => statusShown.value.kind);
 
 const details = computed(() => {
   const g = guard.value;

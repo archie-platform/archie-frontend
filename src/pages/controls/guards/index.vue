@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
 import ListFilter from "@/base/ListFilter.vue";
@@ -10,6 +11,7 @@ import { ReadError } from "@/components/ui/read-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api, type Guard } from "@/lib/api";
+import { statusKindOf } from "@/lib/status";
 import { useFilteredList } from "@/lib/sys-query";
 
 definePage({
@@ -23,6 +25,14 @@ definePage({
 });
 
 const { data, error, reload, query, clear } = useFilteredList((sysQuery) => api.guards(sysQuery));
+
+const guards = computed(() => data.value?.items ?? []);
+const fields = computed(() => (data.value?.fields ?? []).join(", "));
+/** The status values the server reports, so the badge shows its label in its
+ * tone instead of the page making both up. */
+const statuses = computed(() => new Map((data.value?.statuses ?? []).map((s) => [s.value, s])));
+const statusOf = (g: Guard) => statuses.value.get(g.status) ?? { value: g.status, label: g.status, tone: "idle" };
+const statusKind = (g: Guard) => statusKindOf(statusOf(g).tone);
 
 const guardKey = (g: Guard) => g.installation_id || g.name;
 const guardPath = (g: Guard) => `/controls/guards/${encodeURIComponent(guardKey(g))}`;
@@ -38,14 +48,14 @@ const guardColumns: DataTableColumn<Guard>[] = [
 <template>
   <div>
     <div class="mb-3 flex justify-end">
-      <ListFilter label="Filter guards" fields="name, package, scope, version, advisory, enabled, state" example="state=running" />
+      <ListFilter label="Filter guards" :fields="fields" example="state=running" />
     </div>
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <Skeleton v-else-if="!data" class="h-16 w-full" />
     <DataTable
       v-else
       :columns="guardColumns"
-      :rows="data"
+      :rows="guards"
       :row-key="guardKey"
       :row-link="guardPath"
       :row-label="(j) => j.name"
@@ -63,9 +73,7 @@ const guardColumns: DataTableColumn<Guard>[] = [
         <Badge :variant="row.advisory ? 'idle' : 'ok'" :title="row.latest?.advisory_reason || undefined">{{ row.advisory ? "Advisory" : "Enforcing" }}</Badge>
       </template>
       <template #cell-status="{ row }">
-        <Badge v-if="row.built_in || row.state === 'running'" variant="ok">Running</Badge>
-        <Badge v-else-if="row.state === 'failed' || row.error" variant="danger" :title="row.error || undefined">Failed</Badge>
-        <Badge v-else variant="idle">{{ row.enabled === false ? "Disabled" : row.state || "Stopped" }}</Badge>
+        <Badge :variant="statusKind(row)" :title="row.error || undefined">{{ statusOf(row).label }}</Badge>
       </template>
       <template #cell-latest="{ row }">
         <span v-if="row.latest" class="text-caption">
