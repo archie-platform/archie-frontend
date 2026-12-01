@@ -13,7 +13,9 @@
     "pages": "node --experimental-strip-types scripts/pages.ts",
     "pages:check": "node --experimental-strip-types scripts/pages.ts && git diff --exit-code -- pages/pages.json",
     "contract:sync": "bash scripts/sync-contract.sh",
-    "check": "pnpm run pages:check && pnpm test && pnpm run typecheck && pnpm run build"
+    "check": "pnpm run contract:check && pnpm run pages:check && pnpm test && pnpm run typecheck && pnpm run build",
+    "contract:types": "openapi-typescript contract/openapi.yaml -o src/lib/contract.gen.ts",
+    "contract:check": "pnpm run contract:types && git diff --exit-code -- src/lib/contract.gen.ts"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.0",
@@ -51,6 +53,7 @@
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/tsconfig": "^0.9.1",
+    "openapi-typescript": "^7.13.0",
     "typescript": "~6.0.3",
     "vite": "^8.3.0",
     "vue-tsc": "^3.3.11"
