@@ -869,8 +869,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Accept a package and start it */
-        put: operations["accept-connector"];
+        put?: never;
         post?: never;
         /** Remove an accepted package */
         delete: operations["remove-connector"];
@@ -1199,8 +1198,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Accept a package and start it */
-        put: operations["accept-guard"];
+        put?: never;
         post?: never;
         /** Remove an accepted package */
         delete: operations["remove-guard"];
@@ -3599,22 +3597,6 @@ export interface components {
             text: string;
             tool_calls: components["schemas"]["ChatToolCall"][] | null;
         };
-        ConnectorsAcceptRequest: {
-            credentials?: {
-                [key: string]: string;
-            };
-            /** @description Every host the extension may reach */
-            egress?: string[] | null;
-            /** @description Host environment variables the extension may see */
-            env?: string[] | null;
-            /** @description The extension binary on the host */
-            path: string;
-            settings?: {
-                [key: string]: string;
-            };
-            /** @description The binary's digest; it runs only while the digest matches */
-            sha256: string;
-        };
         ConnectorsAddedSetting: {
             key: string;
             required: boolean;
@@ -3748,7 +3730,6 @@ export interface components {
             effects?: components["schemas"]["ConnectorsServerEffects"];
             egress: string[] | null;
             enabled: boolean;
-            env: string[] | null;
             error?: string;
             /** @enum {string} */
             group: "platform" | "integration" | "agent";
@@ -3811,8 +3792,6 @@ export interface components {
             /** @description Every host the extension may reach. An empty list grants no egress */
             egress?: string[] | null;
             enabled: boolean;
-            /** @description Host environment variables the extension may see; the instance's installations of the package bound them */
-            env?: string[] | null;
             /** @description The label of the remote runners that run this installation's judged actions. Empty runs them in the archie process */
             runner_label?: string;
             settings?: {
@@ -3955,8 +3934,6 @@ export interface components {
             /** @description Every host the extension may reach. An empty list grants no egress */
             egress?: string[] | null;
             enabled: boolean;
-            /** @description Host environment variables the extension may see; the instance's installations of the package bound them */
-            env?: string[] | null;
             /** @description What a binding calls the installation. Default: the package's name */
             name?: string;
             /** @description The accepted package to install */
@@ -4920,6 +4897,8 @@ export interface components {
             propose_autonomy_after: number;
             /** Format: int64 */
             recurrence_threshold: number;
+            /** Format: int64 */
+            run_concurrency: number;
             /** Format: int64 */
             sandbox_agents_per_run: number;
             timing: components["schemas"]["GovernanceTiming"];
@@ -7969,42 +7948,6 @@ export interface operations {
             };
         };
     };
-    "accept-connector": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Lowercase letters, digits and hyphens */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConnectorsAcceptRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConnectorsPackageState"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
     "remove-connector": {
         parameters: {
             query?: never;
@@ -8770,42 +8713,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorsExtensionView"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "accept-guard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Lowercase letters, digits and hyphens */
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConnectorsAcceptRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConnectorsPackageState"];
                 };
             };
             /** @description Error */
@@ -11127,6 +11034,12 @@ export interface operations {
                 limit?: number;
                 /** @description Only this workflow's runs */
                 workflow_id?: string;
+                /** @description Only dry runs, or only live ones; by default both */
+                dry?: "true" | "false";
+                /** @description Only runs created at or after this time, as RFC 3339 */
+                since?: string;
+                /** @description Only runs created at or before this time, as RFC 3339 */
+                until?: string;
                 /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns */
                 sys_query?: string;
             };

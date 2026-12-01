@@ -13,10 +13,10 @@ import test from "node:test";
 const SRC = new URL("../src", import.meta.url).pathname;
 const OPENAPI = new URL("../contract/openapi.yaml", import.meta.url).pathname;
 
-// A path whose substitution the server itself names. `api.extensions(kind)`, 
-// `api.acceptExtension(kind, name)` and `api.removeExtension(kind, name)` build
-// the collection from a kind the server lists at /api/extension-kinds, so every
-// value they can produce is one of the server's own collections.
+// A path whose substitution the server itself names. `api.extensions(kind)` and
+// `api.removeExtension(kind, name)` build the collection from a kind the server
+// lists at /api/extension-kinds, so every value they can produce is one of the
+// server's own collections.
 const TEMPLATED_BY_SERVER = /^\/api\/\{\}(\/\{\})?$/;
 
 // A path whose one substitution is a closed union of served operations. Every

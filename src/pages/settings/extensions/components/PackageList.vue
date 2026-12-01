@@ -17,12 +17,12 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errors } from "@/copy/errors";
-import { api, describeError, type ExtensionInput, type ExtensionKind, type PackageView } from "@/lib/api";
+import { api, describeError, type ExtensionKind, type MCPServerRequest, type PackageView } from "@/lib/api";
 import { useRead } from "@/lib/use-read";
 import { fromLines } from "@/lib/lines";
 
-/** The packages of one contract the instance accepted: each is accepted by
- * path and digest, and runs only while its digest matches. */
+/** The packages of one contract the instance accepted, which only run while
+ * their binary has the accepted digest. */
 const props = defineProps<{ kind: ExtensionKind; contract: string; noun: string }>();
 
 const { data, error, reload } = useRead(() => api.packages());
@@ -37,6 +37,11 @@ const columns = computed<DataTableColumn<PackageView>[]>(() => [
   { id: "digest", label: "Digest", hidden: true, hide: "md", width: "18rem" },
 ]);
 
+const busy = ref(false);
+const actionError = ref("");
+
+// An MCP server is reached at a URL, so it is the one extension an operator
+// accepts here. A connector and a guard arrive as packages from the catalogue.
 const mcp = computed(() => props.contract === "mcp");
 
 /** What an operator declares about an MCP server's tools. Chat offers a server
@@ -49,40 +54,30 @@ const EFFECT_OPTIONS = [
   { value: "both", label: "Changes privileges and accesses secrets", effects: { privilege_change: true, secret_access: true } },
 ] as const;
 
-const editing = ref(false);
-const form = ref({ name: "", path: "", sha256: "", url: "", egress: "", env: "", credentials: "", tools: "", effects: "unset", settings: "", other: "" });
-function open(): void {
-  actionError.value = "";
-  form.value = { name: "", path: "", sha256: "", url: "", egress: "", env: "", credentials: "", tools: "[]", effects: "unset", settings: "", other: "" };
-  editing.value = true;
-}
+/** list reads one value per line. */
 const list = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
-const busy = ref(false);
-const actionError = ref("");
-async function submit(): Promise<void> {
+const editing = ref(false);
+const form = ref({ name: "", url: "", egress: "", credentials: "", tools: "", effects: "unset" });
+function open(): void {
+  actionError.value = "";
+  form.value = { name: "", url: "", egress: "", credentials: "", tools: "[]", effects: "unset" };
+  editing.value = true;
+}
+
+async function accept(): Promise<void> {
   const f = form.value;
   busy.value = true;
   actionError.value = "";
   try {
-    // An MCP server is reached at a URL; every other kind runs a binary.
-    const body: ExtensionInput = mcp.value
-      ? {
-          url: f.url.trim(),
-          tools: JSON.parse(f.tools || "[]"),
-          effects: EFFECT_OPTIONS.find((option) => option.value === f.effects)?.effects,
-          egress: list(f.egress),
-          credentials: fromLines(f.credentials),
-        }
-      : {
-          path: f.path.trim(),
-          sha256: f.sha256.trim(),
-          egress: list(f.egress),
-          env: list(f.env),
-          settings: fromLines(f.settings),
-          credentials: fromLines(f.credentials),
-        };
-    await api.acceptExtension(props.kind, f.name.trim(), body);
+    const body: MCPServerRequest = {
+      url: f.url.trim(),
+      tools: JSON.parse(f.tools || "[]"),
+      effects: EFFECT_OPTIONS.find((option) => option.value === f.effects)?.effects,
+      egress: list(f.egress),
+      credentials: fromLines(f.credentials),
+    };
+    await api.putMCPServer(f.name.trim(), body);
     editing.value = false;
   } catch (cause) {
     actionError.value = cause instanceof SyntaxError ? `Tools: ${cause.message}` : describeError(cause, errors.common.unknown);
@@ -111,11 +106,11 @@ async function remove(): Promise<void> {
 
 <template>
   <div>
-    <p v-if="actionError && !editing" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
+    <p v-if="actionError" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" :aria-label="`Loading ${noun}s`" class="space-y-2"><Skeleton class="h-8 w-full" /></div>
     <template v-else>
-      <div class="mb-2 flex justify-end">
+      <div v-if="mcp" class="mb-2 flex justify-end">
         <Button size="icon-sm" variant="ghost" :aria-label="`Accept ${noun}`" :title="`Accept ${noun}`" @click="open()"><Plus /></Button>
       </div>
       <DataTable :columns="columns" :rows="rows" :row-key="(pkg) => pkg.name" :storage-key="`packages-${kind}`">
@@ -142,26 +137,18 @@ async function remove(): Promise<void> {
     <Dialog v-model:open="editing">
       <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>Accept {{ noun }}</DialogTitle></DialogHeader>
-        <form :id="`package-${kind}`" @submit.prevent="submit">
+        <form :id="`package-${kind}`" @submit.prevent="accept">
           <SettingRow label="Name" for="package-name"><Input id="package-name" v-model="form.name" pattern="[a-z0-9][a-z0-9-]*" required /></SettingRow>
-          <template v-if="!mcp">
-            <SettingRow label="Path" for="package-path" hint="The binary on this host."><Input id="package-path" v-model="form.path" class="font-mono" required /></SettingRow>
-            <SettingRow label="SHA-256" for="package-sha" hint="It runs only while the binary has this digest."><Input id="package-sha" v-model="form.sha256" class="font-mono" required /></SettingRow>
-          </template>
-          <template v-if="mcp">
-            <SettingRow label="URL" for="package-url"><Input id="package-url" v-model="form.url" type="url" required /></SettingRow>
-            <SettingRow label="Tools" for="package-tools" hint="The tools it may offer, as JSON: name, kind, read_only, reversibility, summary."><Textarea id="package-tools" v-model="form.tools" class="font-mono" rows="5" /></SettingRow>
-            <SettingRow label="Effects" for="package-effects" hint="Chat offers a server only once this says its tools change no privileges and access no secrets.">
-              <Select v-model="form.effects">
-                <SelectTrigger id="package-effects" class="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem v-for="option in EFFECT_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</SelectItem></SelectContent>
-              </Select>
-            </SettingRow>
-          </template>
-          <SettingRow v-if="!mcp" label="Settings" for="package-settings" hint="key=value, one per line. A key ending in _ref takes engine:key."><Textarea id="package-settings" v-model="form.settings" class="font-mono" rows="3" /></SettingRow>
+          <SettingRow label="URL" for="package-url"><Input id="package-url" v-model="form.url" type="url" required /></SettingRow>
+          <SettingRow label="Tools" for="package-tools" hint="The tools it may offer, as JSON: name, kind, read_only, reversibility, summary."><Textarea id="package-tools" v-model="form.tools" class="font-mono" rows="5" /></SettingRow>
+          <SettingRow label="Effects" for="package-effects" hint="Chat offers a server only once this says its tools change no privileges and access no secrets.">
+            <Select v-model="form.effects">
+              <SelectTrigger id="package-effects" class="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem v-for="option in EFFECT_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</SelectItem></SelectContent>
+            </Select>
+          </SettingRow>
           <SettingRow label="Credentials" for="package-credentials" hint="slot=credential, one per line."><Textarea id="package-credentials" v-model="form.credentials" class="font-mono" rows="2" /></SettingRow>
           <SettingRow label="Egress" for="package-egress" hint="Hosts it may reach, one per line."><Textarea id="package-egress" v-model="form.egress" class="font-mono" rows="2" /></SettingRow>
-          <SettingRow v-if="!mcp" label="Environment" for="package-env" hint="Host variables it may see, one per line."><Textarea id="package-env" v-model="form.env" class="font-mono" rows="2" /></SettingRow>
           <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
         </form>
         <DialogFooter><Button type="submit" :form="`package-${kind}`" :disabled="busy">Accept and start</Button></DialogFooter>

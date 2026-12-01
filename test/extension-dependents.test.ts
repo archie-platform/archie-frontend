@@ -14,7 +14,6 @@ function installation(over: Partial<Extension>): Extension {
     overridden: false,
     state: "running",
     egress: [],
-    env: [],
     settings: {},
     settings_schema: [],
     credentials: {},

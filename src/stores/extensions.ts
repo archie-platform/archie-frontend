@@ -32,7 +32,6 @@ export function installationBody(extension: Extension): InstallationUpdate {
   return {
     settings: extension.settings,
     egress: extension.egress,
-    env: extension.env,
     credentials: extension.credentials,
     url: extension.url ?? "",
     tools: extension.tools ?? [],

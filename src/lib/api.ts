@@ -314,10 +314,10 @@ export const api = {
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "PUT", body: source }),
   resetCatalogueSource: () =>
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "DELETE" }),
-  acceptExtension: (kind: ExtensionKind, name: string, body: ExtensionInput) =>
-    request<{ name: string; state: string }>(`/api/${kind}/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: 60_000 }),
   removeExtension: (kind: ExtensionKind, name: string) =>
     request<{ name: string; state: string }>(`/api/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  putMCPServer: (name: string, body: MCPServerRequest) =>
+    request<{ name: string; state: string }>(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: 120_000 }),
   credentials: () => request<Credential[]>("/api/credentials"),
   credentialKinds: () => request<CredentialKind[]>("/api/credential-kinds"),
   putCredential: (name: string, kind: string, fields: Record<string, CredentialField>, scope: ExtensionScope = "instance") =>
@@ -1242,7 +1242,6 @@ export interface Extension {
   contract?: string;
   group?: ExtensionGroup;
   egress: string[];
-  env: string[];
   settings: Record<string, string>;
   settings_schema: SettingField[];
   credentials: Record<string, string>;
@@ -1305,7 +1304,6 @@ export interface InstallationInput {
   scope: ExtensionScope;
   settings?: Record<string, string>;
   egress?: string[];
-  env?: string[];
   credentials?: Record<string, string>;
   url?: string;
   tools?: unknown;
@@ -1405,18 +1403,6 @@ export interface CatalogueSourceInput {
 export interface ServerEffects {
   privilege_change: boolean;
   secret_access: boolean;
-}
-
-export interface ExtensionInput {
-  path?: string;
-  sha256?: string;
-  url?: string;
-  egress?: string[];
-  env?: string[];
-  settings?: Record<string, string>;
-  credentials?: Record<string, string>;
-  tools?: unknown;
-  effects?: ServerEffects;
 }
 
 /** One stop on the escalation path; the deadline is a Go duration string. */
@@ -1537,6 +1523,10 @@ export type Guard = components["schemas"]["JudgementGuardControl"];
 /** GuardList carries the guards with the fields their filter compares and the
  * status values they report. */
 export type GuardList = components["schemas"]["HttpapiListGuardControl"];
+
+/** MCPServerRequest is what accepting an MCP server sends: the contract's own
+ * shape, so a field the server renames stops this file compiling. */
+export type MCPServerRequest = components["schemas"]["ConnectorsMcpRequest"];
 
 export interface ActionType {
   id: string;
