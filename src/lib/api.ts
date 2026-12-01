@@ -316,6 +316,8 @@ export const api = {
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "DELETE" }),
   removeExtension: (kind: ExtensionKind, name: string) =>
     request<{ name: string; state: string }>(`/api/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  putMCPServer: (name: string, body: MCPServerRequest) =>
+    request<{ name: string; state: string }>(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: 120_000 }),
   credentials: () => request<Credential[]>("/api/credentials"),
   credentialKinds: () => request<CredentialKind[]>("/api/credential-kinds"),
   putCredential: (name: string, kind: string, fields: Record<string, CredentialField>, scope: ExtensionScope = "instance") =>
@@ -1521,6 +1523,10 @@ export type Guard = components["schemas"]["JudgementGuardControl"];
 /** GuardList carries the guards with the fields their filter compares and the
  * status values they report. */
 export type GuardList = components["schemas"]["HttpapiListGuardControl"];
+
+/** MCPServerRequest is what accepting an MCP server sends: the contract's own
+ * shape, so a field the server renames stops this file compiling. */
+export type MCPServerRequest = components["schemas"]["ConnectorsMcpRequest"];
 
 export interface ActionType {
   id: string;
