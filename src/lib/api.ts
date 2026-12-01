@@ -5,6 +5,7 @@
 import { streamStateFor, type StreamState } from "./stream-state.ts";
 import { streamURL } from "./stream-url.ts";
 import { errors } from "../copy/errors/index.ts";
+import type { components } from "./contract.gen.ts";
 
 // DEFAULT_TIMEOUT_MS bounds a request so a daemon that accepts the connection
 // but never answers cannot leave the UI in a loading state with no way back.
@@ -351,7 +352,7 @@ export const api = {
     request<PolicyText>(`/api/policies/${kind}` + qs({ version })),
   putPolicyText: (kind: PolicyKind, body: string) =>
     request<PolicyText>(`/api/policies/${kind}`, { method: "PUT", body: { body } }),
-  guards: (sysQuery?: string) => request<List<Guard>>("/api/controls/guards" + qs({ sys_query: sysQuery })),
+  guards: (sysQuery?: string) => request<GuardList>("/api/controls/guards" + qs({ sys_query: sysQuery })),
   actionTypes: (sysQuery?: string) => request<ActionType[]>("/api/action-types" + qs({ sys_query: sysQuery })),
   actionType: (id: string) => request<ActionTypeDetail>(`/api/action-types/${encodeURIComponent(id)}`),
   resetActionType: (id: string) =>
@@ -1529,40 +1530,13 @@ export interface PolicyText {
   versions?: { version: number; created_at: string; created_by?: string }[];
 }
 
-/** Status is one value a list's rows report, with the label to show and the
- * tone to show it in. */
-export interface Status {
-  value: string;
-  label: string;
-  tone: string;
-}
+/** Guard is the server's own type for a row of the guards list, so a field the
+ * contract renames stops this file compiling. */
+export type Guard = components["schemas"]["JudgementGuardControl"];
 
-/** List is a list operation's body: the rows, the fields its filter compares
- * and the status values its rows report, all named by the server. */
-export interface List<T> {
-  items: T[];
-  fields: string[];
-  statuses?: Status[];
-}
-
-export interface Guard {
-  name: string;
-  installation_id?: string;
-  package?: string;
-  scope?: string;
-  built_in?: boolean;
-  version?: string;
-  digest?: string;
-  advisory: boolean;
-  enabled?: boolean;
-  state?: string;
-  /** The state the server reports, one of a List's statuses. */
-  status: string;
-  error?: string;
-  settings?: Record<string, string>;
-  settings_schema?: SettingField[];
-  latest?: { answer?: string; at?: string; model?: string; trusted?: boolean; advisory_reason?: string };
-}
+/** GuardList carries the guards with the fields their filter compares and the
+ * status values they report. */
+export type GuardList = components["schemas"]["HttpapiListGuardControl"];
 
 export interface ActionType {
   id: string;
