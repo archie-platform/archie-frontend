@@ -39,7 +39,6 @@ const settings = ref<Record<string, string>>({});
 const other = ref("");
 const credentialSlots = ref("");
 const egress = ref("");
-const env = ref("");
 const url = ref("");
 const tools = ref("[]");
 const enabled = ref(true);
@@ -73,7 +72,6 @@ function reset(): void {
   other.value = toLines(Object.fromEntries(Object.entries(e?.settings ?? {}).filter(([key]) => !known.has(key))));
   credentialSlots.value = toLines(e?.credentials ?? {});
   egress.value = (e?.egress ?? []).join("\n");
-  env.value = (e?.env ?? []).join("\n");
   url.value = e?.url ?? "";
   tools.value = e?.tools ? JSON.stringify(e.tools, null, 2) : "[]";
   enabled.value = e?.enabled ?? true;
@@ -97,7 +95,6 @@ async function submit(): Promise<void> {
       settings: { ...fromLines(other.value), ...Object.fromEntries(Object.entries(settings.value).filter(([, value]) => value !== "")) },
       credentials: fromLines(credentialSlots.value),
       egress: list(egress.value),
-      env: list(env.value),
       enabled: enabled.value,
       version: version.value || undefined,
     };
@@ -178,7 +175,6 @@ async function submit(): Promise<void> {
           <Textarea id="installation-credentials" v-model="credentialSlots" class="font-mono" rows="2" :placeholder="credentialNames.join('\n')" />
         </SettingRow>
         <SettingRow label="Egress" for="installation-egress" hint="Hosts it may reach, one per line."><Textarea id="installation-egress" v-model="egress" class="font-mono" rows="2" /></SettingRow>
-        <SettingRow label="Environment" for="installation-env" hint="Host variables it may see, one per line."><Textarea id="installation-env" v-model="env" class="font-mono" rows="2" /></SettingRow>
         <SettingRow label="Run" for="installation-enabled" hint="Start it when it is saved."><Switch id="installation-enabled" v-model="enabled" /></SettingRow>
         <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
       </form>

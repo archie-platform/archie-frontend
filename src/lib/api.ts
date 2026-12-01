@@ -314,8 +314,6 @@ export const api = {
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "PUT", body: source }),
   resetCatalogueSource: () =>
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "DELETE" }),
-  acceptExtension: (kind: ExtensionKind, name: string, body: ExtensionInput) =>
-    request<{ name: string; state: string }>(`/api/${kind}/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: 60_000 }),
   removeExtension: (kind: ExtensionKind, name: string) =>
     request<{ name: string; state: string }>(`/api/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" }),
   credentials: () => request<Credential[]>("/api/credentials"),
@@ -1242,7 +1240,6 @@ export interface Extension {
   contract?: string;
   group?: ExtensionGroup;
   egress: string[];
-  env: string[];
   settings: Record<string, string>;
   settings_schema: SettingField[];
   credentials: Record<string, string>;
@@ -1305,7 +1302,6 @@ export interface InstallationInput {
   scope: ExtensionScope;
   settings?: Record<string, string>;
   egress?: string[];
-  env?: string[];
   credentials?: Record<string, string>;
   url?: string;
   tools?: unknown;
@@ -1405,18 +1401,6 @@ export interface CatalogueSourceInput {
 export interface ServerEffects {
   privilege_change: boolean;
   secret_access: boolean;
-}
-
-export interface ExtensionInput {
-  path?: string;
-  sha256?: string;
-  url?: string;
-  egress?: string[];
-  env?: string[];
-  settings?: Record<string, string>;
-  credentials?: Record<string, string>;
-  tools?: unknown;
-  effects?: ServerEffects;
 }
 
 /** One stop on the escalation path; the deadline is a Go duration string. */
