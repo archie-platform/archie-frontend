@@ -27,6 +27,7 @@ const installation = ref("");
 const settings = ref<Record<string, string>>({});
 const slots = ref<Record<string, string>>({});
 const enabled = ref(true);
+const installError = ref("");
 
 const selected = computed(() => props.entry?.versions.find((v) => v.version === version.value));
 const credentialNames = computed(() =>
@@ -44,11 +45,13 @@ watch(open, (value) => {
   settings.value = {};
   slots.value = {};
   enabled.value = true;
+  installError.value = "";
 });
 
 async function install(): Promise<void> {
   const entry = props.entry;
   if (!entry) return;
+  installError.value = "";
   const ok = await store.installFromCatalogue(entry.name, {
     version: version.value,
     scope: scope.value,
@@ -58,6 +61,7 @@ async function install(): Promise<void> {
     enabled: enabled.value,
   });
   if (ok) open.value = false;
+  else installError.value = store.error;
 }
 </script>
 
@@ -111,7 +115,8 @@ async function install(): Promise<void> {
         </SettingRow>
         <SettingRow label="Run" for="install-enabled"><Switch id="install-enabled" v-model="enabled" /></SettingRow>
       </form>
-      <DialogFooter>
+      <DialogFooter class="sm:items-center sm:justify-between">
+        <p v-if="installError" role="alert" class="text-caption text-danger sm:mr-auto">{{ installError }}</p>
         <Button type="submit" form="catalogue-install" :disabled="!!store.busy || !version || (enabled && missing)">Install</Button>
       </DialogFooter>
     </DialogContent>
