@@ -47,6 +47,8 @@ test('marketplace install failures stay visible in the dialog without losing the
       '/api/capabilities': { sections: { chat: false } },
       '/api/orgs': { orgs: [], current: '', instance_admin: true },
       '/api/alerts': { alerts: [] },
+      '/api/approvals': [],
+      '/api/runs': [],
       '/api/credentials': [],
       '/api/extensions': [],
       '/api/packages': [],
