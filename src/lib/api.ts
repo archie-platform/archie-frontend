@@ -1187,17 +1187,8 @@ export interface ExtensionKindInfo {
   group: ExtensionGroup;
 }
 
-export interface SettingField {
-  key: string;
-  label?: string;
-  description?: string;
-  type?: string;
-  options?: string[];
-  required?: boolean;
-  secret?: boolean;
-  /** A sample value, shown beside the key. */
-  example?: string;
-}
+export type SettingField = components["schemas"]["ConnectorsSetting"];
+export type SettingFieldItem = components["schemas"]["ConnectorsSettingItem"];
 
 /** One event type, action, delivery or lookup a connector declared. */
 export interface Capability {

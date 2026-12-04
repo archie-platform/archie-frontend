@@ -19,11 +19,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Item, ItemGroup } from "@/components/ui/item";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { Section } from "@/components/ui/section";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +31,7 @@ import { fromLines, toLines } from "@/lib/lines";
 import { stateTone } from "@/runs/state";
 import { grants, stage, useExtensionsStore } from "@/stores/extensions";
 import { useOrgStore } from "@/stores/org";
+import ExtensionSettingField from "@/settings/ExtensionSettingField.vue";
 import InstallationDialog from "./components/InstallationDialog.vue";
 import PackageVersionsDialog from "./components/PackageVersionsDialog.vue";
 
@@ -115,17 +114,22 @@ const editing = ref<Extension | null>(null);
 const settingsOpen = ref(false);
 const schema = ref<SettingField[]>([]);
 const values = ref<Record<string, string>>({});
+const invalidSettings = ref<Record<string, boolean>>({});
 const other = ref("");
+const hasInvalidSettings = computed(() => Object.values(invalidSettings.value).some(Boolean));
+const hasMissingRequiredSettings = computed(() => schema.value.some((field) => field.required && !(values.value[field.key] ?? "").trim()));
+const hasOtherSettings = computed(() => Object.keys(fromLines(other.value)).length > 0);
 function openSettings(extension: Extension): void {
   editing.value = extension;
   schema.value = extension.settings_schema ?? [];
   const known = new Set(schema.value.map((field) => field.key));
   values.value = Object.fromEntries(Object.entries(extension.settings ?? {}).filter(([key]) => known.has(key)));
+  invalidSettings.value = {};
   other.value = toLines(Object.fromEntries(Object.entries(extension.settings ?? {}).filter(([key]) => !known.has(key))));
   settingsOpen.value = true;
 }
 async function saveSettings(): Promise<void> {
-  if (!editing.value) return;
+  if (!editing.value || hasInvalidSettings.value || hasMissingRequiredSettings.value) return;
   const settings = {
     ...fromLines(other.value),
     ...Object.fromEntries(Object.entries(values.value).filter(([, value]) => value !== "")),
@@ -276,24 +280,27 @@ const tones = {
     <PackageVersionsDialog v-model:open="versionsOpen" :name="versionsOf" />
 
     <Dialog v-model:open="settingsOpen">
-      <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Settings for {{ editing?.name }}</DialogTitle></DialogHeader>
-        <form id="extension-settings" @submit.prevent="saveSettings">
+      <DialogContent class="flex min-h-0 max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-2xl" :aria-describedby="''">
+        <DialogHeader class="shrink-0"><DialogTitle>Settings for {{ editing?.name }}</DialogTitle></DialogHeader>
+        <form id="extension-settings" data-host-dialog-body class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain" @submit.prevent="saveSettings">
           <SettingRow v-for="field in schema" :key="field.key" :label="field.label || field.key" :for="`ext-set-${field.key}`" :hint="field.description">
-            <Select v-if="field.options?.length" v-model="values[field.key]">
-              <SelectTrigger :id="`ext-set-${field.key}`" class="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem v-for="option in field.options" :key="option" :value="option">{{ option }}</SelectItem></SelectContent>
-            </Select>
-            <Input v-else :id="`ext-set-${field.key}`" v-model="values[field.key]" :required="field.required" :placeholder="field.secret ? 'engine:key' : undefined" />
+            <ExtensionSettingField
+              :id="`ext-set-${field.key}`"
+              :spec="field"
+              :model-value="values[field.key] ?? ''"
+              :has-value="Object.hasOwn(values, field.key)"
+              v-model:invalid="invalidSettings[field.key]"
+              @update:model-value="(value: string) => (values = { ...values, [field.key]: value })"
+            />
           </SettingRow>
-          <SettingRow label="Other settings" for="ext-settings" hint="key=value, one per line. A key ending in _ref takes engine:key.">
+          <SettingRow v-if="hasOtherSettings" label="Other settings" for="ext-settings" hint="key=value, one per line. A key ending in _ref takes engine:key.">
             <Textarea id="ext-settings" v-model="other" class="font-mono" rows="3" />
             <p class="mt-1 text-caption text-fg-muted">
               Manage <RouterLink to="/settings/secret-engines" class="underline">secret engines</RouterLink> or <RouterLink to="/settings/credentials" class="underline">credentials</RouterLink>.
             </p>
           </SettingRow>
         </form>
-        <DialogFooter><Button type="submit" form="extension-settings" :disabled="!!store.busy">Save and restart</Button></DialogFooter>
+        <DialogFooter class="shrink-0"><Button type="submit" form="extension-settings" :disabled="!!store.busy || hasInvalidSettings || hasMissingRequiredSettings">Save and restart</Button></DialogFooter>
       </DialogContent>
     </Dialog>
 

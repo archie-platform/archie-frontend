@@ -25,15 +25,18 @@ const version = ref("");
 const scope = ref<ExtensionScope>("instance");
 const installation = ref("");
 const settings = ref<Record<string, string>>({});
+const invalidSettings = ref<Record<string, boolean>>({});
 const slots = ref<Record<string, string>>({});
 const enabled = ref(true);
 const installError = ref("");
 
 const selected = computed(() => props.entry?.versions.find((v) => v.version === version.value));
+const selectedSettingKeys = computed(() => new Set((selected.value?.settings ?? []).map((spec) => spec.key)));
 const credentialNames = computed(() =>
   (credentials.data.value ?? []).filter((c) => c.scope === "instance" || c.scope === scope.value).map((c) => c.name),
 );
 const missing = computed(() => (selected.value?.settings ?? []).some((spec) => spec.required && !(settings.value[spec.key] ?? "").trim()));
+const hasInvalidSettings = computed(() => Object.entries(invalidSettings.value).some(([key, invalid]) => selectedSettingKeys.value.has(key) && invalid));
 
 // The dialog's action closes it before its click handler runs, so the form is
 // reset on open rather than on close.
@@ -43,20 +46,27 @@ watch(open, (value) => {
   scope.value = props.scopes[0] ?? "person";
   installation.value = "";
   settings.value = {};
+  invalidSettings.value = {};
   slots.value = {};
   enabled.value = true;
   installError.value = "";
 });
 
+watch(version, () => {
+  const currentKeys = selectedSettingKeys.value;
+  settings.value = Object.fromEntries(Object.entries(settings.value).filter(([key]) => currentKeys.has(key)));
+  invalidSettings.value = Object.fromEntries(Object.entries(invalidSettings.value).filter(([key]) => currentKeys.has(key)));
+}, { flush: "sync" });
+
 async function install(): Promise<void> {
   const entry = props.entry;
-  if (!entry) return;
+  if (!entry || hasInvalidSettings.value || missing.value) return;
   installError.value = "";
   const ok = await store.installFromCatalogue(entry.name, {
     version: version.value,
     scope: scope.value,
     installation: installation.value.trim() || undefined,
-    settings: Object.fromEntries(Object.entries(settings.value).filter(([, value]) => value.trim() !== "")),
+    settings: Object.fromEntries(Object.entries(settings.value).filter(([key, value]) => selectedSettingKeys.value.has(key) && value.trim() !== "")),
     credentials: Object.fromEntries(Object.entries(slots.value).filter(([, value]) => value !== "")),
     enabled: enabled.value,
   });
@@ -67,12 +77,12 @@ async function install(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader>
+    <DialogContent class="flex min-h-0 max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-2xl" :aria-describedby="entry?.description ? undefined : ''">
+      <DialogHeader class="shrink-0">
         <DialogTitle>Install {{ entry?.display_name || entry?.name }}</DialogTitle>
         <DialogDescription v-if="entry?.description">{{ entry.description }}</DialogDescription>
       </DialogHeader>
-      <form id="catalogue-install" @submit.prevent="install">
+      <form id="catalogue-install" data-host-dialog-body class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain" @submit.prevent="install">
         <SettingRow label="Version" for="install-version">
           <Select v-model="version">
             <SelectTrigger id="install-version" class="w-full"><SelectValue /></SelectTrigger>
@@ -102,6 +112,8 @@ async function install(): Promise<void> {
             :id="`install-set-${spec.key}`"
             :spec="spec"
             :model-value="settings[spec.key] ?? ''"
+            :has-value="Object.hasOwn(settings, spec.key)"
+            v-model:invalid="invalidSettings[spec.key]"
             @update:model-value="(value: string) => (settings = { ...settings, [spec.key]: value })"
           />
         </SettingRow>
@@ -115,9 +127,9 @@ async function install(): Promise<void> {
         </SettingRow>
         <SettingRow label="Run" for="install-enabled"><Switch id="install-enabled" v-model="enabled" /></SettingRow>
       </form>
-      <DialogFooter class="sm:items-center sm:justify-between">
+      <DialogFooter class="shrink-0 sm:items-center sm:justify-between">
         <p v-if="installError" role="alert" class="text-caption text-danger sm:mr-auto">{{ installError }}</p>
-        <Button type="submit" form="catalogue-install" :disabled="!!store.busy || !version || (enabled && missing)">Install</Button>
+        <Button type="submit" form="catalogue-install" :disabled="!!store.busy || hasInvalidSettings || !version || missing">Install</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
