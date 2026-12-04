@@ -12,6 +12,8 @@ import { errors } from "@/copy/errors";
 import { api, describeError, type Extension, type ExtensionScope, type InstallationInput, type InstallationUpdate, type PackageView, type SettingField } from "@/lib/api";
 import { fromLines, toLines } from "@/lib/lines";
 import { useRead } from "@/lib/use-read";
+import ExtensionSettingField from "@/settings/ExtensionSettingField.vue";
+import { acceptedInstallationSettings } from "../lib/installation-settings";
 
 /** One installation's configuration. A new installation names the accepted
  * package and the scope that owns it; an existing one changes only its
@@ -28,25 +30,34 @@ const credentials = useRead(() => api.credentials());
 onMounted(credentials.reload);
 
 const creating = computed(() => !props.extension);
-const schema = computed<SettingField[]>(() => props.extension?.settings_schema ?? []);
 const selected = computed(() => props.packages.find((p) => p.name === packageName.value));
+const selectedPackage = computed(() => props.packages.find((p) => p.name === (props.extension?.package ?? packageName.value)));
+const accepted = computed(() => (selectedPackage.value?.versions ?? []).filter((v) => v.accepted));
+const selectedSettings = computed(() => acceptedInstallationSettings(selectedPackage.value, version.value));
+const schema = computed<SettingField[]>(() => props.extension?.settings_schema ?? selectedSettings.value.schema);
+const hasDefaultVersion = computed(() => accepted.value.some((v) => v.version === selectedPackage.value?.default_version));
+const versionChoice = computed(() => version.value || (hasDefaultVersion.value ? DEFAULT_VERSION : selectedSettings.value.version ?? ""));
+const hasOtherSettings = computed(() => Object.keys(fromLines(other.value)).length > 0);
 const contract = computed(() => props.extension?.contract ?? selected.value?.contract ?? "");
 const isMCP = computed(() => contract.value === "mcp");
 const scope = ref<ExtensionScope>("person");
 const packageName = ref("");
 const name = ref("");
 const settings = ref<Record<string, string>>({});
+const invalidSettings = ref<Record<string, boolean>>({});
 const other = ref("");
+const hasInvalidSettings = computed(() => Object.values(invalidSettings.value).some(Boolean));
+const hasMissingRequiredSettings = computed(() => schema.value.some((field) =>
+  field.required && !(settings.value[field.key] ?? "").trim(),
+));
 const credentialSlots = ref("");
 const egress = ref("");
 const url = ref("");
 const tools = ref("[]");
 const enabled = ref(true);
-// "" runs the package's default version; a version pins the installation.
+// "" runs the package default when that version is accepted.
 const version = ref("");
 const DEFAULT_VERSION = "default";
-const accepted = computed(() => (selectedPackage.value?.versions ?? []).filter((v) => v.accepted));
-const selectedPackage = computed(() => props.packages.find((p) => p.name === (props.extension?.package ?? packageName.value)));
 const busy = ref(false);
 const actionError = ref("");
 
@@ -69,6 +80,7 @@ function reset(): void {
   const e = props.extension;
   const known = new Set((e?.settings_schema ?? []).map((field) => field.key));
   settings.value = Object.fromEntries(Object.entries(e?.settings ?? {}).filter(([key]) => known.has(key)));
+  invalidSettings.value = {};
   other.value = toLines(Object.fromEntries(Object.entries(e?.settings ?? {}).filter(([key]) => !known.has(key))));
   credentialSlots.value = toLines(e?.credentials ?? {});
   egress.value = (e?.egress ?? []).join("\n");
@@ -82,12 +94,27 @@ function reset(): void {
   actionError.value = "";
 }
 
+function selectPackage(value: unknown): void {
+  packageName.value = String(value ?? "");
+  version.value = "";
+  settings.value = {};
+  invalidSettings.value = {};
+}
+function selectVersion(value: unknown): void {
+  version.value = value === DEFAULT_VERSION ? "" : String(value ?? "");
+  if (creating.value) {
+    settings.value = {};
+    invalidSettings.value = {};
+  }
+}
+
 // A package can be installed once the instance accepted a version of it.
 const installable = computed(() => props.packages.filter((p) => p.versions.some((v) => v.accepted)));
 
 const list = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 
 async function submit(): Promise<void> {
+  if (hasInvalidSettings.value || hasMissingRequiredSettings.value) return;
   busy.value = true;
   actionError.value = "";
   try {
@@ -96,7 +123,7 @@ async function submit(): Promise<void> {
       credentials: fromLines(credentialSlots.value),
       egress: list(egress.value),
       enabled: enabled.value,
-      version: version.value || undefined,
+      version: creating.value ? selectedSettings.value.version : version.value || undefined,
     };
     if (isMCP.value) {
       body.url = url.value.trim();
@@ -121,11 +148,11 @@ async function submit(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader><DialogTitle>{{ creating ? "New installation" : `Edit ${extension?.name}` }}</DialogTitle></DialogHeader>
-      <form id="installation-form" @submit.prevent="submit">
+    <DialogContent class="flex min-h-0 max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-2xl" :aria-describedby="''">
+      <DialogHeader class="shrink-0"><DialogTitle>{{ creating ? "New installation" : `Edit ${extension?.name}` }}</DialogTitle></DialogHeader>
+      <form id="installation-form" data-host-dialog-body class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain" @submit.prevent="submit">
         <SettingRow v-if="creating" label="Package" for="installation-package">
-          <Select v-model="packageName">
+          <Select :model-value="packageName" @update:model-value="selectPackage">
             <SelectTrigger id="installation-package" class="w-full"><SelectValue placeholder="Accepted package" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="pkg in installable" :key="pkg.name" :value="pkg.name">
@@ -136,10 +163,10 @@ async function submit(): Promise<void> {
         </SettingRow>
         <SettingRow v-else label="Package" for="installation-package-name">{{ extension?.package }}</SettingRow>
         <SettingRow v-if="accepted.length > 1" label="Version" for="installation-version">
-          <Select :model-value="version || DEFAULT_VERSION" @update:model-value="(value) => (version = value === DEFAULT_VERSION ? '' : String(value))">
+          <Select :model-value="versionChoice" @update:model-value="selectVersion">
             <SelectTrigger id="installation-version" class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem :value="DEFAULT_VERSION">Default ({{ selectedPackage?.default_version }})</SelectItem>
+              <SelectItem v-if="hasDefaultVersion" :value="DEFAULT_VERSION">Default ({{ selectedPackage?.default_version }})</SelectItem>
               <SelectItem v-for="v in accepted" :key="v.version" :value="v.version">{{ v.version }}</SelectItem>
             </SelectContent>
           </Select>
@@ -162,13 +189,16 @@ async function submit(): Promise<void> {
           </SettingRow>
         </template>
         <SettingRow v-for="field in schema" :key="field.key" :label="field.label || field.key" :for="`installation-set-${field.key}`" :hint="field.description">
-          <Select v-if="field.options?.length" v-model="settings[field.key]">
-            <SelectTrigger :id="`installation-set-${field.key}`" class="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem v-for="option in field.options" :key="option" :value="option">{{ option }}</SelectItem></SelectContent>
-          </Select>
-          <Input v-else :id="`installation-set-${field.key}`" v-model="settings[field.key]" :required="field.required" :placeholder="field.secret ? 'engine:key' : undefined" />
+          <ExtensionSettingField
+            :id="`installation-set-${field.key}`"
+            :spec="field"
+            :model-value="settings[field.key] ?? ''"
+            :has-value="Object.hasOwn(settings, field.key)"
+            v-model:invalid="invalidSettings[field.key]"
+            @update:model-value="(value: string) => (settings = { ...settings, [field.key]: value })"
+          />
         </SettingRow>
-        <SettingRow :label="schema.length ? 'Other settings' : 'Settings'" for="installation-settings" hint="key=value, one per line. A key ending in _ref takes engine:key.">
+        <SettingRow v-if="!creating && hasOtherSettings" :label="schema.length ? 'Other settings' : 'Settings'" for="installation-settings" hint="key=value, one per line. A key ending in _ref takes engine:key.">
           <Textarea id="installation-settings" v-model="other" class="font-mono" rows="3" />
         </SettingRow>
         <SettingRow label="Credentials" for="installation-credentials" hint="slot=credential, one per line.">
@@ -178,7 +208,7 @@ async function submit(): Promise<void> {
         <SettingRow label="Run" for="installation-enabled" hint="Start it when it is saved."><Switch id="installation-enabled" v-model="enabled" /></SettingRow>
         <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
       </form>
-      <DialogFooter><Button type="submit" form="installation-form" :disabled="busy || (creating && !packageName)">{{ creating ? "Install" : "Save and restart" }}</Button></DialogFooter>
+      <DialogFooter class="shrink-0"><Button type="submit" form="installation-form" :disabled="busy || hasInvalidSettings || hasMissingRequiredSettings || (creating && !packageName)">{{ creating ? "Install" : "Save and restart" }}</Button></DialogFooter>
     </DialogContent>
   </Dialog>
 </template>

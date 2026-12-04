@@ -3702,6 +3702,7 @@ export interface components {
             /** Format: int64 */
             Reversibility: number;
             Summary: string;
+            TargetDisposable: boolean;
         };
         ConnectorsExtensionKind: {
             /** @description The package contract this kind accepts */
@@ -3875,12 +3876,20 @@ export interface components {
         ConnectorsSetting: {
             description?: string;
             example?: string;
+            fields?: components["schemas"]["ConnectorsSetting"][] | null;
+            items?: components["schemas"]["ConnectorsSettingItem"];
             key: string;
             label: string;
             options?: string[] | null;
             required?: boolean;
             secret?: boolean;
             type?: string;
+        };
+        ConnectorsSettingItem: {
+            fields?: components["schemas"]["ConnectorsSetting"][] | null;
+            items?: components["schemas"]["ConnectorsSettingItem"];
+            options?: string[] | null;
+            type: string;
         };
         ConnectorsSourceView: {
             configured: boolean;
@@ -3896,9 +3905,12 @@ export interface components {
         ConnectorsToolDecl: {
             kind: string;
             name: string;
+            /** @description The operator has verified that this action only reads */
             read_only?: boolean;
             reversibility?: string;
             summary?: string;
+            /** @description The operator has verified that this action targets disposable resources */
+            target_disposable?: boolean;
         };
         ConnectorsVersionView: {
             accepted: components["schemas"]["CatalogueGrants"];
