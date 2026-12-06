@@ -23,7 +23,7 @@ const TEMPLATED_BY_SERVER = /^\/api\/\{\}(\/\{\})?$/;
 // value of the union is checked against the served set, so the client may build
 // the path by interpolation.
 const TYPED_TEMPLATES: Record<string, string[]> = {
-  "/api/policies/{}": ["hard-rules", "change-request"],
+  "/api/policies/{}": ["hard-rules", "change-request", "basic"],
 };
 
 // normalise rewrites a written path into the shape the OpenAPI document uses:

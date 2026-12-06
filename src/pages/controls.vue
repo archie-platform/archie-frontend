@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 definePage({
   meta: {
     label: "Controls",
-    description: "Hard rules, change-request rules, guards and action types.",
+    description: "Hard rules, change-request rules, the basic policy, guards and action types.",
     navPath: "/controls",
     section: "controls",
   },
