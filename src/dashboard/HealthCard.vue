@@ -26,8 +26,8 @@ const problems = computed<Problem[]>(() => {
   const h = props.health;
   if (!h) return [];
   return [
-    ...h.checks.filter((c) => !c.healthy).map((c) => ({ key: `check:${c.name}`, label: c.name, cause: c.error ?? "" })),
-    ...h.connectors
+    ...(h.checks ?? []).filter((c) => !c.healthy).map((c) => ({ key: `check:${c.name}`, label: c.name, cause: c.error ?? "" })),
+    ...(h.connectors ?? [])
       .filter((c) => !c.healthy)
       .map((c) => ({ key: `connector:${c.name}`, label: c.name, cause: c.error ?? "", at: c.failed_at })),
     ...(h.runner.healthy ? [] : [{ key: "runner", label: "runner", cause: h.runner.error ?? "", at: h.runner.error_at }]),

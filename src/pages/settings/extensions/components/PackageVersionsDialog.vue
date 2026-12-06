@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
 import { Timestamp } from "@/components/ui/timestamp";
-import type { Grants } from "@/lib/api";
 import { grants, useExtensionsStore, type PackageVersion } from "@/stores/extensions";
 
 /** A package's versions: accept one, run one by default, or remove one that
@@ -20,19 +19,25 @@ const store = useExtensionsStore();
 const pkg = computed(() => store.packages.find((p) => p.name === props.name));
 const entry = computed(() => store.catalogue.find((e) => e.name === props.name));
 const versions = computed(() => [...(pkg.value?.versions ?? [])].reverse());
-const current = computed(() => pkg.value?.versions.find((v) => v.default));
-const fetchable = computed(() => entry.value?.versions.some((v) => v.version === entry.value?.latest && !v.registered) ?? false);
+const current = computed(() => pkg.value?.versions?.find((v) => v.default));
+const fetchable = computed(() => entry.value?.versions?.some((v) => v.version === entry.value?.latest && !v.registered) ?? false);
 
 // What a version asks for beyond what the default version was granted.
 function added(v: PackageVersion): string[] {
-  const held: Grants = current.value?.accepted ?? { egress: [], env: [], credentials: [] };
+  const held = current.value?.accepted;
+  const heldEgress = held?.egress ?? [];
+  const heldEnv = held?.env ?? [];
+  const heldCredentials = held?.credentials ?? [];
   const want = v.declared;
+  const egress = want.egress ?? [];
+  const env = want.env ?? [];
+  const credentials = want.credentials ?? [];
   const lines = [
-    ...want.egress.filter((host) => !held.egress.includes(host)).map((host) => `egress: ${host}`),
-    ...want.env.filter((name) => !held.env.includes(name)).map((name) => `env: ${name}`),
-    ...want.credentials.filter((slot) => !held.credentials.includes(slot)).map((slot) => `credential: ${slot}`),
+    ...egress.filter((host) => !heldEgress.includes(host)).map((host) => `egress: ${host}`),
+    ...env.filter((name) => !heldEnv.includes(name)).map((name) => `env: ${name}`),
+    ...credentials.filter((slot) => !heldCredentials.includes(slot)).map((slot) => `credential: ${slot}`),
   ];
-  if (!want.egress.length && held.egress.length) lines.unshift("network: unrestricted");
+  if (!egress.length && heldEgress.length) lines.unshift("network: unrestricted");
   return lines;
 }
 </script>

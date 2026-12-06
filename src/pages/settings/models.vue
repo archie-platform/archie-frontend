@@ -286,7 +286,7 @@ const modelIds = (alias: string) => (found.value[aliasField(alias).provider_id]?
 const tokens = (count?: number) => (count ? `${count >= 1_000_000 ? `${Number((count / 1_000_000).toFixed(1))}M` : `${Math.round(count / 1000)}k`} ctx` : "");
 const price = (cost?: ModelCost) => (cost ? `$${cost.input ?? 0}/$${cost.output ?? 0}` : "");
 function describeModel(alias: string, id: string): string {
-  const entry = found.value[aliasField(alias).provider_id]?.models.find((model) => model.id === id);
+  const entry = found.value[aliasField(alias).provider_id]?.models?.find((model) => model.id === id);
   if (!entry) return "";
   return [
     entry.name && entry.name !== entry.id ? entry.name : "",

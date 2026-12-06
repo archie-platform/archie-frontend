@@ -8,7 +8,7 @@ import { authorityCards } from "@/pages/settings/extensions/lib/authority";
 
 const props = defineProps<{ entry: CatalogueEntry; version: string }>();
 
-const selected = computed(() => props.entry.versions.find((item) => item.version === props.version));
+const selected = computed(() => props.entry.versions?.find((item) => item.version === props.version));
 const cards = computed(() => (selected.value ? authorityCards(selected.value) : []));
 </script>
 

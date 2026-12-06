@@ -124,7 +124,7 @@ async function remove(): Promise<void> {
         <template #cell-managed="{ row }">
           <Badge :variant="row.managed ? 'outline' : 'idle'">{{ row.managed ? "Catalogue" : "By path" }}</Badge>
         </template>
-        <template #cell-digest="{ row }"><span class="font-mono text-caption [overflow-wrap:anywhere]">{{ row.versions.find((v) => v.default)?.digest }}</span></template>
+        <template #cell-digest="{ row }"><span class="font-mono text-caption [overflow-wrap:anywhere]">{{ row.versions?.find((v) => v.default)?.digest }}</span></template>
         <template #actions="{ row }">
           <MoreMenu :label="`${row.name} actions`">
             <DropdownMenuItem class="text-danger" @select="removing = row">Remove</DropdownMenuItem>

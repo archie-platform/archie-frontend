@@ -310,7 +310,7 @@ export const api = {
   installCatalogue: (name: string, body: CatalogueInstallInput) =>
     request<Extension>(`/api/extensions/catalogue/${encodeURIComponent(name)}/install`, { method: "POST", body, timeoutMs: 120_000 }),
   catalogueSource: () => request<CatalogueSourceView>("/api/extensions/catalogue-source"),
-  putCatalogueSource: (source: CatalogueSourceInput) =>
+  putCatalogueSource: (source: CatalogueSource) =>
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "PUT", body: source }),
   resetCatalogueSource: () =>
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "DELETE" }),
@@ -569,37 +569,15 @@ export const api = {
 
 /** One note, in one memory class. A note is readable only in its scope: a
  * person's own notes, or the ones an administrator published to the org. */
-export interface MemoryNote {
-  id: string;
-  class: string;
-  scope: "person" | "shared";
-  state: "pending" | "published";
-  purpose: string;
-  text: string;
-  owner_id?: string;
-  shared_by?: string;
-  version: number;
-  disabled: boolean;
-  created_at: string;
-}
+export type MemoryNote = components["schemas"]["MemoryNote"];
 
 /** The notes a memory read returns. */
-export interface MemoryNotes {
-  notes: MemoryNote[];
-}
+export type MemoryNotes = components["schemas"]["MemoryNotes"];
 
 /** One published version of a shared note, which can be published again. */
-export interface MemoryNoteVersion {
-  version: number;
-  text: string;
-  purpose: string;
-  publisher_id: string;
-  published_at: string;
-}
+export type MemoryNoteVersion = components["schemas"]["MemoryVersion"];
 
-export interface MemoryVersions {
-  versions: MemoryNoteVersion[];
-}
+export type MemoryVersions = components["schemas"]["MemoryVersions"];
 
 /** GET /api/chat/sessions: the conversations and the model that answers. */
 export interface ChatSessions {
@@ -696,51 +674,19 @@ export interface ApprovalAssertion {
   credential: unknown;
 }
 
-/** One module's or dependency's readiness. */
-export interface HealthCheck {
-  name: string;
-  healthy: boolean;
-  error?: string;
-}
+/** One module's readiness. */
+export type HealthCheck = components["schemas"]["SystemCheck"];
 
 /** One accepted package: a connector, secret engine, guard or MCP server. */
-export interface ConnectorHealth {
-  name: string;
-  contract: string;
-  healthy: boolean;
-  error?: string;
-  failed_at?: string;
-}
+export type ConnectorHealth = components["schemas"]["ConnectorsHealth"];
 
-export interface RunCounts {
-  queued: number;
-  running: number;
-  waiting: number;
-  waiting_approval: number;
-  parked: number;
-}
+export type RunCounts = components["schemas"]["RunsRunCounts"];
 
 /** What the binary reports about itself: GET /api/system/health. */
-export interface SystemHealth {
-  version: string;
-  healthy: boolean;
-  checked_at: string;
-  checks: HealthCheck[];
-  connectors: ConnectorHealth[];
-  runner: { healthy: boolean; workers: number; error?: string; error_at?: string };
-  waiting?: { approvals: number; runs: RunCounts };
-  last_failure?: { source: string; cause: string; at: string; run_id?: string };
-  setup?: { title: string; detail?: string; done: boolean; path?: string }[];
-}
+export type SystemHealth = components["schemas"]["SystemHealth"];
 
 /** The values only the config file sets: GET /api/system/bootstrap. */
-export interface Bootstrap {
-  listen: string;
-  database_host: string;
-  schemas: number;
-  admin_token_set: boolean;
-  sealing_identity_set: boolean;
-}
+export type Bootstrap = components["schemas"]["SystemBootstrap"];
 
 export type ProposalState = "pending" | "approved" | "rejected" | "published" | "superseded" | "withdrawn";
 
@@ -861,42 +807,11 @@ export interface AuditEventsResponse {
   more: boolean;
 }
 
-export interface BundleDiff {
-  workflows?: { op: string; name: string; details?: string[] }[];
-  access_policies?: { op: string; id: string }[];
-  judgement_rules?: { op: string; kind: string }[];
-  action_types?: {
-    op: string;
-    connector: string;
-    action: string;
-    target_kind: string;
-    environment: string;
-    details?: string[];
-  }[];
-}
+export type BundleExportReply = components["schemas"]["ArchieBundleExportReply"];
 
-export interface BundleExportReply {
-  schema_version: string;
-  exported_at: string;
-  digest: string;
-  bundle_yaml: string;
-}
+export type BundleDiffReply = components["schemas"]["ArchieBundleDiffReply"];
 
-export interface BundleDiffReply {
-  digest: string;
-  empty: boolean;
-  formatted: string;
-  diff: BundleDiff;
-}
-
-export interface BundleApplyReply {
-  digest: string;
-  dry_run: boolean;
-  applied: boolean;
-  empty: boolean;
-  formatted: string;
-  diff: BundleDiff;
-}
+export type BundleApplyReply = components["schemas"]["ArchieBundleApplyReply"];
 
 interface Decision {
   id: string;
@@ -1178,223 +1093,59 @@ export type ExtensionScope = "instance" | "org" | "person";
 /** An accepted-package kind, as the server lists it: the path segment of its API. */
 export type ExtensionKind = string;
 
-export interface ExtensionKindInfo {
-  kind: ExtensionKind;
-  /** The package contract this kind accepts. */
-  contract: string;
-  label: string;
-  singular: string;
-  group: ExtensionGroup;
-}
+/** One accepted-package kind as the server lists it. */
+export type ExtensionKindInfo = components["schemas"]["ConnectorsExtensionKind"];
 
 export type SettingField = components["schemas"]["ConnectorsSetting"];
 export type SettingFieldItem = components["schemas"]["ConnectorsSettingItem"];
 
 /** One event type, action, delivery or lookup a connector declared. */
-export interface Capability {
-  name: string;
-  description: string;
-  schema: unknown;
-}
+export type Capability = components["schemas"]["ConnectorsCapability"];
 
 /** What a connector declared when it last loaded. */
-export interface Capabilities {
-  events: Capability[];
-  actions: Capability[];
-  deliveries: Capability[];
-  lookups: Capability[];
-  listens: boolean;
-  target_facts: boolean;
-}
+export type Capabilities = components["schemas"]["ConnectorsCapabilities"];
 
-export interface Extension {
-  /** The installation's ID, which a decision records. */
-  id: string;
-  name: string;
-  /** The package the installation configures. */
-  package: string;
-  scope: ExtensionScope;
-  /** The organisation or person that owns the installation; empty for the instance. */
-  owner_id?: string;
-  /** Whether the caller may change the installation. */
-  editable: boolean;
-  /** Whether the caller's organisation or person switched an inherited installation off. */
-  overridden: boolean;
-  /** The caller's scopes that switched it off. */
-  overridden_by?: ExtensionScope[];
-  /** The scopes the caller may switch an inherited installation off at. */
-  can_override?: ExtensionScope[];
-  state: string;
-  error?: string;
-  path?: string;
-  url?: string;
-  digest?: string;
-  version?: string;
-  contract?: string;
-  group?: ExtensionGroup;
-  egress: string[];
-  settings: Record<string, string>;
-  settings_schema: SettingField[];
-  credentials: Record<string, string>;
-  /** An MCP server's declared tools, as it was accepted with them. */
-  tools?: unknown;
-  /** An MCP server's declared privileged effects; absent until declared. */
-  effects?: ServerEffects;
-  /** A connector's declarations; absent until it has loaded. */
-  capabilities?: Capabilities;
-  /** Whether the installation runs. */
-  enabled?: boolean;
-  /** The installation runs `version` whatever its package's default version is. */
-  version_pinned?: boolean;
-  /** Installed from the catalogue rather than accepted by path. */
-  managed?: boolean;
-  display_name?: string;
-  description?: string;
-  declared?: Grants | null;
-  accepted?: Grants | null;
-}
+/** An installation and the package it configures. */
+export type Extension = components["schemas"]["ConnectorsExtensionView"];
 
 /** One package the instance accepted, with its versions, without the
  * configuration an installation gives it. */
-export interface PackageView {
-  id: string;
-  name: string;
-  contract: string;
-  group: ExtensionGroup;
-  display_name?: string;
-  description?: string;
-  /** The version installations run unless they pin one. */
-  default_version: string;
-  /** Installed from the catalogue rather than accepted by path. */
-  managed: boolean;
-  update_policy: "manual" | "auto";
-  versions: PackageVersion[];
-  accepted_at: string;
-}
+export type PackageView = components["schemas"]["ConnectorsPackageView"];
 
 /** One version of a package. */
-export interface PackageVersion {
-  version: string;
-  digest: string;
-  declared: Grants;
-  /** Null until the instance accepts the version. */
-  accepted: Grants | null;
-  settings: SettingField[];
-  default: boolean;
-  /** How many installations run this version. */
-  installations: number;
-  created_at: string;
-}
+export type PackageVersion = components["schemas"]["ConnectorsVersionView"];
 
 /** One installation's configuration. A create names the package and the scope
  * that owns it; an update changes only what the installation is configured
  * with. */
-export interface InstallationInput {
-  package: string;
-  name?: string;
-  scope: ExtensionScope;
-  settings?: Record<string, string>;
-  egress?: string[];
-  credentials?: Record<string, string>;
-  url?: string;
-  tools?: unknown;
-  enabled: boolean;
-  /** An accepted version to pin; omitted runs the package's default version. */
-  version?: string;
-}
-
-export type InstallationUpdate = Omit<InstallationInput, "package" | "name" | "scope">;
+export type InstallationInput = components["schemas"]["CreateInstallationInputBody"];
+export type InstallationUpdate = components["schemas"]["ConnectorsInstallationRequest"];
 
 /** What an extension may use: hosts it reaches, host variables it sees and
  * credential slots it is configured with. */
-export interface Grants {
-  egress: string[];
-  env: string[];
-  credentials: string[];
-}
+export type Grants = components["schemas"]["CatalogueGrants"];
 
 /** The grants an operator accepts for a version; an omitted list keeps what it declared. */
-export interface GrantsInput {
-  egress?: string[];
-  env?: string[];
-}
+export type GrantsInput = components["schemas"]["ConnectorsGrantsRequest"];
 
 /** Installs a catalogue version in one step: fetch, accept, create and start. */
-export interface CatalogueInstallInput extends GrantsInput {
-  version?: string;
-  scope?: ExtensionScope;
-  installation?: string;
-  settings?: Record<string, string>;
-  credentials?: Record<string, string>;
-  enabled: boolean;
-}
+export type CatalogueInstallInput = components["schemas"]["InstallInputBody"];
 
 /** One entry in a version's release notes. */
-export interface CatalogueChange {
-  kind: "added" | "changed" | "fixed" | "security" | "removed";
-  text: string;
-}
+export type CatalogueChange = components["schemas"]["CatalogueChange"];
 
 /** One version a catalogue offers. */
-export interface CatalogueVersion {
-  version: string;
-  digest: string;
-  grants: Grants;
-  settings: SettingField[];
-  /** Whether the instance has fetched this version. */
-  registered: boolean;
-  /** Release date, YYYY-MM-DD. */
-  released?: string;
-  changes: CatalogueChange[];
-  /** The lowest archie release this version runs on. */
-  min_archie?: string;
-  /** False when `min_archie` is above the running archie release. */
-  compatible: boolean;
-  /** Grants this version adds to those accepted for the default version. */
-  added_grants: Grants;
-  /** Settings this version declares that the default version does not. */
-  added_settings: { key: string; required: boolean }[];
-}
+export type CatalogueVersion = components["schemas"]["ConnectorsCatalogueVersion"];
 
 /** One extension a signed catalogue offers, with every version it offers. */
-export interface CatalogueEntry {
-  name: string;
-  display_name: string;
-  description: string;
-  contract: string;
-  group: ExtensionGroup;
-  latest: string;
-  versions: CatalogueVersion[];
-  installed: boolean;
-  /** The version installations run unless they pin one. */
-  default_version?: string;
-  update_available: boolean;
-  /** The highest accepted version below the default version. */
-  rollback_version?: string;
-}
+export type CatalogueEntry = components["schemas"]["ConnectorsCatalogueEntry"];
 
 /** Where the catalogue is read from and the key that signs it. */
-export interface CatalogueSource {
-  location: string;
-  public_key: string;
-  newest?: string;
-}
+export type CatalogueSource = components["schemas"]["ConnectorsCatalogueSource"];
 
-export interface CatalogueSourceView {
-  configured: boolean;
-  default?: boolean;
-  source?: CatalogueSource;
-}
+export type CatalogueSourceView = components["schemas"]["ConnectorsSourceView"];
 
-export interface CatalogueSourceInput {
-  location: string;
-  public_key: string;
-}
-
-export interface ServerEffects {
-  privilege_change: boolean;
-  secret_access: boolean;
-}
+export type ServerEffects = components["schemas"]["ConnectorsServerEffects"];
 
 /** One stop on the escalation path; the deadline is a Go duration string. */
 export interface EscalationStep {
@@ -1413,89 +1164,33 @@ export interface OrgSettings {
   [other: string]: unknown;
 }
 
-export interface Credential {
-  id: string;
-  name: string;
-  kind: string;
-  scope: ExtensionScope;
-  /** Per field: "stored", or "engine:key" for one a secret engine resolves. */
-  fields: Record<string, string>;
-}
+export type Credential = components["schemas"]["ConnectorsCredentialView"];
 
-export interface CredentialKind {
-  kind: string;
-  required: string[];
-  optional?: string[];
-}
+export type CredentialKind = components["schemas"]["ConnectorsCredentialKind"];
 
-export interface CredentialField {
-  value?: string;
-  engine?: string;
-  key?: string;
-}
+export type CredentialField = components["schemas"]["ConnectorsField"];
 
-export interface AgentModel {
-  provider_id: string;
-  model: string;
-  /** Read from the provider, never sent when saving an alias. */
-  provider?: string;
-  class?: string;
-  base_url?: string;
-  api_key_credential_id?: string;
-  api_key_credential?: string;
-}
+/** The model an alias resolves to, and the provider it is called on. */
+export type AgentModel = components["schemas"]["GovernanceModel"];
 
 /** An endpoint models are called on. */
-export interface ModelProvider {
-  id: string;
-  name: string;
-  class: string;
-  base_url?: string;
-  api_key_credential_id?: string;
-  api_key_credential?: string;
-}
+export type ModelProvider = components["schemas"]["GovernanceModelProvider"];
 
-export interface ModelProviderInput {
-  name: string;
-  class: string;
-  base_url?: string;
-  api_key_credential_id?: string;
-}
+export type ModelProviderInput = components["schemas"]["GovernanceModelProviderInput"];
 
 /** A model's list price in USD per million tokens. A missing field has no published price. */
-export interface ModelCost {
-  input?: number;
-  output?: number;
-  cache_read?: number;
-  cache_write?: number;
-}
+export type ModelCost = components["schemas"]["GovernanceModelCost"];
 
 /** A model found for a provider, in the catalogue or in the provider's own listing. */
-export interface ProviderModel {
-  id: string;
-  name?: string;
-  context_window?: number;
-  max_output_tokens?: number;
-  cost?: ModelCost;
-  source: "catalogue" | "provider";
-}
+export type ProviderModel = components["schemas"]["GovernanceProviderModel"];
 
 /** The models found for a provider; error says why its own listing is missing. */
-export interface ProviderModels {
-  models: ProviderModel[];
-  error?: string;
-}
+export type ProviderModels = components["schemas"]["GovernanceProviderModels"];
 
-export interface ModelClass {
-  class: string;
-  default_base_url?: string;
-}
+export type ModelClass = components["schemas"]["GovernanceModelClass"];
 
 /** Which aliases workflows and chat may use; null lets them use any. */
-export interface ModelPolicy {
-  workflow_aliases: string[] | null;
-  chat_aliases: string[] | null;
-}
+export type ModelPolicy = components["schemas"]["GovernanceModelPolicy"];
 
 /** The policy sets the controls page edits. The first two are Cedar; the basic
  * policy is plain language the policy guard's judge reads. */
