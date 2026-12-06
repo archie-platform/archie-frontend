@@ -12,6 +12,7 @@ import { errors } from "@/copy/errors";
 import { api, describeError, type Extension, type ExtensionScope, type InstallationInput, type InstallationUpdate, type PackageView, type SettingField } from "@/lib/api";
 import { fromLines, toLines } from "@/lib/lines";
 import { useRead } from "@/lib/use-read";
+import ExtensionSettingField from "@/settings/ExtensionSettingField.vue";
 
 /** One installation's configuration. A new installation names the accepted
  * package and the scope that owns it; an existing one changes only its
@@ -162,11 +163,12 @@ async function submit(): Promise<void> {
           </SettingRow>
         </template>
         <SettingRow v-for="field in schema" :key="field.key" :label="field.label || field.key" :for="`installation-set-${field.key}`" :hint="field.description">
-          <Select v-if="field.options?.length" v-model="settings[field.key]">
-            <SelectTrigger :id="`installation-set-${field.key}`" class="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem v-for="option in field.options" :key="option" :value="option">{{ option }}</SelectItem></SelectContent>
-          </Select>
-          <Input v-else :id="`installation-set-${field.key}`" v-model="settings[field.key]" :required="field.required" :placeholder="field.secret ? 'engine:key' : undefined" />
+          <ExtensionSettingField
+            :id="`installation-set-${field.key}`"
+            :spec="field"
+            :model-value="settings[field.key] ?? ''"
+            @update:model-value="(value: string) => (settings = { ...settings, [field.key]: value })"
+          />
         </SettingRow>
         <SettingRow :label="schema.length ? 'Other settings' : 'Settings'" for="installation-settings" hint="key=value, one per line. A key ending in _ref takes engine:key.">
           <Textarea id="installation-settings" v-model="other" class="font-mono" rows="3" />

@@ -1187,17 +1187,9 @@ export interface ExtensionKindInfo {
   group: ExtensionGroup;
 }
 
-export interface SettingField {
-  key: string;
-  label?: string;
-  description?: string;
-  type?: string;
-  options?: string[];
-  required?: boolean;
-  secret?: boolean;
-  /** A sample value, shown beside the key. */
-  example?: string;
-}
+/** One value a package declares: a flat setting, or an object or list of them
+ * that the dashboard edits as rows of typed fields. */
+export type SettingField = components["schemas"]["ConnectorsSetting"];
 
 /** One event type, action, delivery or lookup a connector declared. */
 export interface Capability {

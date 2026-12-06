@@ -282,12 +282,12 @@ declare module 'vue-router/auto-routes' {
       '/settings/extensions',
       Record<never, never>,
       Record<never, never>,
-      | 'settings-extensions'
+      | '/settings/extensions/'
       | 'settings-extensions-marketplace'
       | 'settings-extensions-packages'
     >,
-    'settings-extensions': RouteRecordInfo<
-      'settings-extensions',
+    '/settings/extensions/': RouteRecordInfo<
+      '/settings/extensions/',
       '/settings/extensions',
       Record<never, never>,
       Record<never, never>,
@@ -654,7 +654,7 @@ declare module 'vue-router/auto-routes' {
     'src/pages/settings/extensions.vue': {
       routes:
         | '/settings/extensions'
-        | 'settings-extensions'
+        | '/settings/extensions/'
         | 'settings-extensions-marketplace'
         | 'settings-extensions-packages'
       views:
@@ -664,7 +664,7 @@ declare module 'vue-router/auto-routes' {
     }
     'src/pages/settings/extensions/index.vue': {
       routes:
-        | 'settings-extensions'
+        | '/settings/extensions/'
       views:
         | never
       pathParamNames:
