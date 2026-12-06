@@ -11,14 +11,14 @@ import { changeHistory } from "@/pages/settings/extensions/lib/catalogue-preview
 const props = defineProps<{ entry: CatalogueEntry }>();
 
 const history = computed(() => changeHistory(props.entry));
-const target = computed(() => (props.entry.update_available ? props.entry.versions.find((v) => v.version === props.entry.latest) : undefined));
+const target = computed(() => (props.entry.update_available ? props.entry.versions?.find((v) => v.version === props.entry.latest) : undefined));
 const authority = computed(() => (target.value ? addedAuthority(target.value.added_grants) : []));
 const requiredSettings = computed(() => {
   const latest = target.value;
   if (!latest) return [];
-  return latest.added_settings
+  return (latest.added_settings ?? [])
     .filter((added) => added.required)
-    .map((added) => latest.settings.find((field) => field.key === added.key)?.label || added.key);
+    .map((added) => (latest.settings ?? []).find((field) => field.key === added.key)?.label || added.key);
 });
 
 const KINDS: Record<CatalogueChange["kind"], { label: string; tone: string }> = {
@@ -58,9 +58,9 @@ function released(date: string): string {
             <Badge v-else-if="item.version === entry.latest" variant="info">Latest</Badge>
             <TimelineTime v-if="item.released" :datetime="item.released" class="text-caption text-fg-subtle">{{ released(item.released) }}</TimelineTime>
           </div>
-          <TimelineDescription v-if="item.changes.length || !item.compatible" class="space-y-1.5">
+          <TimelineDescription v-if="item.changes?.length || !item.compatible" class="space-y-1.5">
             <p v-if="!item.compatible" class="text-label text-warn">Needs archie {{ item.min_archie }} or newer.</p>
-            <ul v-if="item.changes.length" class="space-y-1">
+            <ul v-if="item.changes?.length" class="space-y-1">
               <li v-for="(change, index) in item.changes" :key="index" class="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 text-label">
                 <span class="pt-px text-caption font-semibold uppercase" :class="KINDS[change.kind]?.tone">{{ KINDS[change.kind]?.label ?? change.kind }}</span>
                 <span class="[overflow-wrap:anywhere]">{{ change.text }}</span>

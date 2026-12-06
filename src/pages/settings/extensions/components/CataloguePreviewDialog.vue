@@ -36,20 +36,20 @@ watch(
 );
 // A refreshed catalogue can drop the version being shown.
 watch(
-  () => props.entry?.versions.map((item) => item.version).join("\u0000"),
+  () => (props.entry?.versions ?? []).map((item) => item.version).join("\u0000"),
   () => {
-    if (props.entry && !props.entry.versions.some((item) => item.version === version.value)) version.value = previewVersion(props.entry);
+    if (props.entry && !(props.entry.versions ?? []).some((item) => item.version === version.value)) version.value = previewVersion(props.entry);
   },
 );
 
-const selected = computed(() => props.entry?.versions.find((item) => item.version === version.value));
-const installed = computed(() => props.entry?.versions.find((item) => item.version === props.entry?.default_version));
-const target = computed(() => (props.entry?.update_available ? props.entry.versions.find((item) => item.version === props.entry?.latest) : undefined));
+const selected = computed(() => props.entry?.versions?.find((item) => item.version === version.value));
+const installed = computed(() => props.entry?.versions?.find((item) => item.version === props.entry?.default_version));
+const target = computed(() => (props.entry?.update_available ? props.entry.versions?.find((item) => item.version === props.entry?.latest) : undefined));
 const icon = computed(() => GROUPS.find((group) => group.id === props.entry?.group)?.icon ?? Package);
 const counts = computed(() => ({
   changes: props.entry?.update_available && props.entry ? changeHistory(props.entry).length - 1 : 0,
   authority: selected.value ? authorityCards(selected.value).length : 0,
-  settings: selected.value?.settings.length ?? 0,
+  settings: selected.value?.settings?.length ?? 0,
 }));
 
 const TABS = [

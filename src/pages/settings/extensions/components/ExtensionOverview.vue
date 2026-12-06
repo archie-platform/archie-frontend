@@ -8,7 +8,7 @@ import type { CatalogueEntry } from "@/lib/api";
 
 const props = defineProps<{ entry: CatalogueEntry; version: string }>();
 
-const selected = computed(() => props.entry.versions.find((item) => item.version === props.version));
+const selected = computed(() => props.entry.versions?.find((item) => item.version === props.version));
 const pkg = computed(() => [
   { label: "Name", value: props.entry.name, mono: true },
   { label: "Contract", value: props.entry.contract, mono: true },

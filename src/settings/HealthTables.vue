@@ -9,7 +9,7 @@ import { Section } from "@/components/ui/section";
 import { Timestamp } from "@/components/ui/timestamp";
 import type { ConnectorHealth, HealthCheck } from "@/lib/api";
 
-defineProps<{ checks: HealthCheck[]; connectors: ConnectorHealth[] }>();
+defineProps<{ checks: HealthCheck[] | null; connectors: ConnectorHealth[] | null }>();
 
 const contract: Record<string, string> = {
   connector: "Connector",
@@ -32,7 +32,7 @@ const connectorColumns: DataTableColumn<ConnectorHealth>[] = [
 
 <template>
   <Section title="Modules">
-    <DataTable :columns="moduleColumns" :rows="checks" :row-key="(row) => row.name" storage-key="status.modules">
+    <DataTable :columns="moduleColumns" :rows="checks ?? []" :row-key="(row) => row.name" storage-key="status.modules">
       <template #cell-name="{ row }"><span class="font-mono">{{ row.name }}</span></template>
       <template #cell-state="{ row }">
         <Popover v-if="!row.healthy">
@@ -48,8 +48,8 @@ const connectorColumns: DataTableColumn<ConnectorHealth>[] = [
       </template>
     </DataTable>
   </Section>
-  <Section v-if="connectors.length" title="Connectors">
-    <DataTable :columns="connectorColumns" :rows="connectors" :row-key="(row) => row.name" storage-key="status.connectors">
+  <Section v-if="connectors?.length" title="Connectors">
+    <DataTable :columns="connectorColumns" :rows="connectors ?? []" :row-key="(row) => row.name" storage-key="status.connectors">
       <template #cell-name="{ row }"><span class="font-mono">{{ row.name }}</span></template>
       <template #cell-kind="{ row }"><span class="text-fg-muted">{{ contract[row.contract] ?? row.contract }}</span></template>
       <template #cell-failed="{ row }"><Timestamp v-if="row.failed_at" :at="row.failed_at" class="text-fg-muted" /></template>

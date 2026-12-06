@@ -9,11 +9,11 @@ import type { CatalogueEntry, SettingField } from "@/lib/api";
 
 const props = defineProps<{ entry: CatalogueEntry; version: string }>();
 
-const selected = computed(() => props.entry.versions.find((item) => item.version === props.version));
+const selected = computed(() => props.entry.versions?.find((item) => item.version === props.version));
 const fields = computed(() => selected.value?.settings ?? []);
 
 function isNew(field: SettingField): boolean {
-  return !!selected.value?.added_settings.some((added) => added.key === field.key);
+  return !!selected.value?.added_settings?.some((added) => added.key === field.key);
 }
 function rows(field: SettingField) {
   return [

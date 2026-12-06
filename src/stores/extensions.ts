@@ -11,13 +11,16 @@ export type ExtensionSettingSpec = SettingField;
 /** The grants an extension record names, as "kind: value" lines. */
 export function grants(g: Grants | null | undefined): string[] {
   if (!g) return [];
+  const egress = g.egress ?? [];
+  const env = g.env ?? [];
+  const credentials = g.credentials ?? [];
   const lines = [
-    ...g.egress.map((host) => `egress: ${host}`),
-    ...g.env.map((name) => `env: ${name}`),
-    ...g.credentials.map((slot) => `credential: ${slot}`),
+    ...egress.map((host) => `egress: ${host}`),
+    ...env.map((name) => `env: ${name}`),
+    ...credentials.map((slot) => `credential: ${slot}`),
   ];
   // An extension that declares no egress hosts runs on the host's network.
-  return g.egress.length ? lines : ["network: unrestricted", ...lines];
+  return egress.length ? lines : ["network: unrestricted", ...lines];
 }
 
 /** What an extension needs from the operator next. */
@@ -34,7 +37,8 @@ export function installationBody(extension: Extension): InstallationUpdate {
     egress: extension.egress,
     credentials: extension.credentials,
     url: extension.url ?? "",
-    tools: extension.tools ?? [],
+    // The installed view keeps tools opaque; the server accepted them as declared.
+    tools: (extension.tools ?? []) as InstallationUpdate["tools"],
     enabled: !!extension.enabled,
     version: extension.version_pinned ? extension.version : undefined,
   };
@@ -44,7 +48,7 @@ export const useExtensionsStore = defineStore("extensions", () => {
   const extensions = ref<Extension[]>([]);
   const packages = ref<PackageView[]>([]);
   const catalogue = ref<CatalogueEntry[]>([]);
-  const source = ref<CatalogueSourceView>({ configured: false });
+  const source = ref<CatalogueSourceView>({ configured: false, default: false });
   const catalogueError = ref("");
   const catalogueLoaded = ref(false);
   const error = ref("");
@@ -70,7 +74,7 @@ export const useExtensionsStore = defineStore("extensions", () => {
     try {
       source.value = await api.catalogueSource();
     } catch {
-      source.value = { configured: false };
+      source.value = { configured: false, default: false };
     }
   }
 

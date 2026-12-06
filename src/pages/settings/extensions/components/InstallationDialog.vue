@@ -109,7 +109,7 @@ function selectVersion(value: unknown): void {
 }
 
 // A package can be installed once the instance accepted a version of it.
-const installable = computed(() => props.packages.filter((p) => p.versions.some((v) => v.accepted)));
+const installable = computed(() => props.packages.filter((p) => (p.versions ?? []).some((v) => v.accepted)));
 
 const list = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 

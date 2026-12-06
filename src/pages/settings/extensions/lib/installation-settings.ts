@@ -6,13 +6,13 @@ export function acceptedInstallationSettings(
   selectedVersion: string,
 ): { version?: string; schema: SettingField[] } {
   if (!pkg) return { schema: [] };
-  const accepted = pkg.versions.filter((item) => !!item.accepted);
+  const accepted = (pkg.versions ?? []).filter((item) => !!item.accepted);
   const selected = (selectedVersion && accepted.find((item) => item.version === selectedVersion))
     || (!selectedVersion && accepted.find((item) => item.version === pkg.default_version))
     || accepted[0];
   if (!selected) return { schema: [] };
   return {
     version: !selectedVersion && selected.version === pkg.default_version ? undefined : selected.version,
-    schema: selected.settings,
+    schema: selected.settings ?? [],
   };
 }

@@ -11,7 +11,7 @@ const props = defineProps<{ entry: CatalogueEntry }>();
 const version = defineModel<string>("version", { required: true });
 
 const options = computed(() =>
-  [...props.entry.versions]
+  [...(props.entry.versions ?? [])]
     .sort((a, b) => compareVersions(b.version, a.version))
     .map(({ version: value }) => {
       const tag = value === props.entry.default_version ? "installed" : value === props.entry.latest ? "latest" : "";

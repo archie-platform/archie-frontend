@@ -25,7 +25,7 @@ watch(open, (value) => {
   if (value) void credentials.reload();
 });
 
-const target = computed(() => props.entry?.versions.find((item) => item.version === props.entry?.default_version));
+const target = computed(() => props.entry?.versions?.find((item) => item.version === props.entry?.default_version));
 const dependents = computed(() => (props.entry ? dependentsOf(props.entry.name, store.extensions, credentials.data.value ?? []) : []));
 
 async function uninstall(): Promise<void> {

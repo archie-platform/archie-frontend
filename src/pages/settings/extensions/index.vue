@@ -219,7 +219,7 @@ const tones = {
             :aria-label="`Enable ${extension.name}`"
             @update:model-value="(value: boolean) => store.setEnabled(extension, value)"
           />
-          <Tooltip v-if="extension.editable && extension.settings_schema.length">
+          <Tooltip v-if="extension.editable && extension.settings_schema?.length">
             <TooltipTrigger as-child>
               <Button variant="ghost" size="icon" :aria-label="`Settings for ${extension.name}`" :disabled="!!store.busy" @click="openSettings(extension)">
                 <Settings2 />

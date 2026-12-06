@@ -30,7 +30,7 @@ const slots = ref<Record<string, string>>({});
 const enabled = ref(true);
 const installError = ref("");
 
-const selected = computed(() => props.entry?.versions.find((v) => v.version === version.value));
+const selected = computed(() => props.entry?.versions?.find((v) => v.version === version.value));
 const selectedSettingKeys = computed(() => new Set((selected.value?.settings ?? []).map((spec) => spec.key)));
 const credentialNames = computed(() =>
   (credentials.data.value ?? []).filter((c) => c.scope === "instance" || c.scope === scope.value).map((c) => c.name),
