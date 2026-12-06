@@ -119,12 +119,16 @@ const other = ref("");
 const hasInvalidSettings = computed(() => Object.values(invalidSettings.value).some(Boolean));
 const hasMissingRequiredSettings = computed(() => schema.value.some((field) => field.required && !(values.value[field.key] ?? "").trim()));
 const hasOtherSettings = computed(() => Object.keys(fromLines(other.value)).length > 0);
+// The page's banner sits behind this dialog, so a save the server refuses is
+// reported here or not at all.
+const saveError = ref("");
 function openSettings(extension: Extension): void {
   editing.value = extension;
   schema.value = extension.settings_schema ?? [];
   const known = new Set(schema.value.map((field) => field.key));
   values.value = Object.fromEntries(Object.entries(extension.settings ?? {}).filter(([key]) => known.has(key)));
   invalidSettings.value = {};
+  saveError.value = "";
   other.value = toLines(Object.fromEntries(Object.entries(extension.settings ?? {}).filter(([key]) => !known.has(key))));
   settingsOpen.value = true;
 }
@@ -134,7 +138,9 @@ async function saveSettings(): Promise<void> {
     ...fromLines(other.value),
     ...Object.fromEntries(Object.entries(values.value).filter(([, value]) => value !== "")),
   };
+  saveError.value = "";
   if (await store.saveSettings(editing.value, settings)) settingsOpen.value = false;
+  else saveError.value = store.error ?? "";
 }
 
 const removing = ref<Extension | null>(null);
@@ -299,6 +305,7 @@ const tones = {
               Manage <RouterLink to="/settings/secret-engines" class="underline">secret engines</RouterLink> or <RouterLink to="/settings/credentials" class="underline">credentials</RouterLink>.
             </p>
           </SettingRow>
+          <p v-if="saveError" role="alert" class="pt-2 text-caption text-danger">{{ saveError }}</p>
         </form>
         <DialogFooter class="shrink-0"><Button type="submit" form="extension-settings" :disabled="!!store.busy || hasInvalidSettings || hasMissingRequiredSettings">Save and restart</Button></DialogFooter>
       </DialogContent>
