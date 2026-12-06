@@ -14,9 +14,12 @@ import { api, describeError, type PolicyKind } from "@/lib/api";
 import { useRead } from "@/lib/use-read";
 import UserReference from "@/org/UserReference.vue";
 
-/** One Cedar rule set: the current text, edited in place and published as a
- * new version, and the versions before it, read-only. */
+/** One policy set: the current text, edited in place and published as a new
+ * version, and the versions before it, read-only. The hard rules and
+ * change-request rules are Cedar; the basic policy is the plain language the
+ * policy guard judges every action against, one rule per line. */
 const props = defineProps<{ kind: PolicyKind; title: string }>();
+const prose = computed(() => props.kind === "basic");
 
 const latest = useRead(() => api.policyText(props.kind));
 onMounted(latest.reload);
@@ -65,7 +68,7 @@ function discard(): void {
 
 <template>
   <Section :title="title" :edited="edited">
-    <template v-if="latest.data.value" #action>
+    <template v-if="latest.data.value?.version" #action>
       <Select v-if="(latest.data.value.versions?.length ?? 0) > 1" :model-value="String(picked || latest.data.value.version)" @update:model-value="(v) => (picked = Number(v) === latest.data.value?.version ? 0 : Number(v))">
         <SelectTrigger size="sm" :aria-label="`${title} version`"><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -81,13 +84,14 @@ function discard(): void {
       <p v-if="old.data.value" class="mb-2 text-caption text-fg-muted">
         <Timestamp :at="old.data.value.created_at" /><template v-if="old.data.value.created_by"> by <UserReference :id="old.data.value.created_by" /></template>
       </p>
-      <Textarea :model-value="old.data.value?.body ?? ''" readonly class="min-h-60 font-mono" :aria-label="`${title}, version ${picked}`" />
+      <Textarea :model-value="old.data.value?.body ?? ''" readonly class="min-h-60" :class="!prose && 'font-mono'" :aria-label="`${title}, version ${picked}`" />
     </template>
     <template v-else>
-      <p class="mb-2 text-caption text-fg-muted">
+      <p v-if="latest.data.value.version" class="mb-2 text-caption text-fg-muted">
         <Timestamp :at="latest.data.value.created_at" /><template v-if="latest.data.value.created_by"> by <UserReference :id="latest.data.value.created_by" /></template>
       </p>
-      <Textarea v-model="text" class="min-h-60 font-mono" spellcheck="false" :aria-label="title" />
+      <p v-if="prose" class="mb-2 text-caption text-fg-muted">One rule per line. The policy guard judges every action against these.</p>
+      <Textarea v-model="text" class="min-h-60" :class="!prose && 'font-mono'" :spellcheck="prose" :aria-label="title" />
       <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
         <p v-if="publishError" role="alert" class="mr-auto text-caption text-danger">{{ publishError }}</p>
         <Button size="sm" variant="outline" :disabled="!edited || busy" @click="discard">Discard</Button>

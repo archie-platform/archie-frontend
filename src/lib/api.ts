@@ -1497,7 +1497,9 @@ export interface ModelPolicy {
   chat_aliases: string[] | null;
 }
 
-export type PolicyKind = "hard-rules" | "change-request";
+/** The policy sets the controls page edits. The first two are Cedar; the basic
+ * policy is plain language the policy guard's judge reads. */
+export type PolicyKind = "hard-rules" | "change-request" | "basic";
 
 export interface PolicyText {
   body: string;

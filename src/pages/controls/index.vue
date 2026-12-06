@@ -12,7 +12,7 @@ definePage({
   },
   meta: {
     label: "Controls",
-    description: "Hard rules, change-request rules, guards and action types.",
+    description: "Hard rules, change-request rules, the basic policy, guards and action types.",
     navPath: "/controls",
     section: "controls",
   },
@@ -23,5 +23,6 @@ definePage({
   <div>
     <PolicyText kind="hard-rules" title="Hard rules" />
     <PolicyText kind="change-request" title="Change-request rules" />
+    <PolicyText kind="basic" title="Basic policy" />
   </div>
 </template>
