@@ -5,10 +5,12 @@ import { cn } from "@/lib/utils";
 const props = withDefaults(
   defineProps<{
     class?: HTMLAttributes["class"];
-    /** The heading level, so pages keep a real heading structure. */
+    /** The heading level, for the rare empty state that is the page's own
+     * content; by default this is not a heading, so an empty list does not add
+     * a peer of the section heading to the outline. */
     as?: string;
   }>(),
-  { as: "h2" },
+  { as: "p" },
 );
 </script>
 

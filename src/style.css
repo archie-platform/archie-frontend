@@ -131,6 +131,7 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-surface-hover: var(--surface-hover);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
@@ -236,6 +237,10 @@
   --bg-blur: rgba(14, 15, 16, 0.6);
   --surface-glass: var(--card);
   --surface-glass-strong: var(--popover);
+  /* The step a control takes under the pointer. Distinct from both the card it
+     usually sits on and the canvas behind it, because a hover that matches the
+     surface it is on is no hover at all. */
+  --surface-hover: #26282c;
   --workspace: #16171a;
   --hairline: #2a2c30;
 
@@ -302,6 +307,7 @@
   --bg-blur: rgb(233 234 236 / 60%);
   --surface-glass: var(--card);
   --surface-glass-strong: var(--popover);
+  --surface-hover: #e2e5e9;
   --workspace: #f3f4f5;
   --hairline: #d2d5da;
 
