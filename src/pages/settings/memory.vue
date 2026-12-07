@@ -12,6 +12,7 @@ definePage({
 
 import { onMounted, ref } from "vue";
 
+import PageHeader from "@/base/PageHeader.vue";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -119,12 +120,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <ReadError v-if="error" :message="error" retry-label="Retry" @retry="load" />
+  <div>
+    <PageHeader title="Shared memory" />
+
+    <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="load" />
 
     <Section title="Proposals">
       <Empty v-if="!loading && !proposals.length && !error">
-        <EmptyHeader><EmptyTitle>No proposals.</EmptyTitle></EmptyHeader>
+        <EmptyHeader><EmptyTitle>No proposals</EmptyTitle></EmptyHeader>
       </Empty>
       <ItemGroup v-if="proposals.length" aria-label="Proposals">
         <Item v-for="note in proposals" :key="note.id" as="li" variant="outline" size="xs">
@@ -144,7 +147,7 @@ onMounted(() => {
         </form>
       </template>
       <Empty v-if="!loading && !published.length && !error">
-        <EmptyHeader><EmptyTitle>Nothing published.</EmptyTitle></EmptyHeader>
+        <EmptyHeader><EmptyTitle>Nothing published</EmptyTitle></EmptyHeader>
       </Empty>
       <ItemGroup v-if="published.length" aria-label="Published notes">
         <Item v-for="note in published" :key="note.id" as="li" variant="outline" size="xs">

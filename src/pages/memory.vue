@@ -11,6 +11,7 @@ definePage({
 import { Plus } from "@lucide/vue";
 import { onMounted, ref } from "vue";
 
+import PageHeader from "@/base/PageHeader.vue";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -113,8 +114,10 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <ReadError v-if="error" :message="error" retry-label="Retry" @retry="load" />
+  <div>
+    <PageHeader title="Personal memory" />
+
+    <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="load" />
 
     <Section title="What Archie remembers for you">
       <template #action>
@@ -124,7 +127,7 @@ onMounted(load);
         </form>
       </template>
       <Empty v-if="!loading && !mine.length && !error">
-        <EmptyHeader><EmptyTitle>Nothing remembered yet.</EmptyTitle></EmptyHeader>
+        <EmptyHeader><EmptyTitle>Nothing remembered yet</EmptyTitle></EmptyHeader>
       </Empty>
       <ItemGroup v-if="mine.length" aria-label="Your notes">
         <Item v-for="note in mine" :key="note.id" as="li" variant="outline" size="xs">
@@ -139,7 +142,7 @@ onMounted(load);
 
     <Section title="Shared with the organisation">
       <Empty v-if="!loading && !shared.length && !error">
-        <EmptyHeader><EmptyTitle>Nothing shared yet.</EmptyTitle></EmptyHeader>
+        <EmptyHeader><EmptyTitle>Nothing shared yet</EmptyTitle></EmptyHeader>
       </Empty>
       <ItemGroup v-if="shared.length" aria-label="Shared notes">
         <Item v-for="note in shared" :key="note.id" as="li" variant="outline" size="xs">
