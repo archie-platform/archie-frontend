@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from "vue";
+import { useRoute } from "vue-router";
 import { useAccountsStore } from "@/accounts/accounts";
 import { useOrgStore } from "@/stores/org";
 
@@ -21,12 +22,18 @@ watch(() => [props.id, props.kind, props.orgId] as const, ([id, kind, orgId]) =>
 const member = computed(() => org.membersByOrg.get(scope.value)?.find((entry) => entry.identity_id === props.id));
 const account = computed(() => accounts.status?.user?.id === props.id ? accounts.status?.user : undefined);
 const kind = computed(() => props.kind || (isSystem.value ? "system" : undefined) || member.value?.kind || account.value?.kind);
+// The member this page is already showing is not a link to the page it is on.
+const route = useRoute();
+const here = computed(
+  () => route.name === "org-members" && route.query.member === props.id,
+);
+
 const label = computed(() => recordName.value || member.value?.display_name || account.value?.display_name || (isSystem.value ? "System" : undefined) || props.id || props.fallback);
 </script>
 
 <template>
   <RouterLink
-    v-if="id && kind === 'user' && scope"
+    v-if="id && kind === 'user' && scope && !here"
     :to="{ name: 'org-members', query: { org: scope, member: id } }"
     class="text-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
     @click.stop

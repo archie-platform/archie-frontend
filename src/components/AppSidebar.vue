@@ -6,7 +6,7 @@ import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/components/ui/sidebar/utils";
-import { currentNavPath, activeNavPath, navTree } from "@/lib/nav";
+import { activeNavPath, navTree, pageNavPath } from "@/lib/nav";
 import { navIcons } from "@/lib/nav-icons";
 import { cn } from "@/lib/utils";
 
@@ -20,13 +20,14 @@ const nodes = computed(() => navTree(props.hidden));
 const activePath = computed(() =>
   typeof route.meta.navPath === "string" ? route.meta.navPath : activeNavPath(route.path),
 );
-// The page itself, for aria-current: a sidebar link claims to be the current
-// page only when it is the deepest entry the address sits under, so the group a
-// page belongs to does not claim to be that page.
+// The page itself, for aria-current. A section keeps its highlight on every
+// page inside it, but only a link that is that page says it is: the group a
+// page belongs to never claims to be the page.
 const currentPath = computed(() =>
-  currentNavPath(
+  pageNavPath(
     route.path,
     nodes.value.flatMap((node) => (node.kind === "link" ? [node.entry.path] : node.items.map((item) => item.path))),
+    route.meta.nav === false && typeof route.meta.navPath === "string" ? route.meta.navPath : "",
   ),
 );
 </script>

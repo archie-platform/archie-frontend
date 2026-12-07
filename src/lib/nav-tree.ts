@@ -96,6 +96,19 @@ export function pathIsOrUnder(path: string, navPath: string): boolean {
 }
 
 /**
+ * pageNavPath is the one entry that is the page itself, for aria-current: the
+ * link whose path the address equals, or, for a route that declares itself a
+ * detail of an entry (its meta says nav: false and names the entry), that
+ * entry. A page that lives inside a section without being its index is not the
+ * section's link, so no link claims to be the current page: /org/members is
+ * Members, and never also Overview.
+ */
+export function pageNavPath(path: string, paths: string[], detailOf = ""): string {
+  if (paths.includes(path)) return path;
+  return detailOf && paths.includes(detailOf) ? detailOf : "";
+}
+
+/**
  * currentNavPath is the one entry a strip marks as the page itself: /org/members
  * is Members, not also the Overview above it, so only one link claims
  * aria-current. An address with no entry of its own keeps its deepest section

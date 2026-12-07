@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildNav, currentNavPath, flattenRoutes, pathIsOrUnder, type NavRoute, type NavSpec } from "../src/lib/nav-tree.ts";
+import { buildNav, currentNavPath, flattenRoutes, pageNavPath, pathIsOrUnder, type NavRoute, type NavSpec } from "../src/lib/nav-tree.ts";
 
 const table: NavRoute[] = [
   { path: "/", meta: { label: "Dashboard" } },
@@ -158,6 +158,24 @@ test("only the deepest matching entry is the current page", () => {
   ];
   for (const [path, paths, want] of cases) {
     assert.equal(currentNavPath(path, paths), want, `${path} among ${paths.join(", ")}`);
+  }
+});
+
+// A section stays highlighted on every page inside it, but only the link that
+// is the page claims aria-current: /org/members is in the config strip, so the
+// sidebar's Organisation link must not also say it is the current page.
+test("only a link that is the page claims to be the current page", () => {
+  const sidebar = ["/", "/org", "/settings", "/runs", "/controls/guards"];
+  const cases: [name: string, path: string, detailOf: string, want: string][] = [
+    ["the page itself", "/org", "", "/org"],
+    ["a section's member page", "/org/members", "", ""],
+    ["a detail of an entry", "/runs/d9042bd", "/runs", "/runs"],
+    ["a detail of a member of a section", "/org/members/42", "", ""],
+    ["an entry the sidebar does not carry", "/settings/models", "", ""],
+    ["the root", "/", "", "/"],
+  ];
+  for (const [name, path, detailOf, want] of cases) {
+    assert.equal(pageNavPath(path, sidebar, detailOf), want, name);
   }
 });
 
