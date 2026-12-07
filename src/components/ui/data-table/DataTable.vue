@@ -112,7 +112,7 @@ function open(row: Row): void {
   <Table
     class="table-fixed min-w-(--min-lg) max-md:min-w-(--min-md) max-sm:min-w-(--min-sm)"
     :style="minimums"
-    :container-class="cn('rounded-lg bg-card ring-1 ring-border', stickyHeader && 'overflow-visible')"
+    :container-class="cn('rounded-xl bg-card ring-1 ring-border', stickyHeader && 'overflow-visible')"
   >
     <colgroup>
       <col v-for="column in shown" :key="column.id" :class="hidden(column)" :style="width(column)" />

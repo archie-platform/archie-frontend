@@ -266,7 +266,9 @@
   --brand: var(--sage);
   --link: var(--sage-ink);
 
-  --secondary: #e7e9ec;
+  /* One muted neutral: the canvas, resting surfaces and hover steps are the
+     same value. --workspace is the separate rail behind the page. */
+  --secondary: var(--background);
   --secondary-foreground: var(--foreground);
   --muted: var(--secondary);
   --muted-foreground: #585d64;

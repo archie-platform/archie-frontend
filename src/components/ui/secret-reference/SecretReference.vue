@@ -24,7 +24,7 @@ defineEmits<{ change: [] }>();
       <span class="text-fg-muted">{{ engine }}</span>
       <span class="text-fg-muted" aria-hidden="true">/</span>
       <span class="min-w-0 flex-1 truncate">{{ secretKey }}</span>
-      <Button variant="ghost" size="sm" class="h-8" :disabled="disabled" @click="$emit('change')">Change</Button>
+      <Button variant="ghost" size="sm" :disabled="disabled" @click="$emit('change')">Change</Button>
     </div>
     <p v-if="resolved === true" class="flex items-center gap-1.5 text-caption text-ok">
       <CircleCheck class="size-3.5" aria-hidden="true" /> Secret available</p>
