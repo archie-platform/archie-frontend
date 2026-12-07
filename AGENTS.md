@@ -104,6 +104,15 @@ state; the UI presents them and submits operator choices.
 - Keep controls compact and contextual. Use on-demand panels and inline
   hover/focus icon actions rather than permanent chrome. Do not repeat labels in
   explanatory text or add controls without working behaviour.
+- A list page's row is its header: title on the left, then everything that
+  picks which rows it lists -- a state selector, a filter -- then its primary
+  action on the right, in that order, wrapping on narrow widths. Everything that
+  controls the list lives there, once. A control inside a card (a dashboard
+  card's own filter) belongs to that card and stays in the card's header.
+- A section's strip is navigation, not a view selector: it sits above the page's
+  header, the same way the sidebar does, and each page below it names itself.
+- The breadcrumb names the section a page belongs to; the page's H1 names the
+  page. A page that is itself the section's top reads the same word in both.
 - Text states a problem or an action, nothing else. Delete lines that only
   describe what the screen already shows (for example, "Compared with the
   current definition", "Same as the current definition", "Refreshed every 5

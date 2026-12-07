@@ -395,7 +395,6 @@ export const api = {
     request<MemoryNote>(`/api/memory/proposals/${encodeURIComponent(id)}/publish`, { method: "POST", body: {} }),
   health: <T = unknown>() => request<T>("/health/detailed"),
   systemHealth: () => request<SystemHealth>("/api/system/health"),
-  bootstrap: () => request<Bootstrap>("/api/system/bootstrap"),
   policies: <T = unknown>() => request<T>("/api/access/policies"),
   decisions: <T = unknown>(params: QueryParams = {}) =>
     request<T>("/api/access/decisions" + qs(params)),
@@ -684,9 +683,6 @@ export type RunCounts = components["schemas"]["RunsRunCounts"];
 
 /** What the binary reports about itself: GET /api/system/health. */
 export type SystemHealth = components["schemas"]["SystemHealth"];
-
-/** The values only the config file sets: GET /api/system/bootstrap. */
-export type Bootstrap = components["schemas"]["SystemBootstrap"];
 
 export type ProposalState = "pending" | "approved" | "rejected" | "published" | "superseded" | "withdrawn";
 

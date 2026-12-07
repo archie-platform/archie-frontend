@@ -1,5 +1,10 @@
 <script setup lang="ts">
-/** Every page's title, with its actions on the same line. */
+/**
+ * A page's title row: the H1, then everything that controls the page's list --
+ * its view selector, its filter and its primary action, in that order. One place
+ * on every page, so the operator looks in the same spot. A control that belongs
+ * to one card goes in that card's header instead.
+ */
 defineProps<{ title: string }>();
 </script>
 
