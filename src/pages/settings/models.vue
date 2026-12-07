@@ -348,7 +348,7 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
 
     <p v-if="!hasModels && !models.error.value" class="flex items-center gap-2 text-label text-fg-muted" role="status"><Spinner />Loading models…</p>
 
-    <Section v-else-if="hasModels" title="Aliases" description="A name workflows and chat ask for, resolved to one provider's model.">
+    <Section v-else-if="hasModels" title="Aliases" description="Workflows and chat ask for a model by alias, so repointing an alias changes what they run.">
       <template #action>
         <Button size="sm" variant="outline" :disabled="!hasModels" @click="addingAlias = true"><Plus data-icon="inline-start" />Add alias</Button>
       </template>
