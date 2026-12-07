@@ -10,7 +10,7 @@ definePage({
 });
 
 import { storeToRefs } from "pinia";
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
 
 import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
@@ -29,6 +30,13 @@ import { decisionResource, type AccessDecision } from "@/audit/decisions";
 
 const store = useDecisionsStore();
 const { decisions, filters, more, loading, error } = storeToRefs(store);
+
+// The server reports whether older decisions match, not how many exist.
+const shown = computed(() =>
+  more.value
+    ? `Showing the newest ${decisions.value.length} decisions; older ones exist, and sorting covers only these.`
+    : `Showing all ${decisions.value.length} matching decisions.`,
+);
 
 const columns: DataTableColumn<AccessDecision>[] = [
   { id: "at", label: "When", fixed: true, width: "9rem", sort: (d) => d.at },
@@ -71,6 +79,7 @@ onMounted(() => void store.load());
         <Button type="button" variant="outline" size="sm" :disabled="loading" @click="store.clear()">Clear</Button>
       </form>
       <div class="flex flex-col gap-3">
+        <p v-if="decisions.length" class="text-caption text-fg-muted">{{ shown }}</p>
         <p v-if="loading && !decisions.length" class="flex items-center gap-2 text-label text-fg-muted">
           <Spinner />Loading decisions…
         </p>
@@ -96,11 +105,31 @@ onMounted(() => void store.load());
           <template #cell-resource="{ row }"><span class="font-mono text-caption">{{ decisionResource(row) }}</span></template>
           <template #cell-level="{ row }"><Badge variant="idle">{{ row.level }}</Badge></template>
           <template #cell-policies="{ row }">
-            <span class="font-mono text-caption text-fg-muted">{{ row.policies.join(", ") || "–" }}</span>
+            <span v-if="!row.policies?.length" class="text-caption text-fg-muted">–</span>
+            <span v-else class="inline-flex min-w-0 flex-wrap items-center gap-1 font-mono text-caption text-fg-muted">
+              {{ row.policies[0] }}
+              <Popover v-if="row.policies.length > 1">
+                <PopoverTrigger as-child>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    class="h-auto rounded-sm p-0"
+                    :aria-label="`All ${row.policies.length} deciding policies`"
+                  >
+                    <Badge variant="idle">+{{ row.policies.length - 1 }}</Badge>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" class="w-64 font-mono text-caption">
+                  <p v-for="policy in row.policies" :key="policy">{{ policy }}</p>
+                </PopoverContent>
+              </Popover>
+            </span>
           </template>
           <template #cell-count="{ row }"><span class="tabular-nums">{{ row.count }}</span></template>
         </DataTable>
-        <Button v-if="more" variant="outline" size="sm" class="self-start" :disabled="loading" @click="store.load(true)">Load older</Button>
+        <Button v-if="more" variant="outline" size="sm" class="self-start" :disabled="loading" @click="store.load(true)">
+          {{ loading ? "Loading…" : "Load older" }}
+        </Button>
       </div>
     </Section>
   </div>
