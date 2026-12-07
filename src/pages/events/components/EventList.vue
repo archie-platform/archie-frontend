@@ -132,10 +132,16 @@ const columns: DataTableColumn<EventRecord>[] = [
       >
         <template #cell-received="{ row }"><Timestamp :at="row.received_at" /></template>
         <template #cell-source="{ row }">
-          <span v-if="row.source" class="font-mono">{{ row.source }}</span>
-          <span v-else class="text-caption text-fg-subtle">No source</span>
+          <span class="inline-flex min-w-0 items-center gap-1.5">
+            <span v-if="row.source" class="truncate font-mono">{{ row.source }}</span>
+            <Badge v-if="row.source_deleted" variant="outline">Deleted</Badge>
+            <span v-if="!row.source" class="text-caption text-fg-subtle">No source</span>
+          </span>
         </template>
-      <template #cell-type="{ row }"><span class="font-mono">{{ row.declared_event_type }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.source }}</span></template>
+        <template #cell-type="{ row }">
+          <span class="font-mono">{{ row.declared_event_type }}</span>
+          <span class="block text-caption text-fg-muted sm:hidden">{{ row.source || "No source" }}<template v-if="row.source_deleted"> (deleted)</template></span>
+        </template>
       <template #cell-matched="{ row }">
         <Badge :variant="row.matched ? 'ok' : 'idle'">{{ row.matched ? "Matched" : "Unmatched" }}</Badge>
       </template>

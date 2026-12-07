@@ -900,10 +900,15 @@ export interface RunTrail {
 
 export interface EventRecord {
   id: string;
-  /** Empty for a schedule tick. */
+  /** Empty for a schedule tick and for an event whose source was deleted. */
   source_id?: string;
-  /** The source's label. */
+  /** The label the source had when the event arrived, which outlives the
+   * source and is not rewritten by a later rename. */
   source?: string;
+  /** Set when the source this event arrived from has since been deleted, which
+   * is what tells it apart from a schedule tick: that one has no label and
+   * never had one. */
+  source_deleted?: boolean;
   declared_event_type: string;
   matched: boolean;
   received_at: string;

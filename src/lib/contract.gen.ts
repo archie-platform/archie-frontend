@@ -4231,6 +4231,7 @@ export interface components {
             /** Format: date-time */
             received_at: string;
             source?: string;
+            source_deleted?: boolean;
             source_id?: string;
             verification?: string;
         };
