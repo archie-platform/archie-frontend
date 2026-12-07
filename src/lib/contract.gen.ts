@@ -2814,7 +2814,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the bootstrap values the config file set, and the admin token hash in force */
+        /** Get whether the bootstrap admin token is in force, where its hash comes from, and whether credentials can be sealed */
         get: operations["get-bootstrap"];
         put?: never;
         post?: never;
@@ -4233,6 +4233,11 @@ export interface components {
             source?: string;
             source_id?: string;
             verification?: string;
+        };
+        EventsEventsBody: {
+            events: components["schemas"]["EventsEventView"][] | null;
+            /** @description Whether older events match beyond this page */
+            more: boolean;
         };
         EventsGroupView: {
             /** Format: int64 */
@@ -6018,18 +6023,14 @@ export interface components {
             token: string;
         };
         SystemBootstrap: {
-            /** @description The first eight hex digits of the live admin token's hash */
-            admin_token_hash_prefix: string;
+            /** @description Whether a bootstrap admin token is in force */
             admin_token_set: boolean;
             /**
              * @description config until an operator rotates the admin token, then control_plane
              * @enum {string}
              */
             admin_token_source: "config" | "control_plane";
-            database_host: string;
-            listen: string;
-            /** Format: int64 */
-            schemas: number;
+            /** @description Whether credentials can be sealed, which needs an age identity */
             sealing_identity_set: boolean;
         };
         SystemCheck: {
@@ -8330,6 +8331,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description How many of the newest matching events to skip */
+                offset?: number;
                 source_id?: string;
                 declared_event_type?: string;
                 /** @description Only events a trigger did or didn't match */
@@ -8347,7 +8350,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventsEventView"][] | null;
+                    "application/json": components["schemas"]["EventsEventsBody"];
                 };
             };
             /** @description Error */

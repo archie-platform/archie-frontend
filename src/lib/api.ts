@@ -230,8 +230,8 @@ export const api = {
   /** Starts the passkey confirmation that approving an irreversible action needs. */
   beginApprovalConfirmation: (id: string) =>
     request<ApprovalConfirmation>(`/api/approvals/${encodeURIComponent(id)}/confirmation`, { method: "POST", body: {} }),
-  events: (params: { limit?: number; source_id?: string; declared_event_type?: string; matched?: string } = {}) =>
-    request<EventRecord[]>("/api/events" + qs(params)),
+  events: (params: { limit?: number; offset?: number; source_id?: string; declared_event_type?: string; matched?: string } = {}) =>
+    request<EventsResponse>("/api/events" + qs(params)),
   event: (id: string) => request<EventDetail>(`/api/events/${encodeURIComponent(id)}`),
   eventGroups: () => request<EventGroup[]>("/api/groups"),
   eventSources: () => request<EventSource_[]>("/api/sources"),
@@ -809,6 +809,13 @@ export interface AuditEvent {
   outcome: string;
   trace_id?: string;
   detail?: Record<string, unknown>;
+}
+
+/** One page of the event list; more says whether older matching events exist
+ * beyond it, so the list can walk back without asking for a count. */
+export interface EventsResponse {
+  events: EventRecord[];
+  more: boolean;
 }
 
 export interface AuditEventsResponse {

@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,8 @@ import { Section } from "@/components/ui/section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
-import { api, type EventRecord } from "@/lib/api";
+import { api, describeError, type EventRecord } from "@/lib/api";
+import { errors } from "@/copy/errors";
 import { usePoll, useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 import EventDetail from "@/pages/events/components/EventDetail.vue";
@@ -23,21 +25,61 @@ const declaredEventType = ref("");
 const matched = ref(ALL);
 
 const sources = useRead(() => api.eventSources());
-const { data, error, reload } = useRead(() =>
-  api.events({
-    limit: 200,
-    source_id: source.value === ALL ? undefined : source.value,
-    declared_event_type: declaredEventType.value.trim() || undefined,
-    matched: matched.value === ALL ? undefined : matched.value,
-  }),
-);
+
+// The list is a page at a time, newest first. The server says whether older
+// events match beyond the page, never how many, so the count is what has been
+// loaded and the wording says which fact it is.
+const PAGE = 100;
+const events = ref<EventRecord[]>([]);
+const more = ref(false);
+const loading = ref(false);
+const error = ref("");
+// A page the operator has since replaced is dropped when it lands.
+let attempt = 0;
+// Walking back means the operator is reading a stretch of history, so the live
+// refresh leaves it alone until a filter or a reload starts again from the top.
+const walked = ref(false);
+
+async function load(next = false): Promise<void> {
+  const mine = ++attempt;
+  loading.value = true;
+  try {
+    const body = await api.events({
+      limit: PAGE,
+      offset: next ? events.value.length : 0,
+      source_id: source.value === ALL ? undefined : source.value,
+      declared_event_type: declaredEventType.value.trim() || undefined,
+      matched: matched.value === ALL ? undefined : matched.value,
+    });
+    if (mine !== attempt) return;
+    events.value = next ? [...events.value, ...(body.events ?? [])] : (body.events ?? []);
+    more.value = body.more;
+    walked.value = next;
+    error.value = "";
+  } catch (cause) {
+    if (mine !== attempt) return;
+    error.value = describeError(cause, errors.common.unknown);
+  } finally {
+    if (mine === attempt) loading.value = false;
+  }
+}
 onMounted(() => {
-  void reload();
+  void load();
   void sources.reload();
 });
-watch([source, matched], () => void reload());
-useLiveResource(null, () => void reload());
-usePoll(reload);
+watch([source, matched], () => void load());
+useLiveResource(null, () => {
+  if (!walked.value) void load();
+});
+usePoll(() => {
+  if (!walked.value) void load();
+});
+
+const shown = computed(() =>
+  more.value
+    ? `Showing the newest ${events.value.length} events; older ones exist, and sorting covers only these.`
+    : `Showing all ${events.value.length} matching events.`,
+);
 
 // ?event= opens one event above the list: a run links to the event it started from.
 const linked = computed(() => String(route.query.event ?? ""));
@@ -72,25 +114,27 @@ const columns: DataTableColumn<EventRecord>[] = [
           <SelectItem value="false">Unmatched</SelectItem>
         </SelectContent>
       </Select>
-      <form class="contents" @submit.prevent="reload">
-        <Input v-model="declaredEventType" class="h-8 w-48" placeholder="Event type" aria-label="Event type" @change="reload" />
+      <form class="contents" @submit.prevent="load()">
+        <Input v-model="declaredEventType" class="h-8 w-48" placeholder="Event type" aria-label="Event type" @change="load()" />
       </form>
     </div>
-    <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
-    <div v-else-if="!data" role="status" aria-label="Loading events" class="space-y-2"><Skeleton class="h-8 w-full" /><Skeleton class="h-8 w-full" /></div>
-    <DataTable
-      v-else
-      :columns="columns"
-      :rows="data"
-      :row-key="(e) => e.id"
-      storage-key="events"
-      :initial-sort="{ id: 'received', desc: true }"
-    >
-      <template #cell-received="{ row }"><Timestamp :at="row.received_at" /></template>
-      <template #cell-source="{ row }">
-        <span v-if="row.source" class="font-mono">{{ row.source }}</span>
-        <span v-else class="text-caption text-fg-subtle">No source</span>
-      </template>
+    <ReadError v-if="error && !events.length" :message="error" retry-label="Retry" @retry="load()" />
+    <p v-if="error && events.length" role="alert" class="mb-2 text-caption text-danger">{{ error }}</p>
+    <div v-if="!events.length && loading" role="status" aria-label="Loading events" class="space-y-2"><Skeleton class="h-8 w-full" /><Skeleton class="h-8 w-full" /></div>
+    <template v-else>
+      <p v-if="events.length" class="mb-2 text-caption text-fg-muted">{{ shown }}</p>
+      <DataTable
+        :columns="columns"
+        :rows="events"
+        :row-key="(e) => e.id"
+        storage-key="events"
+        :initial-sort="{ id: 'received', desc: true }"
+      >
+        <template #cell-received="{ row }"><Timestamp :at="row.received_at" /></template>
+        <template #cell-source="{ row }">
+          <span v-if="row.source" class="font-mono">{{ row.source }}</span>
+          <span v-else class="text-caption text-fg-subtle">No source</span>
+        </template>
       <template #cell-type="{ row }"><span class="font-mono">{{ row.declared_event_type }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.source }}</span></template>
       <template #cell-matched="{ row }">
         <Badge :variant="row.matched ? 'ok' : 'idle'">{{ row.matched ? "Matched" : "Unmatched" }}</Badge>
@@ -101,6 +145,10 @@ const columns: DataTableColumn<EventRecord>[] = [
       <template #empty>
         <Empty><EmptyHeader><EmptyTitle>No events</EmptyTitle></EmptyHeader></Empty>
       </template>
-    </DataTable>
+      </DataTable>
+      <Button v-if="more" variant="outline" size="sm" class="mt-2" :disabled="loading" @click="load(true)">
+        {{ loading ? "Loading…" : "Load older" }}
+      </Button>
+    </template>
   </div>
 </template>
