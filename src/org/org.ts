@@ -1,3 +1,5 @@
+import type { StatusKind } from "@/lib/status";
+
 /** An org the caller belongs to, with their own org-wide role. `version` is the
  * revision a rename is guarded by. */
 export interface Org {
@@ -39,6 +41,22 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
   developer: "Developer",
   viewer: "Viewer",
+};
+
+/** How an identity's kind reads in a row. */
+export const KIND_LABELS: Record<string, string> = {
+  user: "User",
+  bot: "Bot",
+  service_account: "Service account",
+  system: "System",
+};
+
+/** How each membership state reads in a row, with the badge tone that carries
+ * it. A state this build does not know falls back in the page. */
+export const MEMBER_STATUS: Record<string, { label: string; tone: StatusKind }> = {
+  active: { label: "Active", tone: "ok" },
+  suspended: { label: "Suspended", tone: "warn" },
+  retired: { label: "Retired", tone: "idle" },
 };
 
 /** An identity that can be added to the org as a member. */

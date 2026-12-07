@@ -9,7 +9,6 @@ definePage({
   },
 });
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import PageHeader from "@/base/PageHeader.vue";
@@ -40,10 +39,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { MoreMenu } from "@/components/ui/more-menu";
 import { api, describeError } from "@/lib/api";
 import { errors } from "@/copy/errors";
 import { useOrgStore } from "@/stores/org";
-import { ROLE_LABELS, ROLES, type Candidate, type Member, type Role } from "@/org/org";
+import { KIND_LABELS, MEMBER_STATUS, ROLE_LABELS, ROLES, type Candidate, type Member, type Role } from "@/org/org";
 import UserReference from "@/org/UserReference.vue";
 
 /**
@@ -75,6 +76,8 @@ const pickedRole = ref<Role>("viewer");
 const person = ref("");
 const personRole = ref<Role>("viewer");
 const pending = ref<Member | null>(null);
+const statusOf = (member: Member) =>
+  MEMBER_STATUS[member.status] ?? { label: member.status || "–", tone: "idle" as const };
 
 let loadRevision = 0;
 async function load(): Promise<void> {
@@ -194,7 +197,7 @@ const remove = (member: Member) =>
                 <UserReference v-if="!focused" :id="member.identity_id" :name="member.display_name" :kind="member.kind" :org-id="org?.id" />
                 <template v-else>{{ member.display_name || member.identity_id }}</template>
               </TableCell>
-              <TableCell class="text-fg-subtle capitalize">{{ member.kind.replace("_", " ") }}</TableCell>
+              <TableCell class="text-fg-subtle">{{ KIND_LABELS[member.kind] ?? member.kind }}</TableCell>
               <TableCell class="font-mono text-caption text-fg-subtle">{{ member.workspace_id ?? "–" }}</TableCell>
               <TableCell>
                 <span v-if="focused">{{ ROLE_LABELS[member.role] }}</span>
@@ -207,35 +210,21 @@ const remove = (member: Member) =>
                   </SelectContent>
                 </Select>
               </TableCell>
-              <TableCell><Badge :variant="member.status === 'active' ? 'ok' : 'idle'">{{ member.status }}</Badge></TableCell>
+              <TableCell><Badge :variant="statusOf(member).tone">{{ statusOf(member).label }}</Badge></TableCell>
               <TableCell class="text-label text-fg-subtle"><Timestamp v-if="member.last_sign_in" :at="member.last_sign_in" /><template v-else>–</template></TableCell>
               <TableCell v-if="!focused" class="text-right">
-                <Tooltip v-if="!member.workspace_id && member.kind !== 'system'">
-                  <TooltipTrigger as-child>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      :aria-label="`${member.status === 'suspended' ? 'Reactivate' : 'Suspend'} ${member.display_name}`"
-                      :disabled="busy !== ''"
-                      @click="toggleStatus(member)"
-                      ><Play v-if="member.status === 'suspended'" /><Pause v-else
-                    /></Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{{ member.status === "suspended" ? "Reactivate" : "Suspend" }}</TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      :aria-label="`Remove ${member.display_name}`"
-                      :disabled="busy !== ''"
-                      @click="pending = member"
-                      ><Trash2
-                    /></Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Remove</TooltipContent>
-                </Tooltip>
+                <MoreMenu :label="`${member.display_name} actions`">
+                  <DropdownMenuItem
+                    v-if="!member.workspace_id && member.kind !== 'system'"
+                    :disabled="busy !== ''"
+                    @select="toggleStatus(member)"
+                  >
+                    <Play v-if="member.status === 'suspended'" /><Pause v-else />{{ member.status === "suspended" ? "Reactivate" : "Suspend" }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" :disabled="busy !== ''" @select="pending = member">
+                    <Trash2 />Remove
+                  </DropdownMenuItem>
+                </MoreMenu>
               </TableCell>
             </TableRow>
             <TableRow v-if="loading">
