@@ -45,6 +45,7 @@ const connectorColumns: DataTableColumn<ConnectorHealth>[] = [
             <p class="whitespace-pre-line break-words">{{ row.error }}</p>
           </PopoverContent>
         </Popover>
+        <Badge v-else variant="ok">healthy</Badge>
       </template>
     </DataTable>
   </Section>
@@ -64,6 +65,7 @@ const connectorColumns: DataTableColumn<ConnectorHealth>[] = [
             <p class="whitespace-pre-line break-words">{{ row.error }}</p>
           </PopoverContent>
         </Popover>
+        <Badge v-else variant="ok">ready</Badge>
       </template>
     </DataTable>
   </Section>

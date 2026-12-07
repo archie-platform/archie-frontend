@@ -10,26 +10,14 @@ definePage({
   },
 });
 
-import { computed, onMounted } from "vue";
-
 import PageHeader from "@/base/PageHeader.vue";
-import { MetadataList } from "@/components/ui/metadata-list";
 import { ReadError } from "@/components/ui/read-error";
-import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/lib/api";
 import { useSystemHealth } from "@/lib/system-health";
-import { useRead } from "@/lib/use-read";
 import HealthTables from "@/settings/HealthTables.vue";
 import InstanceCard from "@/settings/InstanceCard.vue";
 
 const { data: health, error, reload } = useSystemHealth();
-const startup = useRead(() => api.bootstrap());
-onMounted(startup.reload);
-
-const bootstrapRows = computed(() =>
-  Object.entries(startup.data.value ?? {}).map(([label, value]) => ({ label, value: String(value), mono: true })),
-);
 </script>
 
 <template>
@@ -42,8 +30,5 @@ const bootstrapRows = computed(() =>
       <InstanceCard :health="health" />
       <HealthTables :checks="health.checks" :connectors="health.connectors" />
     </template>
-    <Section v-if="bootstrapRows.length" title="Startup settings">
-      <MetadataList :rows="bootstrapRows" />
-    </Section>
   </div>
 </template>
