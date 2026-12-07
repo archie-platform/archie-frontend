@@ -117,6 +117,10 @@ state; the UI presents them and submits operator choices.
   describe what the screen already shows (for example, "Compared with the
   current definition", "Same as the current definition", "Refreshed every 5
   seconds", "Showing recent matches…", "Live only").
+- A section description names the actor first and states the consequence, not
+  what the noun is: "Workflows and chat ask for a model by alias, so repointing an
+  alias changes what they run", never "A name workflows ask for, resolved to one
+  provider's model". No buried subjects and no dangling participles.
 - Do not label a control that explains itself. A switch needs no "Enabled"
   beside it, and `+` needs no "New workflow" next to it. Put the name in the
   accessible name or tooltip.
