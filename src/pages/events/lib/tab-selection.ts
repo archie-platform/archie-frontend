@@ -14,8 +14,11 @@ export interface EventsTabSpec {
   section: string;
 }
 
-/** The tabs, in reading order: what arrived, where its fields go wrong, what
- * runs. */
+/**
+ * The tabs, in reading order. Each wears the name of the page it opens: one
+ * concept, one word, whichever surface names it -- the strip, the sidebar or
+ * the page's own title.
+ */
 const EVENTS_TABS: EventsTabSpec[] = [
   { id: "events", label: "Events", section: "events" },
   { id: "sources", label: "Sources", section: "events" },
@@ -50,49 +53,7 @@ export function activeTab(
   return available[0]?.id ?? "";
 }
 
-/** One step of the chain strip. */
-export interface EventsStep {
-  /** The tab this step shows. The strip and the URL agree on it. */
-  id: string;
-  /** The strip's word for the step. */
-  label: string;
-  /** What the count beside the label counts. */
-  hint: string;
-}
-
-/**
- * The strip's own words for each surface. The URL names a panel for what it
- * holds -- inspector, mappings; the strip names the same panels for what the
- * operator does to them. Only one vocabulary is on screen at a
- * time now, so the two can differ without the operator reading both.
- */
-const STEP_COPY: Record<string, { label: string; hint: string }> = {
-  inspector: { label: "Capture", hint: "webhooks received" },
-  mappings: { label: "Map", hint: "field mappings" },
-  events: { label: "Events", hint: "events received" },
-  sources: { label: "Sources", hint: "sources" },
-  triggers: { label: "Triggers", hint: "triggers" },
-};
-
-/**
- * stepsFor is the strip the page draws: exactly the tabs this composition can
- * back, in reading order, wearing the strip's words.
- *
- * It is the page's ONLY navigation. Drawing the same three panels a second time
- * as a tab list beneath it put two controls on one chain, which read as a
- * duplicated wizard. Because there is no second control set to fall back on, a
- * surface this composition cannot back is left out rather than drawn dead: a
- * step that navigates nowhere is worse than an absent one.
- */
-export function stepsFor(available: EventsTabSpec[]): EventsStep[] {
-  return available.map((tab) => ({
-    id: tab.id,
-    label: STEP_COPY[tab.id]?.label ?? tab.label,
-    hint: STEP_COPY[tab.id]?.hint ?? "",
-  }));
-}
-
-/** The route a step lives at: the list of events is the section's index. */
+/** The route a page of the section lives at: the list of events is its index. */
 export function tabPath(id: string): string {
   return id === "events" ? "/events" : `/events/${id}`;
 }

@@ -46,7 +46,7 @@ const time = (at?: string) => (at ? Date.parse(at) : 0);
 const columns: DataTableColumn<EventRecord>[] = [
   { id: "type", label: "Type", fixed: true, width: "auto", sort: (e) => e.declared_event_type },
   { id: "source", label: "Source", fixed: true, hide: "sm", width: "12rem", sort: (e) => e.source ?? "" },
-  { id: "matched", label: "Trigger", hide: "sm", width: "9rem", sort: (e) => (e.matched ? 1 : 0) },
+  { id: "matched", label: "Trigger match", hide: "sm", width: "9rem", sort: (e) => (e.matched ? 1 : 0) },
   { id: "received", label: "Received", fixed: true, width: "7.5rem", sort: (e) => time(e.received_at) },
   { id: "occurred", label: "Occurred", hidden: true, width: "9rem", sort: (e) => time(e.occurred_at) },
   { id: "linked", label: "Same as", hidden: true, width: "10rem" },
@@ -87,7 +87,10 @@ const columns: DataTableColumn<EventRecord>[] = [
       :initial-sort="{ id: 'received', desc: true }"
     >
       <template #cell-received="{ row }"><Timestamp :at="row.received_at" /></template>
-      <template #cell-source="{ row }"><span class="font-mono">{{ row.source }}</span></template>
+      <template #cell-source="{ row }">
+        <span v-if="row.source" class="font-mono">{{ row.source }}</span>
+        <span v-else class="text-caption text-fg-subtle">No source</span>
+      </template>
       <template #cell-type="{ row }"><span class="font-mono">{{ row.declared_event_type }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.source }}</span></template>
       <template #cell-matched="{ row }">
         <Badge :variant="row.matched ? 'ok' : 'idle'">{{ row.matched ? "Matched" : "Unmatched" }}</Badge>

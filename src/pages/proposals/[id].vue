@@ -32,7 +32,7 @@ import { usePoll, useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 import { stateLabel, stateTone } from "@/runs/state";
 import UserReference from "@/org/UserReference.vue";
-import { actionTone, approveProposal, kindLabel, proposalTone } from "@/proposals/state";
+import { actionTone, approveProposal, kindLabel, proposalStateLabel, proposalTone } from "@/proposals/state";
 
 /** A proposal with its evidence, the actions it will take and how each was
  * judged, and the answer that approves or rejects it. */
@@ -90,9 +90,8 @@ async function reject(): Promise<void> {
 
 <template>
   <div>
-    <p class="mb-2 text-caption text-fg-muted"><RouterLink class="underline" to="/proposals">Proposals</RouterLink></p>
     <PageHeader :title="data ? data.title : 'Proposal'">
-      <Badge v-if="data" :variant="proposalTone(data.state)">{{ data.state }}</Badge>
+      <Badge v-if="data" :variant="proposalTone(data.state)">{{ proposalStateLabel(data.state) }}</Badge>
       <span v-if="data" class="text-caption text-fg-muted">Proposed <Timestamp :at="data.created_at" /></span>
       <Button v-if="pending" variant="outline" size="sm" :disabled="busy" @click="rejecting = true">Reject</Button>
       <Button v-if="pending" size="sm" :disabled="busy" @click="approve">Approve</Button>

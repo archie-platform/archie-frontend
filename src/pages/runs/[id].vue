@@ -142,6 +142,32 @@ const result = computed(() => {
   return emptyValue(value) ? "" : JSON.stringify(value, null, 2);
 });
 
+/** Whether the server's own result payload is open. The outcome above it is
+ * what the operator reads; the payload is the server's shape, kept behind one
+ * click. */
+const rawResult = ref(false);
+
+const humanise = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const scalar = (value: unknown) => ["string", "number", "boolean"].includes(typeof value);
+
+/** The run's result as metrics: its own scalar fields, and the token count a
+ * model's usage adds up to. The answer is left out because the step that
+ * produced it already shows it in prose. */
+const outcome = computed(() => {
+  const value = data.value?.run.result;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+  const fields = value as Record<string, unknown>;
+  const rows = Object.entries(fields)
+    .filter(([key, item]) => key !== "answer" && scalar(item))
+    .map(([key, item]) => ({ label: humanise(key), value: item === true ? "Yes" : item === false ? "No" : String(item) }));
+  const usage = fields.usage;
+  if (usage && typeof usage === "object" && "total_tokens" in usage) {
+    const total = (usage as Record<string, unknown>).total_tokens;
+    if (typeof total === "number") rows.push({ label: "Tokens", value: String(total) });
+  }
+  return rows;
+});
+
 /* An approval that covers several actions is shown once, in the order it
  * covers them, so the trail says which of them ran. Its actions are not
  * listed again on their own. */
@@ -162,7 +188,6 @@ const alone = computed(() => {
 
 <template>
   <div>
-    <p class="mb-2 text-caption text-fg-muted"><RouterLink class="underline" to="/runs">Runs</RouterLink></p>
     <PageHeader :title="data ? data.run.workflow : 'Run'">
       <Badge v-if="data" :variant="stateTone(data.run.state)">{{ stateLabel(data.run.state) }}</Badge>
       <span v-if="data" class="text-caption text-fg-muted">Started <Timestamp :at="data.run.created_at" /></span>
@@ -274,7 +299,11 @@ const alone = computed(() => {
         </ol>
       </Section>
       <Section v-if="data.run.finished_at || result" title="Result">
-        <CodeView v-if="result" :code="result" />
+        <template v-if="result">
+          <MetadataList v-if="outcome.length" :rows="outcome" />
+          <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" :aria-expanded="rawResult" @click="rawResult = !rawResult">Raw result</Button>
+          <CodeView v-if="rawResult" :code="result" lang="json" />
+        </template>
         <Empty v-else><EmptyHeader><EmptyTitle>No output</EmptyTitle></EmptyHeader></Empty>
       </Section>
     </template>

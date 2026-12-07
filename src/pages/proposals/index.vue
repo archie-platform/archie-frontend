@@ -24,7 +24,7 @@ import { api, type Proposal, type ProposalState } from "@/lib/api";
 import { useFilteredList } from "@/lib/sys-query";
 import { usePoll } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
-import { kindLabel, proposalTone, STATES } from "@/proposals/state";
+import { kindLabel, proposalStateLabel, proposalTone, STATES } from "@/proposals/state";
 
 // The tab picks the state in SQL; the filter narrows what comes back.
 const state = ref<ProposalState>("pending");
@@ -81,7 +81,7 @@ const columns: DataTableColumn<Proposal>[] = [
         <span v-if="row.actions.length" class="ml-2 text-caption text-fg-subtle">{{ row.actions.length }} {{ row.actions.length === 1 ? "action" : "actions" }}</span>
       </template>
       <template #cell-kind="{ row }">{{ kindLabel(row.kind) }}</template>
-      <template #cell-state="{ row }"><Badge :variant="proposalTone(row.state)">{{ row.state }}</Badge></template>
+      <template #cell-state="{ row }"><Badge :variant="proposalTone(row.state)">{{ proposalStateLabel(row.state) }}</Badge></template>
       <template #cell-needs="{ row }"><span class="text-caption text-fg-muted">{{ row.needs === "authority" ? "A person with authority" : "The owner" }}</span></template>
       <template #cell-created="{ row }"><Timestamp :at="row.created_at" /></template>
     </DataTable>

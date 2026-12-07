@@ -9,32 +9,29 @@ definePage({
 });
 
 import { Badge } from "@/components/ui/badge";
-import { enabled as captureEnabled, loading as captureLoading } from "@/pages/events/inspector/lib/state";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 
 import PageHeader from "@/base/PageHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api } from "@/lib/api";
-import { useLiveResource, useSessionStore } from "@/stores/session";
-import { activeTab, availableTabs, stepsFor, tabPath } from "@/pages/events/lib/tab-selection";
-import { loadEventCounts, type EventsCounts } from "@/pages/events/lib/counts";
+import { enabled as captureEnabled, loading as captureLoading } from "@/pages/events/inspector/lib/state";
+import { useSessionStore } from "@/stores/session";
+import { activeTab, availableTabs, tabPath } from "@/pages/events/lib/tab-selection";
 
 /**
- * The Events surfaces: what arrived, how its fields are read, and which workflow
- * it starts. Three steps on one page rather than three sibling destinations,
- * because they are one chain read in order -- an event, the mapping that names
- * its fields, the binding that decides what runs.
+ * The Events section: what arrived, where it comes from, what runs, the
+ * payloads captured for it, and the mappings that name its fields.
  *
- * The numbered strip is the page's only navigation. The open step is the query
- * string's (`?tab=`), so a step is a link and survives a reload, and switching
- * is a `replace`: walking the chain adds no history to back out through. A
- * capture's own selection rides alongside it (`?capture=`), so returning to
- * Capture lands on the record that was open.
+ * The strip above the route is the section's navigation and wears each page's
+ * own name, so the strip, the sidebar and the address agree. The open page is
+ * the path's, which makes a step a link that survives a reload; switching is a
+ * `replace`, so walking the section adds no history to back out through. A
+ * capture's own selection rides alongside it (`?capture=`), so returning to the
+ * Inspector lands on the record that was open.
  *
- * Which steps exist, and which one is showing, is decided in tab-selection.ts.
+ * Which pages exist, and which one is showing, is decided in tab-selection.ts.
  */
 const route = useRoute();
 const router = useRouter();
@@ -66,29 +63,8 @@ watch(
   { immediate: true },
 );
 
-// One count per step of the chain, for the strip and the tab chips. The reads
-// and the counting live in counts.ts, so the strip, the chips and the test all
-// read one source rather than three.
-const counts = ref<EventsCounts>({});
-// A counts read bumps the generation; one that settles after a newer read
-// started is dropped.
-let countsGeneration = 0;
-// The capture chain's counts read routes only a capture backend serves.
+// The capture chain's routes only a capture backend serves.
 const captureChain = computed(() => session.sections?.captures !== false);
-async function loadCounts() {
-  if (!captureChain.value) return;
-  const gen = ++countsGeneration;
-  const loaded = await loadEventCounts({
-    captures: api.captures,
-    mappings: () => api.mappings(),
-  });
-  if (gen !== countsGeneration) return;
-  counts.value = loaded;
-}
-useLiveResource(null, () => void loadCounts(), 1000);
-onMounted(() => void loadCounts());
-
-const steps = computed(() => stepsFor(tabs.value));
 
 </script>
 
@@ -105,12 +81,11 @@ const steps = computed(() => stepsFor(tabs.value));
     <Tabs :model-value="active" class="mb-4" @update:model-value="show">
       <TabsList variant="line" class="w-full justify-start" aria-label="How events become work">
         <TabsTrigger
-          v-for="step in steps"
-          :key="step.id"
-          :value="step.id"
-          :title="`${counts[step.id] ?? 0} ${step.hint}`"
+          v-for="tab in tabs"
+          :key="tab.id"
+          :value="tab.id"
           class="flex-none px-3"
-          >{{ step.label }}<span class="font-mono text-caption text-fg-subtle">{{ counts[step.id] ?? "" }}</span></TabsTrigger
+          >{{ tab.label }}</TabsTrigger
         >
       </TabsList>
     </Tabs>

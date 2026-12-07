@@ -11,7 +11,7 @@ import type { Run } from "@/lib/api";
 import { stateLabel, stateTone } from "./state";
 
 /** Workflow runs as a table. A workflow's own page leaves its name column out. */
-const props = defineProps<{ rows: Run[]; storageKey: string; withWorkflow?: boolean }>();
+const props = defineProps<{ rows: Run[]; storageKey: string; withWorkflow?: boolean; stickyHeader?: boolean }>();
 const router = useRouter();
 
 const time = (at?: string) => (at ? Date.parse(at) : 0);
@@ -35,6 +35,7 @@ const columns: DataTableColumn<Run>[] = [
     :row-link="(r) => `/runs/${r.id}`"
     :row-label="(r) => `${r.workflow} run`"
     :storage-key="storageKey"
+    :sticky-header="stickyHeader"
     :initial-sort="{ id: 'created', desc: true }"
   >
     <template #cell-workflow="{ row }">

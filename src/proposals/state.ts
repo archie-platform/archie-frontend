@@ -8,6 +8,10 @@ export const STATES: { value: ProposalState; label: string }[] = [
   { value: "rejected", label: "Rejected" },
 ];
 
+/** The word the tabs and the badges use for a state. */
+export const proposalStateLabel = (state: ProposalState): string =>
+  STATES.find((s) => s.value === state)?.label ?? state;
+
 const KINDS: Record<Proposal["kind"], string> = {
   root_cause_fix: "Root-cause fix",
   trigger: "Trigger",
