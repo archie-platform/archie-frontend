@@ -6,7 +6,6 @@ import {
   MIN_H,
   MIN_W,
   barPlacement,
-  defaultLayout,
   fitRect,
   handleOrientation,
   handleValue,
@@ -23,11 +22,13 @@ import {
 
 const VW = 1280;
 const VH = 800;
+// A new browser opens in the pinned split, so the page reflows beside the dock.
+const DEFAULT: DockLayout = { mode: "right", x: 816, y: 216, w: 440, h: 560 };
 
 test("a stored layout is validated and clamped into the viewport", () => {
   const cases: Array<[unknown, DockLayout]> = [
-    [null, defaultLayout(VW, VH)],
-    [{}, defaultLayout(VW, VH)],
+    [null, DEFAULT],
+    [{}, DEFAULT],
     [
       { mode: "right", x: 4000, y: -50, w: 10, h: 99999 },
       { mode: "right", x: 1280 - MIN_W - 8, y: 8, w: MIN_W, h: 800 - 16 },
@@ -37,8 +38,8 @@ test("a stored layout is validated and clamped into the viewport", () => {
       { mode: "float", x: 100, y: 120, w: 440, h: 560 },
     ],
     [
-      { mode: "sideways", x: "10", y: Number.NaN, w: 440, h: 560 },
-      { ...defaultLayout(VW, VH), w: 440, h: 560 },
+      { mode: "sideways", x: "10", y: Number.NaN, w: 500, h: 400 },
+      { mode: "right", x: 772, y: 216, w: 500, h: 400 },
     ],
   ];
   for (const [raw, want] of cases) {

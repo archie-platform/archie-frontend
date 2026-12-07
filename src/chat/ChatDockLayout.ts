@@ -1,11 +1,11 @@
 /**
- * Geometry and persistence for the chat dock window. The dock floats freely on
- * desktop-width screens: the header drags it anywhere, eight edges and corners
- * resize it, and dragging near a side edge offers the pinned split, which
- * reflows the page. On phone-width screens it stays a full-width bottom bar,
- * riding above the on-screen keyboard. Pure functions live here so the
- * placement rules are testable without a DOM; ChatDock.vue owns the pointer
- * and keyboard events.
+ * Geometry and persistence for the chat dock window. On desktop-width screens
+ * the dock opens pinned to the right, so the page reflows beside it instead of
+ * scrolling under it; the header drags it once it is floating, eight edges and
+ * corners resize it, and dragging near a side edge offers the pinned split.
+ * On phone-width screens it stays a full-width bottom bar, riding above the
+ * on-screen keyboard. Pure functions live here so the placement rules are
+ * testable without a DOM; ChatDock.vue owns the pointer and keyboard events.
  */
 
 export type DockMode = "left" | "float" | "right";
@@ -21,7 +21,11 @@ export interface DockLayout extends Rect {
   mode: DockMode;
 }
 
-export const DOCK_STORAGE_KEY = "archie.chat.dock.v2";
+/**
+ * v3 replaced v2 so a browser that stored the old floating default opens in
+ * the pinned split. The sizes a v2 layout carried are not worth migrating.
+ */
+export const DOCK_STORAGE_KEY = "archie.chat.dock.v3";
 
 export const MIN_W = 320;
 export const MIN_H = 280;
@@ -47,7 +51,7 @@ function clamp(value: number, min: number, max: number): number {
 export function defaultLayout(vw: number, vh: number): DockLayout {
   const w = Math.min(440, Math.max(MIN_W, vw - INSET * 2));
   const h = Math.min(560, Math.max(MIN_H, vh - INSET * 2));
-  return { mode: "float", x: Math.max(INSET, vw - w - 24), y: Math.max(INSET, vh - h - 24), w, h };
+  return { mode: "right", x: Math.max(INSET, vw - w - 24), y: Math.max(INSET, vh - h - 24), w, h };
 }
 
 /** Largest width the pinned split may take, leaving the page room to reflow. */
@@ -75,7 +79,7 @@ export function normalizeLayout(raw: unknown, vw: number, vh: number): DockLayou
   const d = defaultLayout(vw, vh);
   if (!raw || typeof raw !== "object") return d;
   const o = raw as Partial<Record<keyof DockLayout, unknown>>;
-  const mode: DockMode = o.mode === "left" || o.mode === "right" || o.mode === "float" ? o.mode : "float";
+  const mode: DockMode = o.mode === "left" || o.mode === "right" || o.mode === "float" ? o.mode : d.mode;
   const num = (value: unknown, fallback: number): number =>
     typeof value === "number" && Number.isFinite(value) ? value : fallback;
   return fitRect(

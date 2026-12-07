@@ -21,6 +21,9 @@ const uiDir = fileURLToPath(new URL("..", import.meta.url));
 // a signed-in user, and the composer palette reads the session list, so the
 // mock answers just those and lets everything else fall through to empty JSON.
 const PAGE_MOCK = `(() => {
+  // This check drives the floating window: its resize handles, and the
+  // collapsed bar that drags. The dock opens pinned, so pin a float layout.
+  localStorage.setItem("archie.chat.dock.v3", JSON.stringify({ mode: "float", x: 600, y: 120, w: 440, h: 560 }));
   const realFetch = window.fetch.bind(window);
   window.__archieSent = [];
   window.fetch = (input, init) => {

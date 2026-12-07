@@ -52,9 +52,10 @@ function arrowDelta(event: KeyboardEvent): { dx: number; dy: number } {
 }
 
 /**
- * The chat dock's window behaviour. On a desktop-width screen the dock floats
- * or pins to a side: pointer drags move it, eight handles resize it, arrow keys
- * do both, and dragging near a side edge offers the pinned split. On a phone
+ * The chat dock's window behaviour. On a desktop-width screen the dock opens
+ * pinned to the right and can float or pin either side: pointer drags move it,
+ * eight handles resize it, arrow keys do both, and dragging near a side edge
+ * offers the pinned split. On a phone
  * it is a full-width bottom bar that rides above the on-screen keyboard and
  * hides when its header is swiped down. The layout is stored per browser, and
  * the page reads the dock's footprint from CSS variables on the root element.

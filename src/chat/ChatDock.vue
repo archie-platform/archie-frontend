@@ -35,14 +35,14 @@ import { setDockOpen, unseenCount } from "./unseen";
  * it was. It is deliberately not a modal: no scrim, no scroll lock, no focus
  * trap.
  *
- * On a desktop-width screen the expanded conversation is a free-floating
- * window: the header drags it anywhere, all eight edges and corners resize it
- * (pointer and keyboard), and dragging near a side edge shows the pinned
- * split, committing on release. The header's position menu picks Left, Float
- * or Right outright; pinned, the page reflows beside the dock instead of
- * sitting under it. Ctrl+/ toggles the window, Escape collapses it, and the
- * collapsed bar stays where it was and drags too. The layout (mode, x, y,
- * width, height) is stored per browser.
+ * On a desktop-width screen the expanded conversation opens in the pinned
+ * split: the page reflows beside it, so it never covers the table or the
+ * button under discussion. The header drags it once it floats, all eight edges
+ * and corners resize it (pointer and keyboard), and dragging near a side edge
+ * shows the pinned split again, committing on release. The header's position
+ * menu picks Left, Float or Right outright. Ctrl+/ toggles the window, Escape
+ * collapses it, and the collapsed bar stays where it was and drags too. The
+ * layout (mode, x, y, width, height) is stored per browser.
  *
  * On a phone-width screen the dock stays the full-width bottom bar: it rides
  * above the on-screen keyboard, which iOS does not resize the page for, and
