@@ -388,8 +388,8 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
       </template>
       <Accordion type="multiple">
         <AccordionItem v-for="provider in providerList" :key="provider.id" :value="provider.id">
-          <AccordionTrigger class="hover:no-underline">
-            <span class="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-1">
+          <AccordionTrigger class="min-h-9 items-center py-0 hover:no-underline">
+            <span class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <span class="font-mono text-label font-medium">{{ storedProviderName(provider) }}</span>
               <Badge variant="outline">{{ providerField(provider.id).class }}</Badge>
               <span class="text-caption text-fg-muted">{{ credentialLabel(provider.id) }}</span>

@@ -64,7 +64,7 @@ function emitChange() {
         <select
           v-model="unit"
           aria-label="Unit"
-          class="rounded-sm bg-transparent font-mono text-caption text-fg-muted outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
+          class="h-8 min-w-8 rounded-sm bg-transparent px-1 font-mono text-caption text-fg-muted outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
           :disabled="disabled"
           @change="emitChange"
         >
