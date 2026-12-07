@@ -96,40 +96,35 @@
   }
 }
 
-/* Fades whichever edge of a horizontal scroller still hides content. */
-@property --fade-start {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --fade-end {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 1.5rem;
-}
-@keyframes scroll-fade-x {
-  0% {
-    --fade-start: 0px;
-  }
-  10%,
-  90% {
-    --fade-start: 1.5rem;
-    --fade-end: 1.5rem;
-  }
-  100% {
-    --fade-end: 0px;
-  }
-}
+/* Softens both edges of a horizontal scroller, so the strip reads as sliding
+ * under its own padding rather than being cut off. Fixed stops on purpose: an
+ * earlier version fed the stops from custom properties an animation moved, and
+ * a registered property that does not resolve makes the whole mask invalid, so
+ * the affordance disappeared entirely. Nothing here can fail that way. */
 @utility scroll-fade-x {
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
+    #000 0.75rem,
+    #000 calc(100% - 0.75rem),
     transparent
   );
-  animation: scroll-fade-x linear both;
-  animation-timeline: scroll(self inline);
+}
+
+/* The same softening for a vertical scroller, and for one where only the
+ * bottom edge hides content. */
+@utility scroll-fade-y {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 0.75rem,
+    #000 calc(100% - 0.75rem),
+    transparent
+  );
+}
+
+@utility scroll-fade-b {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
 }
 
 @property --shimmer-angle {
