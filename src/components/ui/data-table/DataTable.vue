@@ -20,8 +20,8 @@ import type { DataTableColumn } from "./types";
  * A table whose optional columns the operator chooses, remembered per browser
  * under `storageKey`. Cells render through `#cell-<id>` slots, given the row;
  * `#menu` fills a right-click menu with ContextMenuItems, `#actions` fills a
- * trailing cell and `#empty` replaces the body when there
- * are no rows. With `rowLink`, the whole row opens that route, so controls
+ * trailing cell and `#empty` replaces the table outright when there are no
+ * rows: an empty list is not a row under the column headers. With `rowLink`, the whole row opens that route, so controls
  * inside a cell must stop their click and keydown events. With a `#detail`
  * slot and no `rowLink`, a row opens in place to show its detail beneath it.
  */
@@ -109,7 +109,9 @@ function open(row: Row): void {
 <template>
   <!-- A sticky header sticks to the page's scrolling frame, so the table
        must not be a scroll container of its own. -->
+  <div v-if="!rows.length && slots.empty"><slot name="empty" /></div>
   <Table
+    v-else
     class="table-fixed min-w-(--min-lg) max-md:min-w-(--min-md) max-sm:min-w-(--min-sm)"
     :style="minimums"
     :container-class="cn('rounded-xl bg-card ring-1 ring-border', stickyHeader && 'overflow-visible')"
@@ -151,9 +153,6 @@ function open(row: Row): void {
       </TableRow>
     </TableHeader>
     <TableBody>
-      <TableRow v-if="!rows.length && slots.empty">
-        <TableCell :colspan="shown.length + (trailing ? 1 : 0)"><slot name="empty" /></TableCell>
-      </TableRow>
       <template v-for="row in sorted" :key="rowKey(row)">
         <ContextMenu>
         <ContextMenuTrigger as-child :disabled="!slots.menu">

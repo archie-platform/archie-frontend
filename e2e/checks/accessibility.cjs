@@ -1,6 +1,6 @@
 // Keyboard and phone access: the task dialog fits and tabs in order, pages
-// title correctly, the skip link and palette focus main content, and
-// query-only tab switches keep focus where it is. Then the audit's two
+// title correctly, the skip link and palette focus main content, and a strip
+// link moves focus to the new page. Then the audit's two
 // static sweeps (#1767): no unnamed controls on any route, and every keyboard
 // focus stop's indicator clears 3:1 against the background behind it.
 const assert = require('node:assert/strict');
@@ -52,9 +52,10 @@ module.exports = async ({ page, go, shot, fail, settled, tolerate }) => {
   // focus check below needs it closed either way.
   const hide = page.getByRole('button', { name: 'Hide conversation', exact: true });
   if (await hide.count()) await hide.click();
-  const tab = page.getByRole('tab', { name: /^Map/ });
-  await tab.click();
-  assert.ok(await tab.evaluate(el => el === document.activeElement), 'query-only navigation stole focus');
+  // The section strips are links, not tabs: a strip click is a path change, so
+  // focus lands on the new page's content.
+  await page.getByRole('link', { name: 'Mappings', exact: true }).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'main-content', 'a strip link did not focus main');
 
   await page.setViewportSize({ width: 1440, height: 900 });
 

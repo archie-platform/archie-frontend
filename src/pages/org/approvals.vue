@@ -136,9 +136,9 @@ onMounted(load);
             @update:model-value="setAutonomy"
           >
             <NumberFieldContent>
-              <NumberFieldDecrement class="p-2" />
+              <NumberFieldDecrement />
               <NumberFieldInput class="font-mono" />
-              <NumberFieldIncrement class="p-2" />
+              <NumberFieldIncrement />
             </NumberFieldContent>
           </NumberField>
         </SettingRow>
