@@ -23,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
@@ -37,18 +37,11 @@ import type { OrgEvent } from "@/org/org";
 import UserReference from "@/org/UserReference.vue";
 
 /**
- * The organisation home: where each kind of organisation configuration lives,
- * linked, so an operator can reach the thing a run needs without guessing
- * which page owns it, and the record of every name change so a rename is
- * attributable without leaving the page.
+ * The organisation home: the pages an operator would not reach from this
+ * frame's own navigation, linked, and the record of every name change so a
+ * rename is attributable without leaving the page.
  */
-const allAreas = [
-  { title: "Extensions", to: "/settings/extensions" },
-  { title: "Workspaces", to: "/org/workspaces" },
-  { title: "Models", to: "/settings/models" },
-  { title: "Triggers", to: "/events/triggers" },
-  { title: "Members and access", to: "/org/members" },
-];
+const allAreas = [{ title: "Triggers", to: "/events/triggers" }];
 const orgStore = useOrgStore();
 const session = useSessionStore();
 const areas = computed(() => {
@@ -142,22 +135,21 @@ function describeChange(event: OrgEvent): string {
       </Button>
     </PageHeader>
 
-    <div class="grid gap-3 sm:grid-cols-2">
-      <RouterLink v-for="area in areas" :key="area.to" :to="area.to" class="focus-visible:outline-2 focus-visible:outline-ring">
-        <Card size="sm" class="h-full transition-colors hover:border-primary/40">
-          <CardHeader>
-            <CardTitle>{{ area.title }}</CardTitle>
-          </CardHeader>
-        </Card>
-      </RouterLink>
-    </div>
+    <RouterLink v-for="area in areas" :key="area.to" :to="area.to" class="block focus-visible:outline-2 focus-visible:outline-ring">
+      <Card size="sm" class="transition-colors hover:border-primary/40">
+        <CardHeader>
+          <CardTitle>{{ area.title }}</CardTitle>
+        </CardHeader>
+      </Card>
+    </RouterLink>
 
     <Section v-if="renamesHere" title="Name changes" class="mt-4">
       <ReadError v-if="historyError" :message="historyError" retry-label="Retry" @retry="loadHistory" />
       <p v-else-if="historyLoading" class="text-label text-fg-muted" role="status">Loading changes…</p>
-      <Empty v-else-if="!history.length">
-        <EmptyHeader>
+      <Empty v-else-if="!history.length" class="items-start text-left">
+        <EmptyHeader class="items-start">
           <EmptyTitle>No name changes yet</EmptyTitle>
+          <EmptyDescription>Renaming the organisation or a workspace is recorded here.</EmptyDescription>
         </EmptyHeader>
       </Empty>
       <ul v-else class="divide-y">

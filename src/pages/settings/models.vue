@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingRow } from "@/components/ui/setting-row";
 import { Spinner } from "@/components/ui/spinner";
 import { SuggestInput } from "@/components/ui/suggest-input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, describeError, type AgentModel, type ModelCost, type ModelPolicy, type ModelProvider, type ProviderModels } from "@/lib/api";
 import { useRead } from "@/lib/use-read";
 import { errors } from "@/copy/errors";
@@ -322,6 +323,18 @@ const policyFields = computed(() => (store.draftValue(POLICY) as ReturnType<type
 function editPolicy(field: keyof ReturnType<typeof policyForm>, value: string): void {
   if (policyFields.value) store.setDraftValue(POLICY, { ...policyFields.value, [field]: value });
 }
+// No alias named is the policy's "any", so it is an option of its own rather
+// than an empty field. No alias name is empty, so it cannot collide with one.
+const ANY_ALIAS = "";
+const policyList = (text: string) => aliasList(text) ?? [];
+const policySelection = (text: string) => (policyList(text).length ? policyList(text) : [ANY_ALIAS]);
+// An alias the policy names but the server no longer lists stays visible, so
+// choosing another alias does not drop it unwatched.
+const policyChoices = (text: string) => [...new Set([...aliases.value, ...policyList(text)])];
+function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values: unknown): void {
+  const chosen = (Array.isArray(values) ? values.map(String) : []).filter((value) => value !== ANY_ALIAS);
+  editPolicy(field, chosen.join(", "));
+}
 </script>
 
 <template>
@@ -334,7 +347,7 @@ function editPolicy(field: keyof ReturnType<typeof policyForm>, value: string): 
 
     <p v-if="!hasModels && !models.error.value" class="flex items-center gap-2 text-label text-fg-muted" role="status"><Spinner />Loading models…</p>
 
-    <Section v-else-if="hasModels" title="Aliases" description="Prices are USD per million tokens.">
+    <Section v-else-if="hasModels" title="Aliases">
       <template #action>
         <Button size="icon-sm" variant="ghost" aria-label="Add alias" title="Add alias" :disabled="!hasModels" @click="addingAlias = true"><Plus /></Button>
       </template>
@@ -413,12 +426,34 @@ function editPolicy(field: keyof ReturnType<typeof policyForm>, value: string): 
       </Accordion>
     </Section>
 
-    <Section v-if="policyFields" title="Policy" description="Which aliases workflows and chat may use. Empty allows any.">
-      <SettingRow label="Workflows" for="policy-workflows">
-        <Input id="policy-workflows" :model-value="policyFields.workflows" class="font-mono" placeholder="Any alias" aria-label="Aliases workflows may use" :disabled="store.savingDrafts" @update:model-value="(value) => editPolicy('workflows', String(value))" />
+    <Section v-if="policyFields" title="Policy" description="Which aliases workflows and chat may use.">
+      <SettingRow label="Workflows">
+        <ToggleGroup
+          type="multiple"
+          variant="outline"
+          class="max-w-full flex-wrap"
+          aria-label="Workflows"
+          :model-value="policySelection(policyFields.workflows)"
+          :disabled="store.savingDrafts"
+          @update:model-value="(values) => choosePolicyAliases('workflows', values)"
+        >
+          <ToggleGroupItem :value="ANY_ALIAS">Any alias</ToggleGroupItem>
+          <ToggleGroupItem v-for="alias in policyChoices(policyFields.workflows)" :key="alias" :value="alias">{{ alias }}</ToggleGroupItem>
+        </ToggleGroup>
       </SettingRow>
-      <SettingRow label="Chat" for="policy-chat">
-        <Input id="policy-chat" :model-value="policyFields.chat" class="font-mono" placeholder="Any alias" aria-label="Aliases chat may use" :disabled="store.savingDrafts" @update:model-value="(value) => editPolicy('chat', String(value))" />
+      <SettingRow label="Chat">
+        <ToggleGroup
+          type="multiple"
+          variant="outline"
+          class="max-w-full flex-wrap"
+          aria-label="Chat"
+          :model-value="policySelection(policyFields.chat)"
+          :disabled="store.savingDrafts"
+          @update:model-value="(values) => choosePolicyAliases('chat', values)"
+        >
+          <ToggleGroupItem :value="ANY_ALIAS">Any alias</ToggleGroupItem>
+          <ToggleGroupItem v-for="alias in policyChoices(policyFields.chat)" :key="alias" :value="alias">{{ alias }}</ToggleGroupItem>
+        </ToggleGroup>
       </SettingRow>
     </Section>
 
