@@ -187,7 +187,7 @@ const tones = {
             <p class="truncate font-mono text-caption text-fg-subtle">{{ extension.digest }}</p>
             <Collapsible v-if="extension.declared">
               <CollapsibleTrigger as-child>
-                <Button variant="ghost" size="sm" class="-ml-2 h-6 px-2 text-caption font-normal text-fg-subtle">
+                <Button variant="ghost" size="sm" class="-ml-2 px-2 text-caption font-normal text-fg-subtle">
                   <ChevronRight class="transition-transform group-data-[state=open]/button:rotate-90" />
                   Declared authority
                 </Button>
@@ -200,7 +200,7 @@ const tones = {
             </Collapsible>
             <Collapsible v-if="extension.accepted">
               <CollapsibleTrigger as-child>
-                <Button variant="ghost" size="sm" class="-ml-2 h-6 px-2 text-caption font-normal text-fg-subtle">
+                <Button variant="ghost" size="sm" class="-ml-2 px-2 text-caption font-normal text-fg-subtle">
                   <ChevronRight class="transition-transform group-data-[state=open]/button:rotate-90" />
                   Accepted authority
                 </Button>
