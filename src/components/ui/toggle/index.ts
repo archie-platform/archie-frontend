@@ -9,7 +9,9 @@ export const toggleVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border-input hover:bg-muted border bg-card data-[state=on]:ring-1 data-[state=on]:ring-inset",
+        // Pressed is the heavier treatment: the tint and the ring from the base
+        // variant, on a transparent border. Unpressed is a bordered card.
+        outline: "border-input hover:bg-muted border bg-card data-[state=on]:border-transparent",
       },
       size: {
         default:

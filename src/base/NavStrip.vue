@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 
 /** A section's strip: the pages it holds, as links, with the page itself marked
  * current. Two shapes wear it -- the configuration sidebar's chips and the
- * underline the Events pages use. */
+ * underline the Events pages use. Both keep one row and scroll sideways rather
+ * than wrapping: a wrapped strip puts the current page on a second line and
+ * makes the reading order hard to follow. */
 const props = withDefaults(
   defineProps<{
     label: string;
@@ -58,8 +60,8 @@ function linkClass(path: string): string {
     <ul
       :class="
         cn(
-          'flex flex-row flex-wrap items-center',
-          line ? 'justify-start gap-x-1 gap-y-2' : 'gap-1',
+          'flex flex-row items-center',
+          line ? 'justify-start gap-x-1' : 'gap-1',
         )
       "
     >
