@@ -12,6 +12,7 @@ definePage({
 import { Plus } from "@lucide/vue";
 import { onMounted } from "vue";
 
+import PageHeader from "@/base/PageHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import MappingActionError from "@/pages/events/mappings/components/MappingActionError.vue";
@@ -33,14 +34,12 @@ onMounted(loadMappings);
 
 <template>
   <div>
-    <Section>
-      <template #action>
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          <Button as-child size="sm" variant="outline"><RouterLink to="/workflows">Workflows</RouterLink></Button>
-          <Button size="sm" @click="startCreate"><Plus data-icon="inline-start" />New mapping</Button>
-        </div>
-      </template>
+    <PageHeader title="Mappings">
+      <Button as-child size="sm" variant="outline"><RouterLink to="/workflows">Workflows</RouterLink></Button>
+      <Button size="sm" @click="startCreate"><Plus data-icon="inline-start" />New mapping</Button>
+    </PageHeader>
 
+    <Section>
       <MappingActionError v-if="actionError" class="mb-4" :failure="actionError" />
 
       <MappingsTable />

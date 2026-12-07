@@ -13,11 +13,13 @@ import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import PageHeader from "@/base/PageHeader.vue";
+import { Badge } from "@/components/ui/badge";
 import CaptureDetail from "@/pages/events/inspector/components/CaptureDetail.vue";
 import CapturesCard from "@/pages/events/inspector/components/CapturesCard.vue";
 import EventTypesCard from "@/pages/events/inspector/components/EventTypesCard.vue";
 import { loadEventTypes } from "@/pages/events/inspector/lib/event-type-state";
-import { captures, load, selectById, selectNewest, selected } from "@/pages/events/inspector/lib/state";
+import { captures, enabled as captureEnabled, load, loading as captureLoading, selectById, selectNewest, selected } from "@/pages/events/inspector/lib/state";
 
 /**
  * Event inspector: recent inbound events, newest first, with the selected
@@ -100,6 +102,9 @@ watch(selected, (capture) => {
 </script>
 
 <template>
+  <PageHeader title="Inspector">
+    <Badge v-if="!captureLoading && !captureEnabled" variant="warn">Capture off</Badge>
+  </PageHeader>
   <!-- Split only when there is a capture to show beside the list. -->
   <div
     class="grid min-w-0 items-start gap-4"

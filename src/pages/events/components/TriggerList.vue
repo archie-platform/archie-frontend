@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { ReadError } from "@/components/ui/read-error";
@@ -82,6 +82,10 @@ function open(trigger?: Trigger): void {
   };
   editing.value = true;
 }
+// The page's header button opens this list's dialog; a workflow's start node
+// has no page of its own, so it keeps the button above the rows.
+defineExpose({ open });
+
 async function submit(): Promise<void> {
   const f = form.value;
   const filter = fromLines(f.filter);
@@ -99,10 +103,16 @@ async function submit(): Promise<void> {
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading triggers" class="space-y-2"><Skeleton class="h-8 w-full" /></div>
     <template v-else>
-      <div class="mb-2 flex justify-end">
-        <Button size="icon-sm" variant="ghost" aria-label="Add trigger" title="Add trigger" @click="open()"><Plus /></Button>
+      <div v-if="workflow" class="mb-2 flex justify-end">
+        <Button size="icon-sm" variant="ghost" aria-label="New trigger" title="New trigger" @click="open()"><Plus /></Button>
       </div>
-      <DataTable :columns="columns" :rows="rows" :row-key="(t) => t.id" :storage-key="workflow ? 'workflow-triggers' : 'triggers'">
+      <Empty v-if="!rows.length">
+        <EmptyHeader><EmptyTitle>No triggers</EmptyTitle></EmptyHeader>
+        <EmptyContent v-if="!workflow">
+          <Button size="sm" @click="open()"><Plus data-icon="inline-start" />New trigger</Button>
+        </EmptyContent>
+      </Empty>
+      <DataTable v-else :columns="columns" :rows="rows" :row-key="(t) => t.id" :storage-key="workflow ? 'workflow-triggers' : 'triggers'">
         <template #cell-name="{ row }"><span class="font-medium">{{ row.name }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.every ? `Every ${interval(row.every)}` : `${row.source} ${row.declared_event_type}` }}</span></template>
         <template #cell-fires="{ row }">
           <template v-if="row.every">Every {{ interval(row.every) }}</template>
@@ -118,7 +128,6 @@ async function submit(): Promise<void> {
         <template #actions="{ row }">
           <MoreMenu :label="`${row.name} actions`"><DropdownMenuItem @select="open(row)">Edit</DropdownMenuItem></MoreMenu>
         </template>
-        <template #empty><Empty><EmptyHeader><EmptyTitle>No triggers</EmptyTitle></EmptyHeader></Empty></template>
       </DataTable>
     </template>
 

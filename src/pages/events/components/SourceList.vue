@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/more-menu";
@@ -115,6 +115,8 @@ function openEdit(source: EventSource_): void {
   adding.value = true;
   actionError.value = "";
 }
+// The page's header button opens this list's dialog.
+defineExpose({ openAdd });
 
 const sourceFields = {
   label: { label: "Source name", required: true, write: api.sourceLabel },
@@ -161,10 +163,13 @@ const connectorPlaceholder = computed(() => {
     <p v-if="actionError && !adding && !fieldEdit" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading sources" class="space-y-2"><Skeleton class="h-8 w-full" /></div>
+    <Empty v-else-if="!data.length">
+      <EmptyHeader><EmptyTitle>No sources</EmptyTitle></EmptyHeader>
+      <EmptyContent>
+        <Button size="sm" @click="openAdd"><Plus data-icon="inline-start" />New source</Button>
+      </EmptyContent>
+    </Empty>
     <template v-else>
-      <div class="mb-2 flex justify-end">
-        <Button size="icon-sm" variant="ghost" aria-label="Add source" title="Add source" @click="openAdd"><Plus /></Button>
-      </div>
       <DataTable :columns="columns" :rows="data" :row-key="(s) => s.id" storage-key="sources">
         <template #cell-label="{ row }"><span class="font-medium">{{ row.label }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.connector }}</span></template>
         <template #cell-connector="{ row }">{{ row.connector }}</template>
@@ -189,7 +194,6 @@ const connectorPlaceholder = computed(() => {
             <DropdownMenuItem variant="destructive" :disabled="busy" @select="pendingDelete = row">Delete source…</DropdownMenuItem>
           </MoreMenu>
         </template>
-        <template #empty><Empty><EmptyHeader><EmptyTitle>No sources</EmptyTitle></EmptyHeader></Empty></template>
       </DataTable>
     </template>
 

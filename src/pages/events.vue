@@ -8,15 +8,11 @@ definePage({
   },
 });
 
-import { Badge } from "@/components/ui/badge";
 import { computed, watch } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
-import PageHeader from "@/base/PageHeader.vue";
-import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { enabled as captureEnabled, loading as captureLoading } from "@/pages/events/inspector/lib/state";
 import { useSessionStore } from "@/stores/session";
 import { activeTab, availableTabs, tabPath } from "@/pages/events/lib/tab-selection";
 
@@ -25,11 +21,12 @@ import { activeTab, availableTabs, tabPath } from "@/pages/events/lib/tab-select
  * payloads captured for it, and the mappings that name its fields.
  *
  * The strip above the route is the section's navigation and wears each page's
- * own name, so the strip, the sidebar and the address agree. The open page is
- * the path's, which makes a step a link that survives a reload; switching is a
- * `replace`, so walking the section adds no history to back out through. A
- * capture's own selection rides alongside it (`?capture=`), so returning to the
- * Inspector lands on the record that was open.
+ * own name, so the strip, the sidebar and the address agree; the page below
+ * names itself and carries its own actions. The open page is the path's, which
+ * makes a step a link that survives a reload; switching is a `replace`, so
+ * walking the section adds no history to back out through. A capture's own
+ * selection rides alongside it (`?capture=`), so returning to the Inspector
+ * lands on the record that was open.
  *
  * Which pages exist, and which one is showing, is decided in tab-selection.ts.
  */
@@ -62,22 +59,10 @@ watch(
   },
   { immediate: true },
 );
-
-// The capture chain's routes only a capture backend serves.
-const captureChain = computed(() => session.sections?.captures !== false);
-
 </script>
 
 <template>
   <div>
-    <PageHeader title="Events">
-      <template v-if="captureChain && !captureLoading">
-        <Badge v-if="!captureEnabled" variant="warn">Capture off</Badge>
-      </template>
-      <Button v-if="active === 'inspector' && tabs.some((tab) => tab.id === 'sources')" as-child size="sm" variant="outline">
-        <RouterLink :to="tabPath('sources')">Manage sources</RouterLink>
-      </Button>
-    </PageHeader>
     <Tabs :model-value="active" class="mb-4" @update:model-value="show">
       <TabsList variant="line" class="w-full justify-start" aria-label="How events become work">
         <TabsTrigger

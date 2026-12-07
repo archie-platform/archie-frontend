@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from "@/base/PageHeader.vue";
 import EventList from "@/pages/events/components/EventList.vue";
 
 definePage({
@@ -21,5 +22,8 @@ definePage({
 </script>
 
 <template>
-  <EventList />
+  <div>
+    <PageHeader title="Events" />
+    <EventList />
+  </div>
 </template>
