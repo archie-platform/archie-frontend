@@ -203,7 +203,6 @@ onMounted(load);
               <span v-if="scope(p)" class="font-mono text-fg-muted">{{ scope(p) }}</span>
               <Badge v-if="isShipped(p)" variant="ok">shipped</Badge>
             </div>
-            <pre class="mt-1 overflow-x-auto text-caption text-fg-muted">{{ p.text }}</pre>
           </div>
           <div class="flex shrink-0 gap-2">
             <Button size="sm" variant="outline" @click="edit(p)">Edit</Button>
