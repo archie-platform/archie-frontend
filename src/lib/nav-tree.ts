@@ -96,6 +96,20 @@ export function pathIsOrUnder(path: string, navPath: string): boolean {
 }
 
 /**
+ * currentNavPath is the one entry a strip marks as the page itself: /org/members
+ * is Members, not also the Overview above it, so only one link claims
+ * aria-current. An address with no entry of its own keeps its deepest section
+ * current.
+ */
+export function currentNavPath(path: string, paths: string[]): string {
+  return (
+    paths
+      .filter((navPath) => pathIsOrUnder(path, navPath))
+      .sort((a, b) => b.length - a.length)[0] ?? ""
+  );
+}
+
+/**
  * buildNav turns the specs into the bar, with the routes the serving
  * composition cannot back removed. A group whose every child is hidden is
  * dropped; each section's label moves to its first visible item. jumpTargets

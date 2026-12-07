@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildNav, flattenRoutes, pathIsOrUnder, type NavRoute, type NavSpec } from "../src/lib/nav-tree.ts";
+import { buildNav, currentNavPath, flattenRoutes, pathIsOrUnder, type NavRoute, type NavSpec } from "../src/lib/nav-tree.ts";
 
 const table: NavRoute[] = [
   { path: "/", meta: { label: "Dashboard" } },
@@ -141,6 +141,23 @@ test("a section tab stays selected on pages beneath it", () => {
   ];
   for (const [path, navPath, want] of cases) {
     assert.equal(pathIsOrUnder(path, navPath), want, `${path} vs ${navPath}`);
+  }
+});
+
+// Guards the Organisation and Instance strips announcing two current pages:
+// /org/members lit Overview (`/org`) and Members at once.
+test("only the deepest matching entry is the current page", () => {
+  const orgItems = ["/org", "/org/members", "/org/audit"];
+  const cases: [path: string, paths: string[], want: string][] = [
+    ["/org/members", orgItems, "/org/members"],
+    ["/org/audit", orgItems, "/org/audit"],
+    ["/org", orgItems, "/org"],
+    ["/org/members/42", orgItems, "/org/members"],
+    ["/settings/extensions/marketplace", ["/settings/extensions/packages", "/settings/extensions/marketplace"], "/settings/extensions/marketplace"],
+    ["/account", orgItems, ""],
+  ];
+  for (const [path, paths, want] of cases) {
+    assert.equal(currentNavPath(path, paths), want, `${path} among ${paths.join(", ")}`);
   }
 });
 

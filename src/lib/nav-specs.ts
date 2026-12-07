@@ -62,7 +62,13 @@ export const settings: NavSpec = {
     },
     {
       label: "Connections & channels",
-      paths: ["/settings/extensions", "/settings/secret-engines", "/settings/credentials"],
+      paths: [
+        "/settings/extensions",
+        "/settings/extensions/packages",
+        "/settings/extensions/marketplace",
+        "/settings/secret-engines",
+        "/settings/credentials",
+      ],
     },
     { paths: ["/settings/status", "/settings/organisations", "/settings/authentication", "/settings/bundles"] },
   ],

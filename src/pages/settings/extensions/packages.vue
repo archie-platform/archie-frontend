@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import PageHeader from "@/base/PageHeader.vue";
 import { ReadError } from "@/components/ui/read-error";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
@@ -55,6 +56,7 @@ function selectKind(next: unknown): void {
 
 <template>
   <div>
+    <PageHeader title="Extension packages" />
     <ReadError v-if="kinds.error.value" :message="kinds.error.value" retry-label="Retry" @retry="kinds.reload" />
     <template v-else-if="active">
       <Tabs :model-value="active.kind" class="mb-4" @update:model-value="selectKind">

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { Plus } from "@lucide/vue";
 
+import PageHeader from "@/base/PageHeader.vue";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -89,6 +90,8 @@ function openUninstall(entry: CatalogueEntry): void {
 
 <template>
   <div>
+    <PageHeader title="Extension marketplace" />
+    <ReadError v-if="store.error" :message="store.error" retry-label="Retry" @retry="store.load" />
     <Collapsible v-if="org.instanceAdmin" class="mb-3" :default-open="!store.source.configured && !!store.catalogueError">
       <CollapsibleTrigger class="cursor-pointer text-caption text-fg-muted">
         Catalogue source<span v-if="store.source.default" class="ml-1.5">(Archipelago)</span><span v-else-if="store.source.source?.location" class="ml-1.5 font-mono text-fg-subtle">({{ store.source.source.location }})</span>

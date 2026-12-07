@@ -9,7 +9,7 @@ import {
 import { orgSpecs, settings, specs, unlisted } from "./nav-specs";
 
 export type { NavEntry,   NavNode } from "./nav-tree";
-export { pathIsOrUnder } from "./nav-tree";
+export { currentNavPath, pathIsOrUnder } from "./nav-tree";
 
 const table = flattenRoutes(routes as NavRouteNode[]);
 

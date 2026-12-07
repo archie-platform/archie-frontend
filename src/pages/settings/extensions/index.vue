@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { ChevronRight, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
 
+import PageHeader from "@/base/PageHeader.vue";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +22,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemGroup } from "@/components/ui/item";
 import { MoreMenu } from "@/components/ui/more-menu";
+import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
@@ -166,6 +168,8 @@ const tones = {
 
 <template>
   <div>
+    <PageHeader title="Extensions" />
+    <ReadError v-if="store.error" :message="store.error" retry-label="Retry" @retry="reload" />
     <Section>
       <div class="mb-2 flex justify-end">
         <Button size="icon-sm" variant="ghost" aria-label="New installation" title="New installation" @click="openInstallation()"><Plus /></Button>

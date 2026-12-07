@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
-import { hiddenPaths, orgNav, pathIsOrUnder, settingsNav } from "@/lib/nav";
+import { currentNavPath, hiddenPaths, orgNav, pathIsOrUnder, settingsNav } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
 import SettingsSaveBar from "./SettingsSaveBar.vue";
@@ -20,6 +20,12 @@ const items = computed(() =>
     ? orgNav(hiddenPaths(session.sections))
     : settingsNav(hiddenPaths(session.sections)),
 );
+const current = computed(() =>
+  currentNavPath(
+    route.path,
+    items.value.map((item) => item.path),
+  ),
+);
 
 </script>
 
@@ -34,7 +40,7 @@ const items = computed(() =>
         <li v-for="item in items" :key="item.path" class="contents">
           <RouterLink
             :to="item.path"
-            :aria-current="pathIsOrUnder(route.path, item.path) ? 'page' : undefined"
+            :aria-current="item.path === current ? 'page' : undefined"
             :class="
               cn(
                 'flex h-8 shrink-0 items-center rounded-md px-3 text-label whitespace-nowrap text-fg-muted transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
