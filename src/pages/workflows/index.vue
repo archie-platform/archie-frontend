@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -36,7 +37,6 @@ import { Input } from "@/components/ui/input";
 import { ReadError } from "@/components/ui/read-error";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Timestamp } from "@/components/ui/timestamp";
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
@@ -59,6 +59,18 @@ const startsMore = (row: WorkflowRow) => row.starts.slice(1);
 const lastTo = (row: WorkflowRow) => (row.last ? `/runs/${row.last.id}` : undefined);
 const versionLabel = (row: WorkflowRow) => (row.version ? `v${row.version}` : "");
 const stepsLabel = (row: WorkflowRow) => `${row.steps} ${row.steps === 1 ? "step" : "steps"}`;
+const lastAt = (row: WorkflowRow) => (row.last ? Date.parse(row.last.created_at) : 0);
+const publishedAt = (row: WorkflowRow) => (row.published ? Date.parse(row.published) : 0);
+
+const columns: DataTableColumn<WorkflowRow>[] = [
+  { id: "workflow", label: "Workflow", fixed: true, width: "auto", sort: (row) => row.name },
+  { id: "enabled", label: "Enabled", fixed: true, width: "5.5rem" },
+  { id: "starts", label: "Starts from", fixed: true, width: "10rem" },
+  { id: "steps", label: "Steps", width: "4.5rem", class: "tabular-nums", sort: (row) => row.steps },
+  { id: "last", label: "Last run", width: "9rem", sort: lastAt },
+  { id: "runs", label: "Runs", width: "8rem" },
+  { id: "published", label: "Published", width: "9rem", sort: publishedAt },
+];
 
 // A copy starts as a draft under a free name, so nothing is published until it is.
 async function copy(row: WorkflowRow): Promise<void> {
@@ -120,7 +132,7 @@ async function create(): Promise<void> {
   <div>
     <PageHeader title="Workflows">
       <ListFilter label="Filter workflows" fields="id, name, created_by, enabled, version" example="nameLIKEdeploy" />
-      <Button size="icon-sm" variant="ghost" aria-label="New workflow" title="New workflow" @click="creating = true"><Plus /></Button>
+      <Button size="sm" @click="creating = true"><Plus data-icon="inline-start" />New workflow</Button>
     </PageHeader>
 
     <ReadError v-if="error" class="mb-4" :message="error" retry-label="Retry" @retry="reload" />
@@ -137,59 +149,49 @@ async function create(): Promise<void> {
       </EmptyContent>
     </Empty>
 
-    <Table v-else-if="wide && rows.length" class="table-fixed" aria-label="Workflows">
-      <TableHeader>
-        <TableRow>
-          <TableHead class="w-[22%]">Workflow</TableHead>
-          <TableHead class="w-14"><span class="sr-only">Enabled</span></TableHead>
-          <TableHead class="w-[22%]">Starts from</TableHead>
-          <TableHead class="w-16">Steps</TableHead>
-          <TableHead class="w-[16%]">Last run</TableHead>
-          <TableHead class="w-[16%]">Runs</TableHead>
-          <TableHead class="w-40">Published</TableHead>
-          <TableHead class="w-24"><span class="sr-only">Actions</span></TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <ContextMenu v-for="row in rows" :key="row.id">
-          <ContextMenuTrigger as-child>
-            <TableRow class="cursor-pointer align-middle" @click="open(row.id)">
-              <TableCell class="whitespace-normal">
-                <span class="flex min-w-0 items-center gap-2">
-                  <RouterLink :to="`/workflows/${row.id}`" class="min-w-0 truncate font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring" @click.stop>{{ row.name }}</RouterLink>
-                  <span class="shrink-0 text-caption text-fg-subtle">{{ versionLabel(row) }}</span>
-                  <Badge v-if="row.draft" variant="outline" class="shrink-0">Draft</Badge>
-                </span>
-              </TableCell>
-              <TableCell @click.stop @keydown.stop>
-                <Switch v-if="row.version" size="sm" :model-value="row.enabled" :aria-label="`${row.name} enabled`" @update:model-value="setEnabled(row, $event)" />
-              </TableCell>
-              <TableCell class="whitespace-normal">
-                <span v-if="startsText(row)" class="flex min-w-0 items-center gap-1.5">
-                  <span class="truncate">{{ startsText(row) }}</span>
-                  <Badge v-if="startsMore(row).length" variant="secondary" :title="startsMore(row).join('\n')">+{{ startsMore(row).length }}</Badge>
-                </span>
-                <span v-else-if="triggersKnown" class="text-fg-subtle">Manual</span>
-              </TableCell>
-              <TableCell class="tabular-nums">{{ row.steps }}</TableCell>
-              <TableCell><WorkflowLastRun :to="lastTo(row)" :state="row.last?.state" :tone="row.last && stateTone(row.last.state)" :at="row.last?.created_at" :running="row.running" :known="runsKnown" /></TableCell>
-              <TableCell><WorkflowDelivery :counts="{ completed: row.succeeded }" :runs="row.runs" /><span v-if="!row.runs && runsKnown" class="text-caption text-fg-subtle">No runs</span></TableCell>
-              <TableCell class="whitespace-normal">
-                <span class="flex flex-col gap-0.5"><Timestamp :at="row.published" /><UserReference v-if="row.by" :id="row.by" class="truncate text-caption" /></span>
-              </TableCell>
-              <TableCell class="text-right">
-                <WorkflowRowActions :id="row.id" :name="row.name" :yaml="row.body" :published="!!row.version" :enabled="row.enabled" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />
-              </TableCell>
-            </TableRow>
-          </ContextMenuTrigger>
-          <ContextMenuContent class="min-w-40">
-            <ContextMenuItem v-if="row.version" @select="openRuns(row.name)"><ListChecks />Open runs</ContextMenuItem>
-            <ContextMenuItem @select="copy(row)"><Copy />Duplicate</ContextMenuItem>
-            <ContextMenuItem variant="destructive" @select="deleting = row"><Trash2 />{{ row.version ? "Delete" : "Discard" }}</ContextMenuItem>
-          </ContextMenuContent>
-        </ContextMenu>
-      </TableBody>
-    </Table>
+    <DataTable
+      v-else-if="wide && rows.length"
+      :columns="columns"
+      :rows="rows"
+      :row-key="(row) => row.id"
+      :row-link="(row) => `/workflows/${row.id}`"
+      :row-label="(row) => row.name"
+      storage-key="workflows"
+    >
+      <template #cell-workflow="{ row }">
+        <span class="font-medium">{{ row.name }}</span>
+        <span class="ml-1.5 text-caption text-fg-subtle">{{ versionLabel(row) }}</span>
+        <Badge v-if="row.draft" variant="outline" class="ml-1.5">Draft</Badge>
+      </template>
+      <template #cell-enabled="{ row }">
+        <Switch v-if="row.version" size="sm" :model-value="row.enabled" :aria-label="`${row.name} enabled`" @click.stop @keydown.stop @update:model-value="setEnabled(row, $event)" />
+      </template>
+      <template #cell-starts="{ row }">
+        <span v-if="startsText(row)" class="flex min-w-0 items-center gap-1.5">
+          <span class="truncate">{{ startsText(row) }}</span>
+          <Badge v-if="startsMore(row).length" variant="secondary" :title="startsMore(row).join('\n')">+{{ startsMore(row).length }}</Badge>
+        </span>
+        <span v-else-if="triggersKnown" class="text-fg-subtle">Manual</span>
+      </template>
+      <template #cell-steps="{ row }">{{ row.steps }}</template>
+      <template #cell-last="{ row }">
+        <WorkflowLastRun :to="lastTo(row)" :state="row.last?.state" :tone="row.last && stateTone(row.last.state)" :at="row.last?.created_at" :running="row.running" :known="runsKnown" />
+      </template>
+      <template #cell-runs="{ row }">
+        <WorkflowDelivery :counts="{ completed: row.succeeded }" :runs="row.runs" /><span v-if="!row.runs && runsKnown" class="text-caption text-fg-subtle">No runs</span>
+      </template>
+      <template #cell-published="{ row }">
+        <span class="flex flex-col gap-0.5"><Timestamp :at="row.published" /><UserReference v-if="row.by" :id="row.by" class="truncate text-caption" /></span>
+      </template>
+      <template #actions="{ row }">
+        <WorkflowRowActions :id="row.id" :name="row.name" :yaml="row.body" :published="!!row.version" :enabled="row.enabled" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />
+      </template>
+      <template #menu="{ row }">
+        <ContextMenuItem v-if="row.version" @select="openRuns(row.name)"><ListChecks />Open runs</ContextMenuItem>
+        <ContextMenuItem @select="copy(row)"><Copy />Duplicate</ContextMenuItem>
+        <ContextMenuItem variant="destructive" @select="deleting = row"><Trash2 />{{ row.version ? "Delete" : "Discard" }}</ContextMenuItem>
+      </template>
+    </DataTable>
 
     <ul v-else-if="rows.length" class="flex flex-col gap-2" aria-label="Workflows">
       <li v-for="row in rows" :key="row.id">
