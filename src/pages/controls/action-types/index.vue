@@ -2,6 +2,7 @@
 import { ref } from "vue";
 
 import ListFilter from "@/base/ListFilter.vue";
+import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -53,9 +54,9 @@ async function reset(c: ActionType): Promise<void> {
 
 <template>
   <div>
-    <div class="mb-3 flex justify-end">
+    <PageHeader title="Action types">
       <ListFilter label="Filter action types" fields="connector, action, target_kind, environment, level, default, decisions, count" example="connector=mistral" />
-    </div>
+    </PageHeader>
     <p v-if="resetError" role="alert" class="mb-2 text-caption text-danger">{{ resetError }}</p>
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <Skeleton v-else-if="!data" class="h-16 w-full" />

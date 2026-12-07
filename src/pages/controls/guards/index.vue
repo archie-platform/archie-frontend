@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
 import ListFilter from "@/base/ListFilter.vue";
+import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -47,9 +48,11 @@ const guardColumns: DataTableColumn<Guard>[] = [
 
 <template>
   <div>
-    <div class="mb-3 flex justify-end">
+    <PageHeader title="Guards">
+      <Button as-child variant="ghost" size="sm"><RouterLink :to="{ path: '/settings/extensions', query: { tab: 'packages', kind: 'guards' } }">Manage</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions', query: { tab: 'marketplace', kind: 'guards' } }">Browse</RouterLink></Button>
       <ListFilter label="Filter guards" :fields="fields" example="state=running" />
-    </div>
+    </PageHeader>
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <Skeleton v-else-if="!data" class="h-16 w-full" />
     <DataTable
@@ -80,6 +83,7 @@ const guardColumns: DataTableColumn<Guard>[] = [
           <Timestamp :at="row.latest.at" /><template v-if="row.latest.model"> · {{ row.latest.model }}</template><template v-if="row.latest.answer"> · {{ row.latest.answer }}</template>
           <Badge v-if="row.latest.trusted === false" variant="warn" class="ml-1">Not trusted</Badge>
         </span>
+        <span v-else class="text-caption text-fg-subtle">–</span>
       </template>
       <template #actions="{ row }">
         <Button
@@ -97,9 +101,5 @@ const guardColumns: DataTableColumn<Guard>[] = [
         </Empty>
       </template>
     </DataTable>
-    <div class="mt-3 flex flex-wrap gap-4 text-caption text-fg-muted">
-      <RouterLink class="underline" :to="{ path: '/settings/extensions', query: { tab: 'packages', kind: 'guards' } }">Manage guards</RouterLink>
-      <RouterLink class="underline" :to="{ path: '/settings/extensions', query: { tab: 'marketplace', kind: 'guards' } }">Browse guard extensions</RouterLink>
-    </div>
   </div>
 </template>

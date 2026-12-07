@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CodeTextarea } from "@/components/ui/code-textarea";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -84,18 +85,20 @@ function discard(): void {
       <p v-if="old.data.value" class="mb-2 text-caption text-fg-muted">
         <Timestamp :at="old.data.value.created_at" /><template v-if="old.data.value.created_by"> by <UserReference :id="old.data.value.created_by" /></template>
       </p>
-      <Textarea :model-value="old.data.value?.body ?? ''" readonly class="min-h-60" :class="!prose && 'font-mono'" :aria-label="`${title}, version ${picked}`" />
+      <CodeTextarea v-if="!prose" :model-value="old.data.value?.body ?? ''" readonly class="min-h-60" :aria-label="`${title}, version ${picked}`" />
+      <Textarea v-else :model-value="old.data.value?.body ?? ''" readonly class="min-h-60" :aria-label="`${title}, version ${picked}`" />
     </template>
     <template v-else>
       <p v-if="latest.data.value.version" class="mb-2 text-caption text-fg-muted">
         <Timestamp :at="latest.data.value.created_at" /><template v-if="latest.data.value.created_by"> by <UserReference :id="latest.data.value.created_by" /></template>
       </p>
       <p v-if="prose" class="mb-2 text-caption text-fg-muted">One rule per line. The policy guard judges every action against these.</p>
-      <Textarea v-model="text" class="min-h-60" :class="!prose && 'font-mono'" :spellcheck="prose" :aria-label="title" />
+      <CodeTextarea v-if="!prose" v-model="text" class="min-h-60" :aria-label="title" />
+      <Textarea v-else v-model="text" class="min-h-60" spellcheck :aria-label="title" />
       <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
         <p v-if="publishError" role="alert" class="mr-auto text-caption text-danger">{{ publishError }}</p>
-        <Button size="sm" variant="outline" :disabled="!edited || busy" @click="discard">Discard</Button>
-        <Button size="sm" :disabled="!edited || busy" @click="publish">Publish</Button>
+        <Button size="sm" variant="outline" :disabled="!edited || busy" :aria-label="`Discard ${title}`" @click="discard">Discard</Button>
+        <Button size="sm" :disabled="!edited || busy" :aria-label="`Publish ${title}`" @click="publish">Publish</Button>
       </div>
     </template>
   </Section>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from "@/base/PageHeader.vue";
 import PolicyText from "@/controls/PolicyText.vue";
 
 definePage({
@@ -21,6 +22,7 @@ definePage({
 
 <template>
   <div>
+    <PageHeader title="Controls" />
     <PolicyText kind="hard-rules" title="Hard rules" />
     <PolicyText kind="change-request" title="Change-request rules" />
     <PolicyText kind="basic" title="Basic policy" />
