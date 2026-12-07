@@ -21,6 +21,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
+import { useDetailName } from "@/lib/detail-name";
 import { usePoll, useRead } from "@/lib/use-read";
 import { useWorkflowsStore } from "@/stores/workflows";
 import WorkflowEditor from "@/workflows/WorkflowEditor.vue";
@@ -61,6 +62,8 @@ onMounted(() => {
 const stored = computed(() => workflows.collection.definitions.find((d) => d.id === selected.value));
 const draft = computed(() => workflows.drafts.some((d) => d.id === selected.value));
 const name = computed(() => stored.value?.name ?? workflows.drafts.find((d) => d.id === selected.value)?.name ?? "");
+// The breadcrumb says the workflow's name, not the address it happens to have.
+useDetailName(() => name.value);
 const known = computed(() => !!stored.value || draft.value);
 const loaded = computed(() => !!workflows.state.resource);
 // A workflow that was open and is gone has been deleted: back to the list.

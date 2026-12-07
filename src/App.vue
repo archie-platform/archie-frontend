@@ -25,6 +25,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { layoutComponent, resolveLayout } from "@/layouts";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { hiddenPaths, navTree } from "@/lib/nav";
+import { detailName } from "@/lib/detail-name";
 import { pageTitle } from "@/lib/page-title";
 import { useSessionStore } from "@/stores/session";
 import { Toaster } from "vue-sonner";
@@ -44,6 +45,9 @@ const sectionLink = computed(() =>
 );
 const detailCrumb = computed(() => {
   if (route.meta.nav !== false || !("id" in route.params) || !route.params.id) return "";
+  // The record's own name when the page named it, else the address. A run's
+  // truncated id is all a run has, and its page title carries the workflow.
+  if (detailName.value) return detailName.value;
   const id = String(route.params.id);
   return route.name === "run" ? id.slice(0, 8) : id;
 });

@@ -28,6 +28,7 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
 import { emptyValue } from "@/lib/format";
+import { useDetailName } from "@/lib/detail-name";
 import { usePoll, useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 import { stateLabel, stateTone } from "@/runs/state";
@@ -60,8 +61,74 @@ const details = computed(() => {
     { label: "Proposal", value: p.id, mono: true },
   ];
 });
-const evidence = computed(() => (data.value && !emptyValue(data.value.evidence) ? JSON.stringify(data.value.evidence, null, 2) : ""));
-const change = computed(() => (data.value && !emptyValue(data.value.change) ? JSON.stringify(data.value.change, null, 2) : ""));
+useDetailName(() => data.value?.title);
+
+// What a proposal carries is the server's shape, and the operator is being
+// asked to approve it, so each kind is read out rather than dumped: the
+// workflow it would publish, the policy it would add, and how it was built.
+// A shape this page does not know says so and keeps its payload behind one
+// click, instead of putting escaped JSON on the primary surface.
+const shown = (value: unknown) => (emptyValue(value) ? "" : JSON.stringify(value, null, 2));
+
+// The wire's policy kinds, in the words the Controls pages use for them.
+const POLICY_KINDS: Record<string, string> = {
+  hard_rules: "Hard rules",
+  change_request: "Change-request rules",
+  basic: "Basic policy",
+};
+
+interface ProposedChange {
+  name?: string;
+  purpose?: string;
+  workflow?: string;
+  policy?: string;
+  policy_kind?: string;
+}
+const change = computed<ProposedChange | undefined>(() => {
+  const value = data.value?.change;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as ProposedChange) : undefined;
+});
+const changeFields = computed(() => {
+  const c = change.value;
+  if (!c) return [];
+  return [
+    ...(c.name ? [{ label: "Workflow", value: c.name }] : []),
+    ...(c.purpose ? [{ label: "Purpose", value: c.purpose }] : []),
+    ...(c.policy_kind ? [{ label: "Policy", value: POLICY_KINDS[c.policy_kind] ?? c.policy_kind }] : []),
+  ];
+});
+const changeCode = computed(() => change.value?.workflow ?? change.value?.policy ?? "");
+const changeIsYaml = computed(() => !!change.value?.workflow);
+const changeUnknown = computed(() => !!data.value?.change && !changeCode.value);
+
+const connected = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map((item) => String(item)) : [];
+const listWords = (items: string[]): string =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+interface ProposalEvidence {
+  starter?: string;
+  adapted?: boolean;
+  connected?: unknown[];
+}
+const evidence = computed<ProposalEvidence | undefined>(() => {
+  const value = data.value?.evidence;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as ProposalEvidence) : undefined;
+});
+const evidenceLine = computed(() => {
+  const e = evidence.value;
+  if (!e) return "";
+  const parts = [
+    e.starter ? `Built from the ${e.starter} starter${e.adapted ? ", adapted for this organisation" : ""}.` : "",
+    connected(e.connected).length ? `Uses ${listWords(connected(e.connected))}.` : "",
+  ];
+  return parts.filter(Boolean).join(" ");
+});
+const evidenceUnknown = computed(() => !!data.value?.evidence && !evidenceLine.value);
+const rawEvidence = ref(false);
+const rawChange = ref(false);
+const rawChangeCode = computed(() => shown(data.value?.change));
+const rawEvidenceCode = computed(() => shown(data.value?.evidence));
 
 const busy = ref(false);
 const actionError = ref("");
@@ -111,7 +178,14 @@ async function reject(): Promise<void> {
           </template>
         </MetadataList>
       </Section>
-      <Section v-if="evidence" title="Evidence"><CodeView :code="evidence" /></Section>
+      <Section v-if="evidenceLine || evidenceUnknown" title="Evidence">
+        <p v-if="evidenceLine" class="text-label">{{ evidenceLine }}</p>
+        <template v-else>
+          <p class="mb-2 text-caption text-fg-muted">This page does not read this proposal's evidence.</p>
+          <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" @click="rawEvidence = !rawEvidence">{{ rawEvidence ? "Hide" : "Show" }} evidence</Button>
+          <CodeView v-if="rawEvidence" class="mt-2" :code="rawEvidenceCode" />
+        </template>
+      </Section>
       <Section v-if="data.trigger" title="Trigger">
         <MetadataList
           :rows="[
@@ -141,7 +215,15 @@ async function reject(): Promise<void> {
         </template>
         <Empty v-else><EmptyHeader><EmptyTitle>Not tested</EmptyTitle></EmptyHeader></Empty>
       </Section>
-      <Section v-if="change" title="Change"><CodeView :code="change" /></Section>
+      <Section v-if="change" title="Change">
+        <MetadataList v-if="changeFields.length" :rows="changeFields" class="mb-3" />
+        <CodeView v-if="changeCode" :code="changeCode" :lang="changeIsYaml ? 'yaml' : 'text'" />
+        <template v-if="changeUnknown">
+          <p class="mb-2 text-caption text-fg-muted">This page does not read this kind of change.</p>
+          <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" @click="rawChange = !rawChange">{{ rawChange ? "Hide" : "Show" }} change</Button>
+          <CodeView v-if="rawChange" class="mt-2" :code="rawChangeCode" />
+        </template>
+      </Section>
       <Section v-if="data.actions.length" title="Actions">
         <ol class="divide-y divide-border">
           <li v-for="action in data.actions" :key="action.seq" class="space-y-1 py-3">
