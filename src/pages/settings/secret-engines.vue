@@ -18,7 +18,7 @@ import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ReadError } from "@/components/ui/read-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSecretEnginesStore, type SecretEngine } from "@/stores/secret-engines";
@@ -50,19 +50,14 @@ const columns: DataTableColumn<SecretEngine>[] = [
       <Skeleton class="h-8 w-full" />
       <Skeleton class="h-8 w-full" />
     </div>
+    <Empty v-else-if="!store.engines.length">
+      <EmptyHeader><EmptyTitle>No secret engines</EmptyTitle></EmptyHeader>
+      <EmptyContent><Button as-child variant="outline" size="sm"><RouterLink :to="marketplace">Browse</RouterLink></Button></EmptyContent>
+    </Empty>
     <DataTable v-else :columns="columns" :rows="store.engines" :row-key="(engine) => engine.name" storage-key="secret-engines">
       <template #cell-name="{ row }"><span class="font-mono text-label font-medium">{{ row.name }}</span></template>
       <template #cell-version="{ row }"><span class="font-mono">{{ row.version || "–" }}</span></template>
       <template #cell-source="{ row }"><Badge :variant="row.managed ? 'outline' : 'idle'">{{ row.managed ? "Catalogue" : "By path" }}</Badge></template>
-      <template #empty>
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No secret engines</EmptyTitle>
-            <EmptyDescription>Extensions read secrets through an engine.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent><Button as-child variant="outline" size="sm"><RouterLink :to="marketplace">Browse secret engines</RouterLink></Button></EmptyContent>
-        </Empty>
-      </template>
     </DataTable>
   </div>
 </template>
