@@ -1,11 +1,12 @@
 <script setup lang="ts">
+// The server reports the organisations section false because it offers no
+// writes; declaring it here would drop the page from the Instance strip.
 definePage({
   name: "settings-organisations",
   meta: {
     navPath: "/settings",
     settings: true,
     label: "Organisations",
-    section: "organisations",
     description: "The organisations on this instance, and which one is active.",
   },
 });
