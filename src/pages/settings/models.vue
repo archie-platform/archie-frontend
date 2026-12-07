@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Section } from "@/components/ui/section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Spinner } from "@/components/ui/spinner";
 import { SuggestInput } from "@/components/ui/suggest-input";
@@ -347,44 +348,53 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
 
     <p v-if="!hasModels && !models.error.value" class="flex items-center gap-2 text-label text-fg-muted" role="status"><Spinner />Loading models…</p>
 
-    <Section v-else-if="hasModels" title="Aliases">
+    <Section v-else-if="hasModels" title="Aliases" description="A name workflows and chat ask for, resolved to one provider's model.">
       <template #action>
-        <Button size="icon-sm" variant="ghost" aria-label="Add alias" title="Add alias" :disabled="!hasModels" @click="addingAlias = true"><Plus /></Button>
+        <Button size="sm" variant="outline" :disabled="!hasModels" @click="addingAlias = true"><Plus data-icon="inline-start" />Add alias</Button>
       </template>
       <p v-if="!storedAlias('default')?.model" class="pb-1 text-caption text-warn" role="alert">Set the default alias.</p>
-      <SettingRow v-for="alias in aliases" :key="alias" :label="alias" :for="`model-${alias}`">
-        <div class="flex flex-wrap items-center gap-2">
-          <Select :model-value="aliasField(alias).provider_id" :disabled="store.savingDrafts || !!aliasBusy" @update:model-value="(value) => editAlias(alias, 'provider_id', String(value ?? ''))">
-            <SelectTrigger class="w-40 font-mono" :aria-label="`${alias} provider`"><SelectValue placeholder="Provider" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="provider in providerList" :key="provider.id" :value="provider.id">{{ storedProviderName(provider) }}</SelectItem>
-            </SelectContent>
-          </Select>
-          <SuggestInput
-            :id="`model-${alias}`"
-            :model-value="aliasField(alias).model"
-            :options="modelIds(alias)"
-            :describe="(id: string) => describeModel(alias, id)"
-            :disabled="store.savingDrafts || !!aliasBusy"
-            class="min-w-36 flex-1 font-mono"
-            placeholder="Model"
-            :aria-label="`${alias} model`"
-            @update:model-value="(value) => editAlias(alias, 'model', String(value))"
-          />
-          <span class="ml-auto flex items-center gap-1">
+      <div v-for="alias in aliases" :key="alias" class="border-b border-border py-3 first:pt-0 last:border-0 last:pb-0">
+        <div class="mb-2 flex flex-wrap items-center gap-2">
+          <h3 class="font-mono text-label font-medium">{{ alias }}</h3>
+          <div class="ml-auto flex items-center gap-1">
             <Button variant="outline" size="sm" :disabled="store.savingDrafts || !!aliasBusy || !aliasField(alias).provider_id || !aliasField(alias).model" @click="testAlias(alias)">Test</Button>
-            <Button v-if="alias !== 'default' || storedAlias(alias)?.model" variant="ghost" size="icon-sm" :aria-label="`Remove alias ${alias}`" :title="`Remove alias ${alias}`" :disabled="store.savingDrafts || !!aliasBusy || (!!storedAlias(alias)?.model && store.changesFor(aliasKind(alias)).length > 0)" @click="removeAlias(alias)"><Trash2 /></Button>
-          </span>
+            <Button v-if="alias !== 'default' || storedAlias(alias)?.model" variant="ghost" size="sm" class="text-danger" :aria-label="`Remove alias ${alias}`" :title="`Remove alias ${alias}`" :disabled="store.savingDrafts || !!aliasBusy || (!!storedAlias(alias)?.model && store.changesFor(aliasKind(alias)).length > 0)" @click="removeAlias(alias)"><Trash2 data-icon="inline-start" /><span class="max-sm:sr-only">Remove</span></Button>
+          </div>
         </div>
+        <FieldGroup class="grid gap-2 sm:grid-cols-2">
+          <Field>
+            <FieldLabel :for="`provider-${alias}`">Provider</FieldLabel>
+            <Select :model-value="aliasField(alias).provider_id" :disabled="store.savingDrafts || !!aliasBusy" @update:model-value="(value) => editAlias(alias, 'provider_id', String(value ?? ''))">
+              <SelectTrigger :id="`provider-${alias}`" class="w-full font-mono" :aria-label="`${alias} provider`"><SelectValue placeholder="Provider" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="provider in providerList" :key="provider.id" :value="provider.id">{{ storedProviderName(provider) }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel :for="`model-${alias}`">Model</FieldLabel>
+            <SuggestInput
+              :id="`model-${alias}`"
+              :model-value="aliasField(alias).model"
+              :options="modelIds(alias)"
+              :describe="(id: string) => describeModel(alias, id)"
+              :disabled="store.savingDrafts || !!aliasBusy"
+              class="w-full font-mono"
+              placeholder="Model"
+              :aria-label="`${alias} model`"
+              @update:model-value="(value) => editAlias(alias, 'model', String(value))"
+            />
+          </Field>
+        </FieldGroup>
         <p v-if="tested[alias]" role="status" class="pt-1.5 text-caption text-ok">{{ tested[alias] }}</p>
         <p v-if="foundError(alias)" role="alert" class="pt-1.5 text-caption text-warn">{{ foundError(alias) }}</p>
         <p v-if="aliasError[alias]" role="alert" class="pt-1.5 text-caption text-danger">{{ aliasError[alias] }}</p>
-      </SettingRow>
+      </div>
     </Section>
 
     <Section v-if="hasProviders" title="Providers">
       <template #action>
-        <Button size="icon-sm" variant="ghost" aria-label="Add provider" title="Add provider" :disabled="!classNames.length" @click="addingProvider = true"><Plus /></Button>
+        <Button size="sm" variant="outline" :disabled="!classNames.length" @click="addingProvider = true"><Plus data-icon="inline-start" />Add provider</Button>
       </template>
       <Accordion type="multiple">
         <AccordionItem v-for="provider in providerList" :key="provider.id" :value="provider.id">
