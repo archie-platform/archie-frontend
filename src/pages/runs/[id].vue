@@ -9,6 +9,7 @@ definePage({
   },
 });
 
+import { ChevronRight } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 
@@ -17,6 +18,7 @@ import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CodeBlockCopyButton } from "@/components/ui/code-block";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { MetadataList } from "@/components/ui/metadata-list";
 import { ReadError } from "@/components/ui/read-error";
@@ -292,8 +294,15 @@ const alone = computed(() => {
             <p v-if="stage.summary" class="text-label whitespace-pre-wrap">{{ stage.summary }}</p>
             <p v-if="stage.error" class="text-caption text-danger">{{ stage.error }}</p>
             <template v-if="transcripts.get(stage.name)">
-              <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" :aria-expanded="openTranscripts.has(stage.name)" @click="toggleTranscript(stage.name)">Transcript</Button>
-              <AgentTranscript v-if="openTranscripts.has(stage.name)" :entries="transcripts.get(stage.name) ?? []" />
+              <Collapsible :open="openTranscripts.has(stage.name)" @update:open="toggleTranscript(stage.name)">
+                <CollapsibleTrigger as-child>
+                  <Button variant="ghost" size="sm" class="group -ml-2 px-2 text-caption font-normal text-fg-muted">
+                    <ChevronRight class="transition-transform group-data-[state=open]/button:rotate-90" />
+                    Transcript
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent><AgentTranscript :entries="transcripts.get(stage.name) ?? []" /></CollapsibleContent>
+              </Collapsible>
             </template>
           </li>
         </ol>
@@ -301,8 +310,15 @@ const alone = computed(() => {
       <Section v-if="data.run.finished_at || result" title="Result">
         <template v-if="result">
           <MetadataList v-if="outcome.length" :rows="outcome" />
-          <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" :aria-expanded="rawResult" @click="rawResult = !rawResult">Raw result</Button>
-          <CodeView v-if="rawResult" :code="result" lang="json" />
+          <Collapsible v-model:open="rawResult">
+            <CollapsibleTrigger as-child>
+              <Button variant="ghost" size="sm" class="group -ml-2 px-2 text-caption font-normal text-fg-muted">
+                <ChevronRight class="transition-transform group-data-[state=open]/button:rotate-90" />
+                Raw result
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent><CodeView :code="result" lang="json" class="mt-2" /></CollapsibleContent>
+          </Collapsible>
         </template>
         <Empty v-else><EmptyHeader><EmptyTitle>No output</EmptyTitle></EmptyHeader></Empty>
       </Section>

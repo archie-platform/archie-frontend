@@ -10,9 +10,11 @@ const failed = ref("");
 
 onMounted(() => void orgStore.loadOrg().catch((cause) => (failed.value = describeError(cause, errors.common.unknown))));
 
-const name = computed(() => orgStore.orgs.find((o) => o.id === orgStore.homeOrg)?.name ?? (failed.value ? errors.components.org.unavailable : "Loading…"));
+// A failed read leaves the name unknown, and an unknown name is no crumb: the
+// shell already says Archie is not answering.
+const name = computed(() => orgStore.orgs.find((o) => o.id === orgStore.homeOrg)?.name ?? (failed.value ? "" : "Loading…"));
 </script>
 
 <template>
-  <span class="max-w-40 truncate px-2 text-label font-medium max-sm:max-w-20" :title="failed || undefined" :aria-label="`Organisation: ${name}`">{{ name }}</span>
+  <span v-if="name" class="max-w-40 truncate px-2 text-label font-medium max-sm:max-w-20" :title="failed || undefined" :aria-label="`Organisation: ${name}`">{{ name }}</span>
 </template>

@@ -6,7 +6,7 @@ import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/components/ui/sidebar/utils";
-import { activeNavPath, navTree } from "@/lib/nav";
+import { currentNavPath, activeNavPath, navTree } from "@/lib/nav";
 import { navIcons } from "@/lib/nav-icons";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +16,18 @@ const route = useRoute();
 const { open, toggleSidebar, isMobile } = useSidebar();
 
 const nodes = computed(() => navTree(props.hidden));
+// The entry a link points at, for the highlight.
 const activePath = computed(() =>
   typeof route.meta.navPath === "string" ? route.meta.navPath : activeNavPath(route.path),
+);
+// The page itself, for aria-current: a sidebar link claims to be the current
+// page only when it is the deepest entry the address sits under, so the group a
+// page belongs to does not claim to be that page.
+const currentPath = computed(() =>
+  currentNavPath(
+    route.path,
+    nodes.value.flatMap((node) => (node.kind === "link" ? [node.entry.path] : node.items.map((item) => item.path))),
+  ),
 );
 </script>
 
@@ -63,7 +73,7 @@ const activePath = computed(() =>
                 <TooltipTrigger as-child>
                   <RouterLink
                     :to="entry.path"
-                    :aria-current="entry.path === activePath ? 'page' : undefined"
+                    :aria-current="entry.path === currentPath ? 'page' : undefined"
                     :aria-label="open ? undefined : entry.label"
                     :class="
                       cn(

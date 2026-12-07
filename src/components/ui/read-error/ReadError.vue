@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { Alert, AlertDescription } from "../alert";
 import { Button } from "../button";
+import { unreachable } from "@/lib/reachability";
 
 /**
  * The one read-error presentation: a destructive Alert where the data would
  * be, with a Retry when a reload exists. Emits retry when the button is used.
+ * While Archie is not answering, the shell says so once and every panel that
+ * failed for that reason stays quiet.
  */
 defineProps<{ message: string; retryLabel?: string }>();
 const emit = defineEmits<{ retry: [] }>();
 </script>
 
 <template>
-  <Alert variant="destructive">
+  <Alert v-if="!unreachable" variant="destructive">
     <AlertDescription class="flex flex-wrap items-center gap-2">
       <span class="min-w-0 flex-1">{{ message }}</span>
       <slot />

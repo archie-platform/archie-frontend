@@ -2,6 +2,7 @@
 // through api.* below, and every api.* method goes through send(), so the CSRF
 // header, the Content-Type, the request timeout, and the error shape live in
 // this one file.
+import { noteReachability } from "./reachability.ts";
 import { streamStateFor, type StreamState } from "./stream-state.ts";
 import { streamURL } from "./stream-url.ts";
 import { errors } from "../copy/errors/index.ts";
@@ -44,34 +45,40 @@ function qs(params?: QueryParams): string {
   return s ? `?${s}` : "";
 }
 
-// errorMessage prefers what the server actually said. The server answers these
-// with http.Error, i.e. a plain-text reason -- "task is not awaiting
-// approval", "max retries reached (3/3)", "Content-Type must be
-// application/json" -- and discarding it in favour of "409 Conflict" throws
-// away the only part an operator can act on. Only a text/plain body is read:
-// a proxy's HTML error page must not pass through as the reason.
-async function errorMessage(res: Response): Promise<string> {
+// errorOutcome is what a failed response says, and whether Archie itself said
+// it. The server answers these with http.Error, i.e. a plain-text reason --
+// "task is not awaiting approval", "max retries reached (3/3)",
+// "Content-Type must be application/json" -- and discarding it in favour of
+// "409 Conflict" throws away the only part an operator can act on. Only a
+// text/plain body is read: a proxy's HTML error page must not pass through as
+// the reason.
+//
+// A status with no reason attached did not come from the binary, which always
+// explains itself, so it is the shape of a restart: whatever sits in front of
+// Archie is answering for it.
+async function errorOutcome(res: Response): Promise<{ message: string; reached: boolean }> {
   const type = res.headers.get("Content-Type") ?? "";
   // The single binary answers with an RFC 9457 problem whose detail is the
   // reason.
   if (type.includes("application/problem+json")) {
     try {
       const detail = ((await res.json()) as { detail?: unknown }).detail;
-      if (typeof detail === "string" && detail) return detail.slice(0, 200);
+      if (typeof detail === "string" && detail) return { message: detail.slice(0, 200), reached: true };
     } catch {
       // Unreadable problem; fall through to the status.
     }
-    return `${res.status} ${res.statusText}`;
-  }
-  if (type.includes("text/plain")) {
+  } else if (type.includes("text/plain")) {
     try {
       const body = (await res.text()).trim();
-      if (body) return body.split("\n")[0].slice(0, 200);
+      if (body) return { message: body.split("\n")[0].slice(0, 200), reached: true };
     } catch {
       // Body already consumed or unreadable; fall through to the status.
     }
   }
-  return `${res.status} ${res.statusText}`;
+  if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
+    return { message: errors.common.restarting, reached: false };
+  }
+  return { message: errors.common.noReason(res.status), reached: true };
 }
 
 let authenticationStateHandler: ((required: boolean) => void) | undefined;
@@ -137,10 +144,16 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   } catch (cause) {
     // A caller's own abort (stopping a chat turn) is not a failure to report.
     if (cause instanceof Error && cause.name === "AbortError") throw cause;
+    noteReachability(false);
     throw new ApiError(errors.common.network, 0);
   }
   authenticationStateHandler?.(res.status === 401);
-  if (!res.ok) throw new ApiError(await errorMessage(res), res.status);
+  if (!res.ok) {
+    const outcome = await errorOutcome(res);
+    noteReachability(outcome.reached);
+    throw new ApiError(outcome.message, res.status);
+  }
+  noteReachability(true);
   return res;
 }
 

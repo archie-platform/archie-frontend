@@ -9,7 +9,11 @@ import { computed, ref } from "vue";
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{ modelValue?: string }>();
+const props = defineProps<{
+  modelValue?: string;
+  /** Spell checks the text: on for the plain-language rules, off for code. */
+  spellcheck?: boolean;
+}>();
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: string): void;
@@ -44,7 +48,7 @@ function follow(event: Event): void {
       v-bind="$attrs"
       :value="modelValue"
       wrap="off"
-      spellcheck="false"
+      :spellcheck="props.spellcheck ?? false"
       class="block w-full resize-none bg-transparent py-2 pr-2.5 pl-12 font-mono text-label leading-5 text-foreground outline-none"
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
       @scroll="follow"

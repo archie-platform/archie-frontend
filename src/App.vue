@@ -18,6 +18,8 @@ import Logo from "@/components/topbar/Logo.vue";
 import ConnectionPill from "@/components/topbar/ConnectionPill.vue";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { unreachable } from "@/lib/reachability";
 import { Card } from "@/components/ui/card";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { layoutComponent, resolveLayout } from "@/layouts";
@@ -53,6 +55,9 @@ void router.isReady().then(() => {
   routerReady.value = true;
 });
 const main = ref<HTMLElement | null>(null);
+// A fresh page asks every panel again, which is the only thing that fills the
+// ones the restart emptied.
+const reload = () => window.location.reload();
 // A page the caller may not open is not reachable by URL either: the nav drops
 // it, so a bookmark or a chat link must not land on a form whose saves the
 // control plane refuses.
@@ -137,6 +142,15 @@ watch(() => accounts.status?.user, (user) => {
             <span><AccountMenu /></span>
           </div>
         </header>
+        <!-- Archie not answering is one fact about the deployment, not one per
+             panel, so it is said once here and the panels it emptied stay
+             quiet until it is back. -->
+        <Alert v-if="unreachable" variant="destructive" class="rounded-none border-x-0">
+          <AlertDescription class="flex flex-wrap items-center gap-2">
+            <span class="min-w-0 flex-1 text-label">{{ errors.common.restarting }}</span>
+            <Button size="xs" variant="outline" @click="reload">Reload</Button>
+          </AlertDescription>
+        </Alert>
         <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
           :class="canvasLayout && 'max-md:flex max-md:min-h-0 max-md:flex-col'">
           <!--

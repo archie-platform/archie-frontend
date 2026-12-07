@@ -44,12 +44,13 @@ import { setDockOpen, unseenCount } from "./unseen";
  * collapses it, and the collapsed bar stays where it was and drags too. The
  * layout (mode, x, y, width, height) is stored per browser.
  *
- * On a phone-width screen the dock stays the full-width bottom bar: it rides
- * above the on-screen keyboard, which iOS does not resize the page for, and
- * swiping down on the conversation header hides it. No float or resize handles
- * exist below the desktop breakpoint.
+ * On a phone-width screen the dock opens as the full-width bottom bar and is
+ * hidden while closed, so a closed composer never covers the page's last rows:
+ * it rides above the on-screen keyboard, which iOS does not resize the page for,
+ * and swiping down on the conversation header closes it. No float or resize
+ * handles exist below the desktop breakpoint.
  *
- * The collapsed bar's show button carries the count of replies that landed
+ * Closed, the topbar's chat button carries the count of replies that landed
  * while it was closed.
  *
  * It stays mounted, so the session and any turn in flight survive a navigation.
@@ -181,10 +182,11 @@ const visibleDirs = computed<ResizeDir[]>(() => (expanded.value ? [...RESIZE_DIR
     :class="cn(
       'pointer-events-none fixed z-40 transition-[left,top,bottom,width,height] duration-200 ease-out motion-reduce:transition-none',
       (dragging || resizing) && 'transition-none',
-      !desktop && 'inset-x-0 bottom-4 flex justify-center px-3 max-md:bottom-2',
-      // Docked, minimising hides the dock; the topbar button and Ctrl+/ bring
+      !desktop && (expanded ? 'inset-x-0 bottom-4 flex justify-center px-3 max-md:bottom-2' : 'hidden'),
+      // Docked, minimising hides the dock, and on a phone the closed composer
+      // would sit over the page's last rows. The topbar button and Ctrl+/ bring
       // it back. It stays mounted so the session and a turn in flight survive.
-      desktop && mode !== 'float' && !expanded && 'hidden',
+      !expanded && (desktop ? mode !== 'float' : true) && 'hidden',
     )"
     :style="wrapStyle"
   >
