@@ -2,16 +2,21 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { ChevronDown } from "@lucide/vue";
+import { DropdownMenuPortal } from "reka-ui";
 
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { activeNavPath, navTree, type NavEntry } from "@/lib/nav";
+import { activeNavPath, currentNavPath, navTree, settingsNav, type NavEntry } from "@/lib/nav";
 import { navIcons } from "@/lib/nav-icons";
 import { useAttentionStore } from "@/stores/attention";
 import { useLiveResource } from "@/stores/session";
@@ -27,6 +32,8 @@ useLiveResource("work", () => void attention.load(), 5000);
 const links = computed(() =>
   navTree(props.hidden).flatMap((node): NavEntry[] => (node.kind === "link" ? [node.entry] : node.items)),
 );
+const settings = computed(() => settingsNav(props.hidden));
+const currentSetting = computed(() => currentNavPath(route.path, settings.value.map((item) => item.path)));
 // Detail routes carry the primary destination they belong to in meta.navPath.
 const activePath = computed(() => (typeof route.meta.navPath === "string" ? route.meta.navPath : activeNavPath(route.path)));
 const current = computed(() => links.value.find((entry) => entry.path === activePath.value));
@@ -52,13 +59,29 @@ const hover = useHoverOpen();
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="min-w-48" @pointerenter="hover.enter" @pointerleave="hover.leave">
-      <DropdownMenuItem v-for="entry in links" :key="entry.path" as-child :class="entry.path === activePath && 'bg-accent'">
-        <RouterLink :to="entry.path" :aria-current="entry.path === activePath ? 'page' : undefined">
-          <component :is="navIcons[entry.path]" v-if="navIcons[entry.path]" aria-hidden="true" />
-          {{ entry.label }}
-          <Badge v-if="entry.path === '/' && attention.count" variant="warn" class="ml-auto tabular-nums" :aria-label="`${attention.count} need attention`">{{ attention.count }}</Badge>
-        </RouterLink>
-      </DropdownMenuItem>
+      <template v-for="entry in links" :key="entry.path">
+        <DropdownMenuSub v-if="entry.path === '/settings' && settings.length">
+          <DropdownMenuSubTrigger :class="entry.path === activePath && 'bg-accent'">
+            <component :is="navIcons[entry.path]" aria-hidden="true" />{{ entry.label }}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuSubContent class="max-h-(--reka-dropdown-menu-content-available-height) min-w-52 overflow-y-auto" @pointerenter="hover.enter" @pointerleave="hover.leave">
+              <DropdownMenuGroup>
+                <DropdownMenuItem v-for="item in settings" :key="item.path" as-child :class="item.path === currentSetting && 'bg-accent font-medium'">
+                  <RouterLink :to="item.path" :aria-current="item.path === currentSetting ? 'page' : undefined">{{ item.label }}</RouterLink>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuPortal>
+        </DropdownMenuSub>
+        <DropdownMenuItem v-else as-child :class="entry.path === activePath && 'bg-accent'">
+          <RouterLink :to="entry.path" :aria-current="entry.path === activePath ? 'page' : undefined">
+            <component :is="navIcons[entry.path]" v-if="navIcons[entry.path]" aria-hidden="true" />
+            {{ entry.label }}
+            <Badge v-if="entry.path === '/' && attention.count" variant="warn" class="ml-auto tabular-nums" :aria-label="`${attention.count} need attention`">{{ attention.count }}</Badge>
+          </RouterLink>
+        </DropdownMenuItem>
+      </template>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>
