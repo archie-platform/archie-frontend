@@ -2,7 +2,7 @@
 import { computed } from "vue";
 
 import NavStrip from "@/base/NavStrip.vue";
-import { hiddenPaths, orgNav, settingsNav } from "@/lib/nav";
+import { hiddenPaths, orgNav } from "@/lib/nav";
 import { useSessionStore } from "@/stores/session";
 import SettingsSaveBar from "./SettingsSaveBar.vue";
 
@@ -13,18 +13,15 @@ const props = withDefaults(defineProps<{ scope?: "instance" | "org" }>(), {
 });
 
 const session = useSessionStore();
-const items = computed(() =>
-  props.scope === "org"
-    ? orgNav(hiddenPaths(session.sections))
-    : settingsNav(hiddenPaths(session.sections)),
-);
+const items = computed(() => orgNav(hiddenPaths(session.sections)));
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
     <NavStrip
+      v-if="props.scope === 'org'"
       id="config-sidebar"
-      :label="props.scope === 'org' ? 'Organisation' : 'Instance'"
+      label="Organisation"
       :items="items"
     />
     <!-- At least a screen tall, so the sticky save bar always rests at the

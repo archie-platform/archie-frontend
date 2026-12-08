@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/components/ui/sidebar/utils";
-import { activeNavPath, navTree, pageNavPath } from "@/lib/nav";
+import { activeNavPath, currentNavPath, navTree, pageNavPath, settingsNav } from "@/lib/nav";
 import { navIcons } from "@/lib/nav-icons";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,8 @@ const route = useRoute();
 const { open, toggleSidebar, isMobile } = useSidebar();
 
 const nodes = computed(() => navTree(props.hidden));
+const settings = computed(() => settingsNav(props.hidden));
+const currentSetting = computed(() => currentNavPath(route.path, settings.value.map((item) => item.path)));
 // The entry a link points at, for the highlight.
 const activePath = computed(() =>
   typeof route.meta.navPath === "string" ? route.meta.navPath : activeNavPath(route.path),
@@ -70,7 +73,28 @@ const currentPath = computed(() =>
           </p>
           <ul class="flex flex-col gap-0.5">
             <li v-for="entry in node.items" :key="entry.path">
-              <Tooltip :disabled="open">
+              <DropdownMenu v-if="entry.path === '/settings' && settings.length">
+                <DropdownMenuTrigger as-child>
+                  <button
+                    type="button"
+                    :aria-label="open ? undefined : entry.label"
+                    :title="open ? undefined : entry.label"
+                    :class="cn('flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', !open && 'justify-center px-0', entry.path === activePath && 'bg-secondary font-medium text-foreground')"
+                  >
+                    <component :is="navIcons[entry.path]" class="size-4 shrink-0" aria-hidden="true" />
+                    <span v-if="open" class="truncate">{{ entry.label }}</span>
+                    <ChevronDown v-if="open" class="ml-auto size-4" aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="right" align="start" class="min-w-52">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem v-for="item in settings" :key="item.path" as-child :class="item.path === currentSetting && 'bg-accent font-medium'">
+                      <RouterLink :to="item.path" :aria-current="item.path === currentSetting ? 'page' : undefined">{{ item.label }}</RouterLink>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Tooltip v-else :disabled="open">
                 <TooltipTrigger as-child>
                   <RouterLink
                     :to="entry.path"
