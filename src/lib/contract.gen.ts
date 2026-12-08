@@ -3634,6 +3634,7 @@ export interface components {
             listens: boolean;
             lookups: components["schemas"]["ConnectorsCapability"][] | null;
             target_facts: boolean;
+            webhook?: components["schemas"]["ConnectorsWebhook"];
         };
         ConnectorsCapability: {
             description: string;
@@ -3941,6 +3942,13 @@ export interface components {
             installations: number;
             settings: components["schemas"]["ConnectorsSetting"][] | null;
             version: string;
+        };
+        ConnectorsWebhook: {
+            encoding: string;
+            header: string;
+            prefix: string;
+            scheme: string;
+            secret: string;
         };
         CorrectInputBody: {
             /** @description The corrected note */

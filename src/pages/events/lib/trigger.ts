@@ -11,5 +11,15 @@ export function triggerInput(trigger: Trigger): TriggerInput {
     filter: trigger.filter,
     workflow_id: trigger.workflow_id,
     disabled: !trigger.enabled,
+    when: trigger.when,
+    inputs: trigger.inputs,
+    event_type_id: trigger.event_type_id,
+    mapping_id: trigger.mapping_id,
+    within: trigger.within,
+    owner: trigger.owner,
+    purpose: trigger.purpose,
+    review_at: trigger.review_at,
+    end_condition: trigger.end_condition,
+    expected_version: trigger.version,
   };
 }

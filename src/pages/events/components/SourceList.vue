@@ -40,11 +40,19 @@ const columns: DataTableColumn<EventSource_>[] = [
   { id: "key", label: "Grouped by", hide: "md", width: "16rem" },
 ];
 
-const webhook = ref<Omit<SourceIssued, "id"> | null>(null);
+const webhook = ref<(Omit<SourceIssued, "id"> & { github: boolean }) | null>(null);
+const credentialPending = computed(() => !!(webhook.value?.token || webhook.value?.secret));
+function isGithub(connector: string): boolean {
+  return connectors.data.value?.some((c) => c.name === connector && c.package === "github") ?? false;
+}
 const busy = ref(false);
 const actionError = ref("");
 async function save(write: () => Promise<unknown>): Promise<boolean> {
   if (busy.value) return false;
+  if (credentialPending.value) {
+    actionError.value = "Copy the webhook credential and select Done first.";
+    return false;
+  }
   busy.value = true;
   actionError.value = "";
   try {
@@ -64,12 +72,12 @@ async function put(connector: string, verification?: SourceVerification, existin
     const result = existing
       ? await api.updateEventSource(existing.id, connector, verification)
       : await api.createEventSource({ label, connector, ...verification });
-    webhook.value = { ...result, url: new URL(result.url, window.location.origin).toString() };
+    webhook.value = { ...result, url: new URL(result.url, window.location.origin).toString(), github: isGithub(connector) };
   });
 }
 
 function showWebhook(source: EventSource_, secret?: string): void {
-  webhook.value = { url: new URL(source.url, window.location.origin).toString(), secret };
+  webhook.value = { url: new URL(source.url, window.location.origin).toString(), secret, github: isGithub(source.connector) };
 }
 
 function saveSigning(write: () => Promise<EventSource_>): Promise<boolean> {
@@ -86,13 +94,14 @@ const approveUnsigned = (source: EventSource_) => saveSigning(() => api.sourceAp
 
 const adding = ref(false);
 const editing = ref<EventSource_ | null>(null);
-const blank = { label: "", connector: "", verification: "token" as SourceVerification["verification"], hmac_header: "", hmac_prefix: "", hmac_secret: "" };
+const blank = { label: "", connector: "", verification: "default" as SourceVerification["verification"] | "default", hmac_header: "", hmac_prefix: "", hmac_secret: "" };
 const draft = ref({ ...blank });
 async function add(): Promise<void> {
   const { label, connector, ...verification } = draft.value;
   // Saving an unchanged token source must not rotate its token.
   const keepsToken = editing.value?.verification === "token" && verification.verification === "token";
-  if (await put(connector, keepsToken ? undefined : verification, editing.value, label.trim())) {
+  const settings = verification.verification === "default" || keepsToken ? undefined : { ...verification, verification: verification.verification };
+  if (await put(connector, settings, editing.value, label.trim())) {
     adding.value = false;
     editing.value = null;
     draft.value = { ...blank };
@@ -143,6 +152,7 @@ function deleteSource(): void {
   pendingDelete.value = null;
   if (source) void save(() => api.sourceDelete(source.id));
 }
+const declaredWebhook = computed(() => connectors.data.value?.find((c) => c.name === draft.value.connector)?.capabilities?.webhook);
 const connectorNames = computed(() => (connectors.data.value ?? []).map((c) => c.name));
 const connectorPlaceholder = computed(() => {
   if (connectorNames.value.length) return "Select a connector";
@@ -155,7 +165,8 @@ const connectorPlaceholder = computed(() => {
 <template>
   <div>
     <Section v-if="webhook" title="Webhook" :description="webhook.token || webhook.secret ? 'Copy the credential now. It won’t be shown again.' : undefined">
-      <SettingRow label="URL"><CodeView :code="webhook.url" /></SettingRow>
+      <p v-if="webhook.github" class="text-caption">In GitHub, set Payload URL and Secret to these values, select <span class="font-mono">application/json</span> and subscribe to Issues events.</p>
+      <SettingRow :label="webhook.github ? 'Payload URL' : 'URL'"><CodeView :code="webhook.url" /></SettingRow>
       <SettingRow v-if="webhook.token" label="Bearer token"><CodeView :code="webhook.token" /></SettingRow>
       <SettingRow v-if="webhook.secret" label="Signing secret"><CodeView :code="webhook.secret" /></SettingRow>
       <div class="flex justify-end"><Button size="sm" variant="outline" @click="webhook = null">Done</Button></div>
@@ -228,6 +239,7 @@ const connectorPlaceholder = computed(() => {
                 <SelectTrigger id="source-verification" class="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
+                    <SelectItem v-if="!editing" value="default">Connector default</SelectItem>
                     <SelectItem value="token">Bearer token</SelectItem>
                     <SelectItem value="hmac">HMAC signature</SelectItem>
                     <SelectItem value="none">None</SelectItem>
@@ -235,6 +247,20 @@ const connectorPlaceholder = computed(() => {
                 </SelectContent>
               </Select>
             </Field>
+            <template v-if="draft.verification === 'default' && declaredWebhook">
+              <Field>
+                <FieldLabel for="declared-scheme">Scheme</FieldLabel>
+                <Input id="declared-scheme" :model-value="declaredWebhook.scheme" readonly />
+              </Field>
+              <Field>
+                <FieldLabel for="declared-header">{{ declaredWebhook.scheme === 'bearer' ? 'Header' : 'Signature header' }}</FieldLabel>
+                <Input id="declared-header" :model-value="declaredWebhook.header" readonly />
+              </Field>
+              <Field v-if="declaredWebhook.prefix">
+                <FieldLabel for="declared-prefix">Signature prefix</FieldLabel>
+                <Input id="declared-prefix" :model-value="declaredWebhook.prefix" readonly />
+              </Field>
+            </template>
             <template v-if="draft.verification === 'hmac'">
               <Field>
                 <FieldLabel for="source-signature-header">Signature header</FieldLabel>
