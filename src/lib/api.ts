@@ -262,6 +262,8 @@ export const api = {
   createTrigger: (trigger: TriggerInput) => request<Trigger>("/api/triggers", { method: "POST", body: trigger }),
   putTrigger: (id: string, trigger: TriggerInput) =>
     request<Trigger>(`/api/triggers/${encodeURIComponent(id)}`, { method: "PUT", body: trigger }),
+  previewTrigger: (trigger: components["schemas"]["PreviewTriggerInputBody"]) =>
+    request<components["schemas"]["EventsDryRunPreview"]>("/api/triggers/preview", { method: "POST", body: trigger }),
   workflowList: (sysQuery?: string) => request<WorkflowVersion[]>("/api/workflows" + qs({ sys_query: sysQuery })),
   /** Creates a workflow, publishing body as its first version when given. */
   createWorkflow: (name: string, body?: string) =>
@@ -1030,6 +1032,14 @@ export interface Trigger {
   status: "pending_approval" | "armed" | "paused";
   event_type_id?: string;
   mapping_id?: string;
+  when?: string;
+  inputs?: Record<string, string>;
+  within?: string;
+  owner?: string;
+  purpose?: string;
+  review_at?: string | null;
+  end_condition?: unknown;
+  version?: number;
   /** The source takes deliveries with no verification. */
   unsigned: boolean;
 }
@@ -1044,6 +1054,14 @@ export interface TriggerInput {
   disabled: boolean;
   event_type_id?: string;
   mapping_id?: string;
+  when?: string;
+  inputs?: Record<string, string>;
+  within?: string;
+  owner?: string;
+  purpose?: string;
+  review_at?: string | null;
+  end_condition?: unknown;
+  expected_version?: number;
   /** Save waiting for approval. */
   pending?: boolean;
 }

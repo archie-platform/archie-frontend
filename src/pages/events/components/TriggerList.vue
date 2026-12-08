@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Plus } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
+import { parse } from "yaml";
+
+import CodeView from "@/base/CodeView.vue";
 
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -11,13 +14,14 @@ import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/em
 import { Input } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { ReadError } from "@/components/ui/read-error";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { errors } from "@/copy/errors";
 import { api, describeError, type Trigger, type TriggerInput } from "@/lib/api";
+import type { components } from "@/lib/contract.gen";
 import { fromLines, toLines } from "@/lib/lines";
 import { useRead } from "@/lib/use-read";
 import { interval } from "@/workflows/use-workflow-list";
@@ -30,10 +34,12 @@ const props = defineProps<{ workflow?: string }>();
 const { data, error, reload } = useRead(() => api.triggers());
 const sources = useRead(() => api.eventSources());
 const workflows = useRead(() => api.workflowList());
+const connectors = useRead(() => api.extensions("connectors"));
 onMounted(() => {
   void reload();
   void sources.reload();
-  if (!props.workflow) void workflows.reload();
+  void workflows.reload();
+  void connectors.reload();
 });
 const rows = computed(() => (data.value ?? []).filter((t) => !props.workflow || t.workflow_id === props.workflow));
 
@@ -49,6 +55,7 @@ const busy = ref(false);
 const actionError = ref("");
 /** save changes the trigger id names, or adds one when id is empty. */
 async function save(id: string, input: TriggerInput): Promise<boolean> {
+  if (busy.value) return false;
   busy.value = true;
   actionError.value = "";
   try {
@@ -65,19 +72,43 @@ async function save(id: string, input: TriggerInput): Promise<boolean> {
 
 const editing = ref(false);
 const isNew = ref(true);
-const form = ref({ id: "", name: "", mode: "event", source_id: "", declared_event_type: "", every: "", workflow: "", filter: "", disabled: false });
+const form = ref({ id: "", name: "", owner: "", purpose: "", mode: "event", source_id: "", declared_event_type: "", every: "", workflow: "", filter: "", when: "", inputs: "", pending: false, disabled: false });
+const original = ref<Trigger>();
+const eventTypes = computed(() => {
+  const source = sources.data.value?.find((s) => s.id === form.value.source_id);
+  return connectors.data.value?.find((c) => c.name === source?.connector)?.capabilities?.events ?? [];
+});
+const workflowInputs = computed(() => {
+  const body = workflows.data.value?.find((w) => w.id === form.value.workflow)?.body;
+  if (!body) return [];
+  try {
+    const inputs: unknown = parse(body)?.inputs;
+    return inputs && typeof inputs === "object" && !Array.isArray(inputs) ? Object.keys(inputs) : [];
+  } catch { return []; }
+});
+const preview = ref<components["schemas"]["EventsDryRunPreview"]>();
+const previewError = ref("");
+const previewBusy = ref(false);
+let previewGeneration = 0;
+watch([form, editing], () => { previewGeneration++; preview.value = undefined; previewError.value = ""; previewBusy.value = false; }, { deep: true, flush: "sync" });
 function open(trigger?: Trigger): void {
+  original.value = trigger;
   isNew.value = !trigger;
   actionError.value = "";
   form.value = {
     id: trigger?.id ?? "",
     name: trigger?.name ?? "",
+    owner: trigger?.owner ?? "",
+    purpose: trigger?.purpose ?? "",
     mode: trigger?.every ? "schedule" : "event",
     source_id: trigger?.every ? "" : (trigger?.source_id ?? ""),
     declared_event_type: trigger?.every ? "" : (trigger?.declared_event_type ?? ""),
     every: trigger?.every ?? "",
     workflow: trigger?.workflow_id ?? props.workflow ?? "",
     filter: trigger?.every ? "" : toLines(trigger?.filter ?? {}),
+    when: trigger?.when ?? "",
+    inputs: toLines(trigger?.inputs ?? {}),
+    pending: false,
     disabled: trigger ? !trigger.enabled : false,
   };
   editing.value = true;
@@ -86,14 +117,49 @@ function open(trigger?: Trigger): void {
 // has no page of its own, so it keeps the button above the rows.
 defineExpose({ open });
 
-async function submit(): Promise<void> {
+function formInput(): TriggerInput {
   const f = form.value;
-  const filter = fromLines(f.filter);
-  const input: TriggerInput =
-    f.mode === "schedule"
-      ? { name: f.name.trim(), every: f.every.trim(), workflow_id: f.workflow, disabled: f.disabled }
-      : { name: f.name.trim(), source_id: f.source_id, declared_event_type: f.declared_event_type.trim(), filter, workflow_id: f.workflow, disabled: f.disabled };
-  if (await save(f.id, input)) editing.value = false;
+  const existing = original.value ? triggerInput(original.value) : undefined;
+  return f.mode === "schedule"
+    ? { ...existing, name: f.name.trim(), every: f.every.trim(), workflow_id: f.workflow, disabled: f.disabled }
+    : { ...existing, name: f.name.trim(), owner: f.owner.trim(), purpose: f.purpose.trim(), source_id: f.source_id, declared_event_type: f.declared_event_type.trim(), filter: fromLines(f.filter), when: f.when.trim(), inputs: fromLines(f.inputs), workflow_id: f.workflow, disabled: f.disabled, ...(!f.id && f.pending ? { pending: true } : {}) };
+}
+
+async function submit(): Promise<void> {
+  if (await save(form.value.id, formInput())) editing.value = false;
+}
+
+async function toggle(trigger: Trigger, enabled: boolean): Promise<void> {
+  if (trigger.every) {
+    await save(trigger.id, { ...triggerInput(trigger), disabled: !enabled });
+    return;
+  }
+  busy.value = true;
+  actionError.value = "";
+  try {
+    await (enabled ? api.resumeTrigger(trigger.id) : api.pauseTrigger(trigger.id));
+    await reload();
+  } catch (cause) {
+    actionError.value = describeError(cause, errors.common.unknown);
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function runPreview(): Promise<void> {
+  const generation = ++previewGeneration;
+  previewBusy.value = true;
+  preview.value = undefined;
+  previewError.value = "";
+  try {
+    const { source_id, declared_event_type, event_type_id, mapping_id, workflow_id, filter, when, inputs } = formInput();
+    const result = await api.previewTrigger({ source_id, declared_event_type, event_type_id, mapping_id, workflow_id, filter, when, inputs });
+    if (generation === previewGeneration) preview.value = result;
+  } catch (cause) {
+    if (generation === previewGeneration) previewError.value = describeError(cause, errors.common.unknown);
+  } finally {
+    if (generation === previewGeneration) previewBusy.value = false;
+  }
 }
 </script>
 
@@ -113,7 +179,7 @@ async function submit(): Promise<void> {
         </EmptyContent>
       </Empty>
       <DataTable v-else :columns="columns" :rows="rows" :row-key="(t) => t.id" :storage-key="workflow ? 'workflow-triggers' : 'triggers'">
-        <template #cell-name="{ row }"><span class="font-medium">{{ row.name }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.every ? `Every ${interval(row.every)}` : `${row.source} ${row.declared_event_type}` }}</span></template>
+        <template #cell-name="{ row }"><span class="font-medium">{{ row.name }}</span><span v-if="row.status === 'pending_approval'" class="block text-caption text-fg-muted">Approval unavailable until draft protection is fixed</span><span v-else-if="!row.every" class="block text-caption text-fg-muted">Editing and resume unavailable until draft protection is fixed</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.every ? `Every ${interval(row.every)}` : `${row.source} ${row.declared_event_type}` }}</span></template>
         <template #cell-fires="{ row }">
           <template v-if="row.every">Every {{ interval(row.every) }}</template>
           <template v-else>{{ row.source }} <span class="font-mono text-caption text-fg-muted">{{ row.declared_event_type }}</span></template>
@@ -123,43 +189,80 @@ async function submit(): Promise<void> {
           <span v-if="!row.every" class="font-mono text-caption">{{ Object.entries(row.filter ?? {}).map(([k, v]) => `${k}=${v}`).join(", ") }}</span>
         </template>
         <template #cell-enabled="{ row }">
-          <Switch size="sm" :model-value="row.enabled" :disabled="busy" :aria-label="`${row.name} on`" @click.stop @update:model-value="save(row.id, { ...triggerInput(row), disabled: !$event })" />
+          <Switch size="sm" :model-value="row.enabled" :disabled="busy || (!row.every && row.status !== 'armed')" :aria-label="`${row.name} on`" @click.stop @update:model-value="toggle(row, $event)" />
         </template>
         <template #actions="{ row }">
-          <MoreMenu :label="`${row.name} actions`"><DropdownMenuItem @select="open(row)">Edit</DropdownMenuItem></MoreMenu>
+          <MoreMenu :label="`${row.name} actions`">
+            <DropdownMenuItem :disabled="!row.every || row.status === 'pending_approval'" @select="open(row)">Edit</DropdownMenuItem>
+          </MoreMenu>
         </template>
       </DataTable>
     </template>
 
-    <Dialog v-model:open="editing">
-      <DialogContent>
+    <Dialog :open="editing" @update:open="(open) => { if (!busy) editing = open; }">
+      <DialogContent class="max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>{{ isNew ? "Add trigger" : `Edit ${form.name}` }}</DialogTitle></DialogHeader>
         <form id="trigger-form" class="space-y-3" @submit.prevent="submit">
           <Input v-model="form.name" aria-label="Name" placeholder="Name" pattern="[a-z0-9][a-z0-9-]*" required />
+          <template v-if="form.mode === 'event'">
+            <Input v-model="form.owner" aria-label="Owner" placeholder="Owner" required />
+            <Input v-model="form.purpose" aria-label="Purpose" placeholder="Purpose" required />
+          </template>
           <ToggleGroup v-model="form.mode" type="single" variant="outline" size="sm" aria-label="Fires on">
             <ToggleGroupItem value="event">Events</ToggleGroupItem>
             <ToggleGroupItem value="schedule">Schedule</ToggleGroupItem>
           </ToggleGroup>
           <template v-if="form.mode === 'event'">
-            <Select v-model="form.source_id" required>
+            <Select v-model="form.source_id" required @update:model-value="form.declared_event_type = ''">
               <SelectTrigger class="w-full" aria-label="Source"><SelectValue placeholder="Source" /></SelectTrigger>
-              <SelectContent>
+              <SelectContent><SelectGroup>
                 <SelectItem v-for="s in sources.data.value ?? []" :key="s.id" :value="s.id">{{ s.label }}</SelectItem>
-              </SelectContent>
+              </SelectGroup></SelectContent>
             </Select>
-            <Input v-model="form.declared_event_type" aria-label="Event type" placeholder="Event type" required />
+            <ReadError v-if="sources.error.value" :message="sources.error.value" retry-label="Retry sources" @retry="sources.reload" />
+            <ReadError v-if="connectors.error.value" :message="connectors.error.value" retry-label="Retry connectors" @retry="connectors.reload" />
+            <Select v-if="eventTypes.length" v-model="form.declared_event_type" required>
+              <SelectTrigger class="w-full" aria-label="Event type"><SelectValue placeholder="Event type" /></SelectTrigger>
+              <SelectContent><SelectGroup>
+                <SelectItem v-if="form.declared_event_type && !eventTypes.some((e) => e.name === form.declared_event_type)" :value="form.declared_event_type">{{ form.declared_event_type }}</SelectItem>
+                <SelectItem v-for="event in eventTypes" :key="event.name" :value="event.name">{{ event.name }}</SelectItem>
+              </SelectGroup></SelectContent>
+            </Select>
+            <Input v-else v-model="form.declared_event_type" aria-label="Event type" placeholder="Event type" :disabled="connectors.loading.value || !!connectors.error.value" required />
             <Textarea v-model="form.filter" aria-label="Filter" placeholder="field=value, one per line" class="font-mono" rows="3" />
+            <Input v-model="form.when" aria-label="Condition (CEL)" placeholder="Condition (CEL)" />
+            <p v-if="workflowInputs.length" class="text-caption text-fg-muted">Workflow inputs: {{ workflowInputs.join(", ") }}</p>
+            <Textarea v-model="form.inputs" aria-label="Workflow input expressions" placeholder="input=CEL expression, one per line" class="font-mono" rows="3" />
           </template>
           <Input v-else v-model="form.every" aria-label="Every" placeholder="Every, such as 1h" required />
           <Select v-if="!workflow" v-model="form.workflow" required>
             <SelectTrigger class="w-full" aria-label="Workflow"><SelectValue placeholder="Workflow it runs" /></SelectTrigger>
-            <SelectContent>
+            <SelectContent><SelectGroup>
               <SelectItem v-for="w in workflows.data.value ?? []" :key="w.id" :value="w.id">{{ w.name }}</SelectItem>
-            </SelectContent>
+            </SelectGroup></SelectContent>
           </Select>
+          <ReadError v-if="workflows.error.value" :message="workflows.error.value" retry-label="Retry workflows" @retry="workflows.reload" />
+          <template v-if="form.mode === 'event'">
+            <Button type="button" variant="outline" size="sm" :disabled="previewBusy || !form.source_id || !form.declared_event_type || !form.workflow" @click="runPreview">Preview</Button>
+            <p v-if="previewError" role="alert" class="text-caption text-danger">{{ previewError }}</p>
+            <template v-if="preview">
+              <p class="text-caption">{{ preview.matched }} matched of {{ preview.evaluated }} events</p>
+              <div v-for="event in preview.events ?? []" :key="event.event_id">
+                <p class="text-caption">{{ event.event_id }}<span v-if="event.failure">: {{ event.failure }}</span></p>
+                <CodeView :code="JSON.stringify(event.run_input ?? event.inputs ?? {}, null, 2)" lang="json" />
+              </div>
+            </template>
+          </template>
+          <div v-if="isNew && form.mode === 'event'">
+            <div class="flex items-center gap-2">
+              <Switch id="trigger-pending" v-model="form.pending" />
+              <label for="trigger-pending">Require approval</label>
+            </div>
+            <p v-if="form.pending" class="text-caption text-fg-muted">Approval is unavailable here until draft protection is fixed.</p>
+          </div>
           <p v-if="actionError" role="alert" class="text-caption text-danger">{{ actionError }}</p>
         </form>
-        <DialogFooter><Button type="submit" form="trigger-form" :disabled="busy">Save</Button></DialogFooter>
+        <DialogFooter><Button type="submit" form="trigger-form" :disabled="busy">{{ isNew && form.mode === 'event' && form.pending ? 'Save for approval' : 'Publish' }}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </div>
