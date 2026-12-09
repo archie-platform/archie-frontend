@@ -40,6 +40,7 @@ import { Switch } from "@/components/ui/switch";
 import { Timestamp } from "@/components/ui/timestamp";
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
+import { STARTER_WORKFLOW_SCRIPT } from "@/stores/workflows";
 import { useSysQuery } from "@/lib/sys-query";
 import { stateTone } from "@/runs/state";
 import { useWorkflowList, type WorkflowRow } from "@/workflows/use-workflow-list";
@@ -119,7 +120,7 @@ async function create(): Promise<void> {
   }
   try {
     const { id } = await api.createWorkflow(next);
-    await api.putWorkflowDraft(id, "steps: []\n", 0);
+    await api.putWorkflowDraft(id, STARTER_WORKFLOW_SCRIPT, 0);
     creating.value = false;
     open(id);
   } catch (cause) {
@@ -184,7 +185,7 @@ async function create(): Promise<void> {
         <span class="flex flex-col gap-0.5"><Timestamp :at="row.published" /><UserReference v-if="row.by" :id="row.by" class="truncate text-caption" /></span>
       </template>
       <template #actions="{ row }">
-        <WorkflowRowActions :id="row.id" :name="row.name" :yaml="row.body" :published="!!row.version" :enabled="row.enabled" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />
+        <WorkflowRowActions :id="row.id" :name="row.name" :inputs="row.inputs" :published="!!row.version" :enabled="row.enabled" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />
       </template>
       <template #menu="{ row }">
         <ContextMenuItem v-if="row.version" @select="openRuns(row.name)"><ListChecks />Open runs</ContextMenuItem>
@@ -203,7 +204,7 @@ async function create(): Promise<void> {
                 <span class="shrink-0 text-caption text-fg-subtle">{{ versionLabel(row) }}</span>
                 <Badge v-if="row.draft" variant="outline" class="shrink-0">Draft</Badge>
                 <Switch v-if="row.version" size="sm" class="ml-auto" :model-value="row.enabled" :aria-label="`${row.name} enabled`" @click.stop @update:model-value="setEnabled(row, $event)" />
-                <WorkflowRowActions :id="row.id" :name="row.name" :yaml="row.body" :published="!!row.version" :enabled="row.enabled" :class="row.version ? '' : 'ml-auto'" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />
+                <WorkflowRowActions :id="row.id" :name="row.name" :inputs="row.inputs" :published="!!row.version" :enabled="row.enabled" :class="row.version ? '' : 'ml-auto'" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />
               </div>
               <p class="flex min-w-0 items-center gap-1.5 text-caption text-fg-muted">
                 <span class="truncate">{{ startsText(row) || (triggersKnown ? "Manual" : "") }}</span>

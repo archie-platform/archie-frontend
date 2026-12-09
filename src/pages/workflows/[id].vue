@@ -26,7 +26,6 @@ import { usePoll, useRead } from "@/lib/use-read";
 import { useWorkflowsStore } from "@/stores/workflows";
 import WorkflowEditor from "@/workflows/WorkflowEditor.vue";
 import { startedBy } from "@/workflows/use-workflow-list";
-import { workflowTriggers } from "@/workflows/workflow-triggers";
 
 /** One workflow on the canvas: edited as a draft, published as a version, and
  * watched while it runs. */
@@ -52,8 +51,8 @@ const selected = computed({
 });
 
 // ?view= opens a tab and ?run= opens the run dialog; a link carries them once.
-const VIEWS = ["yaml", "history", "runs"];
-const view = ref(VIEWS.includes(String(route.query.view)) ? String(route.query.view) : "canvas");
+const VIEWS = ["script", "run", "history", "runs"];
+const view = ref(VIEWS.includes(String(route.query.view)) ? String(route.query.view) : "script");
 const runOpen = ref(route.query.run !== undefined);
 onMounted(() => {
   if (route.query.run !== undefined) void router.replace({ query: { ...route.query, run: undefined } });
@@ -75,7 +74,6 @@ const own = computed(() => (triggers.data.value ?? []).filter((t) => t.workflow_
 const starts = computed(() => [...new Set(own.value.map(startedBy))]);
 const startsText = computed(() => starts.value[0] ?? (triggers.data.value ? "Manual" : ""));
 const startsMore = computed(() => starts.value.slice(1));
-const canvasTriggers = computed(() => workflowTriggers(triggers.data.value ?? [], selected.value));
 
 async function setEnabled(enabled: boolean): Promise<void> {
   try {
@@ -88,7 +86,7 @@ async function setEnabled(enabled: boolean): Promise<void> {
 
 // A copy starts as a draft under a free name, so nothing is published until it is.
 async function copy(id: string): Promise<void> {
-  const source = workflows.drafts.find((d) => d.id === id)?.yaml ?? stored.value?.yaml;
+  const source = workflows.drafts.find((d) => d.id === id)?.body ?? stored.value?.body;
   if (source === undefined) return;
   const taken = new Set([...workflows.collection.definitions.map((d) => d.name), ...workflows.drafts.map((d) => d.name)]);
   let next = `${name.value}-copy`;
@@ -127,7 +125,6 @@ async function copy(id: string): Promise<void> {
         v-model:view="view"
         v-model:run-open="runOpen"
         :stats="stats.data.value?.find((s) => s.workflow_id === selected)"
-        :triggers="canvasTriggers"
         @duplicate="copy"
         @deleted="selected = ''"
       >

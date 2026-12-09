@@ -629,6 +629,12 @@ components:
           type:
             - array
             - "null"
+        dial:
+          items:
+            $ref: "#/components/schemas/PkghostDialTarget"
+          type:
+            - array
+            - "null"
         egress:
           items:
             type: string
@@ -645,6 +651,7 @@ components:
         - egress
         - env
         - credentials
+        - dial
       type: object
     ChangePasswordInputBody:
       additionalProperties: false
@@ -1397,7 +1404,7 @@ components:
           description: Each credential slot and the credential, by name, that fills it
           type: object
         dial:
-          description: The ssh targets a scripted package may open sessions to, each with its pinned host key. Only the instance grants them
+          description: SSH targets with pinned host keys. Only the instance grants them. Omit on update to keep existing targets; an empty list clears them
           items:
             $ref: "#/components/schemas/PkghostDialTarget"
           type:
@@ -1826,7 +1833,7 @@ components:
           description: Each credential slot and the credential, by name, that fills it
           type: object
         dial:
-          description: The ssh targets a scripted package may open sessions to, each with its pinned host key. Only the instance grants them
+          description: SSH targets with pinned host keys. Only the instance grants them. Omit on update to keep existing targets; an empty list clears them
           items:
             $ref: "#/components/schemas/PkghostDialTarget"
           type:
@@ -2745,6 +2752,16 @@ components:
           type: string
         disabled:
           type: boolean
+        discard_draft:
+          description: Publish and discard whatever draft the schedule has
+          type: boolean
+        draft_revision:
+          description: Publish over the schedule's draft only while it is still at this revision
+          format: int64
+          minimum: 1
+          type:
+            - integer
+            - "null"
         end_condition: {}
         every:
           description: Fixed interval such as 1h (at least 1m)
@@ -3059,6 +3076,16 @@ components:
           type: string
         disabled:
           type: boolean
+        discard_draft:
+          description: Publish and discard whatever draft the trigger has
+          type: boolean
+        draft_revision:
+          description: Publish over the trigger's draft only while it is still at this revision
+          format: int64
+          minimum: 1
+          type:
+            - integer
+            - "null"
         end_condition:
           description: Optional JSON condition that retires this trigger when met
         event_type_id:
@@ -4373,6 +4400,13 @@ components:
             type: string
           description: Each credential slot and the credential, by name, that fills it
           type: object
+        dial:
+          description: The SSH targets granted to this installation
+          items:
+            $ref: "#/components/schemas/PkghostDialTarget"
+          type:
+            - array
+            - "null"
         enabled:
           type: boolean
         installation:
@@ -5456,6 +5490,14 @@ components:
         body:
           description: The workflow document, as YAML
           type: string
+        discard_draft:
+          description: Publish and discard whatever draft the workflow has
+          type: boolean
+        draft_revision:
+          description: Publish over the workflow's draft only while it is still at this revision
+          format: int64
+          minimum: 1
+          type: integer
         expected_version:
           description: The latest version the document was edited from, 0 for a workflow not yet published; the save is refused with 409 when another is stored
           format: int64
@@ -5947,6 +5989,16 @@ components:
         - state
         - at
       type: object
+    RunsInputSpec:
+      additionalProperties: false
+      properties:
+        required:
+          type: boolean
+        type:
+          type: string
+      required:
+        - type
+      type: object
     RunsLastRun:
       additionalProperties: false
       properties:
@@ -5992,6 +6044,16 @@ components:
         - trigger_id
         - trigger
         - filter
+      type: object
+    RunsOutputSpec:
+      additionalProperties: false
+      properties:
+        required:
+          type: boolean
+        type:
+          type: string
+      required:
+        - type
       type: object
     RunsRunCounts:
       additionalProperties: false
@@ -6089,23 +6151,6 @@ components:
         - name
         - type
         - state
-      type: object
-    RunsStepType:
-      additionalProperties: false
-      properties:
-        name:
-          type: string
-        needs_repository:
-          type: boolean
-        settings:
-          $ref: "#/components/schemas/Schema"
-        title:
-          type: string
-      required:
-        - name
-        - title
-        - needs_repository
-        - settings
       type: object
     RunsTarget:
       additionalProperties: false
@@ -6210,6 +6255,48 @@ components:
         - at
         - kind
       type: object
+    RunsUses:
+      additionalProperties: false
+      properties:
+        actions:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        agents:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        channels:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        decide:
+          type: boolean
+        memory:
+          type: boolean
+        proposals:
+          type: boolean
+        read_only_agents:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        sandbox:
+          type: boolean
+        workflows:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      type: object
     RunsWorkflowIdentity:
       additionalProperties: false
       properties:
@@ -6231,6 +6318,40 @@ components:
         - name
         - enabled
         - version
+      type: object
+    RunsWorkflowPrimitive:
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+        input_schema:
+          $ref: "#/components/schemas/Schema"
+        name:
+          type: string
+        output_schema:
+          $ref: "#/components/schemas/Schema"
+        title:
+          type: string
+      required:
+        - name
+        - title
+        - description
+        - input_schema
+      type: object
+    RunsWorkflowPrimitivesView:
+      additionalProperties: false
+      properties:
+        declarations:
+          type: string
+        primitives:
+          items:
+            $ref: "#/components/schemas/RunsWorkflowPrimitive"
+          type:
+            - array
+            - "null"
+      required:
+        - primitives
+        - declarations
       type: object
     RunsWorkflowStats:
       additionalProperties: false
@@ -6277,15 +6398,27 @@ components:
           type: string
         created_by:
           type: string
+        description:
+          type: string
         enabled:
           type: boolean
         id:
           type: string
+        inputs:
+          additionalProperties:
+            $ref: "#/components/schemas/RunsInputSpec"
+          type: object
         name:
           type: string
+        outputs:
+          additionalProperties:
+            $ref: "#/components/schemas/RunsOutputSpec"
+          type: object
         owner:
           type: string
         purpose:
+          type: string
+        repository:
           type: string
         steps:
           items:
@@ -6293,6 +6426,8 @@ components:
           type:
             - array
             - "null"
+        uses:
+          $ref: "#/components/schemas/RunsUses"
         version:
           format: int64
           type: integer
@@ -13319,6 +13454,25 @@ paths:
       summary: List every workflow's unpublished draft
       tags:
         - Workflows
+  /api/workflow-primitives:
+    get:
+      operationId: list-workflow-primitives
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunsWorkflowPrimitivesView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List the tools.* primitives available to workflow scripts, with TypeScript declarations
+      tags:
+        - Workflows
   /api/workflow-stats:
     get:
       operationId: list-workflow-stats
@@ -13340,29 +13494,6 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Count each workflow's runs, with its last run and success rate
-      tags:
-        - Workflows
-  /api/workflow-step-types:
-    get:
-      operationId: list-workflow-step-types
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/RunsStepType"
-                type:
-                  - array
-                  - "null"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List the step types a workflow document may name, with their titles and settings schemas
       tags:
         - Workflows
   /api/workflows:

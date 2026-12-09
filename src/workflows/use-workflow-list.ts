@@ -1,6 +1,6 @@
 import { computed, onMounted, watch, type Ref } from "vue";
 
-import { api, type Trigger } from "@/lib/api";
+import { api, type Trigger, type WorkflowInputSpec } from "@/lib/api";
 import { usePoll, useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 
@@ -11,6 +11,7 @@ export interface WorkflowRow {
   version: number;
   /** The published document, which says what a run is asked for. */
   body: string;
+  inputs?: Record<string, WorkflowInputSpec>;
   steps: number;
   published: string;
   by?: string;
@@ -82,7 +83,7 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
       };
     };
     const published = (workflows.data.value ?? []).map((w) =>
-      row(w.id, w.name, { version: w.version, body: w.body, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
+      row(w.id, w.name, { version: w.version, body: w.body, inputs: w.inputs, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
     );
     const known = new Set(published.map((r) => r.id));
     // The server filters published workflows only, so a draft with no version

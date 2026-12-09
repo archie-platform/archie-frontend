@@ -2,7 +2,6 @@
 import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
-import { parse } from "yaml";
 
 import CodeView from "@/base/CodeView.vue";
 
@@ -79,12 +78,8 @@ const eventTypes = computed(() => {
   return connectors.data.value?.find((c) => c.name === source?.connector)?.capabilities?.events ?? [];
 });
 const workflowInputs = computed(() => {
-  const body = workflows.data.value?.find((w) => w.id === form.value.workflow)?.body;
-  if (!body) return [];
-  try {
-    const inputs: unknown = parse(body)?.inputs;
-    return inputs && typeof inputs === "object" && !Array.isArray(inputs) ? Object.keys(inputs) : [];
-  } catch { return []; }
+  const inputs = workflows.data.value?.find((w) => w.id === form.value.workflow)?.inputs;
+  return inputs ? Object.keys(inputs) : [];
 });
 const preview = ref<components["schemas"]["EventsDryRunPreview"]>();
 const previewError = ref("");

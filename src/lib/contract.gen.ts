@@ -3068,6 +3068,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workflow-primitives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the tools.* primitives available to workflow scripts, with TypeScript declarations */
+        get: operations["list-workflow-primitives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflow-stats": {
         parameters: {
             query?: never;
@@ -3077,23 +3094,6 @@ export interface paths {
         };
         /** Count each workflow's runs, with its last run and success rate */
         get: operations["list-workflow-stats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workflow-step-types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the step types a workflow document may name, with their titles and settings schemas */
-        get: operations["list-workflow-step-types"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3546,6 +3546,7 @@ export interface components {
         };
         CatalogueGrants: {
             credentials: string[] | null;
+            dial: components["schemas"]["PkghostDialTarget"][] | null;
             egress: string[] | null;
             env: string[] | null;
         };
@@ -3807,7 +3808,7 @@ export interface components {
             credentials?: {
                 [key: string]: string;
             };
-            /** @description The ssh targets a scripted package may open sessions to, each with its pinned host key. Only the instance grants them */
+            /** @description SSH targets with pinned host keys. Only the instance grants them. Omit on update to keep existing targets; an empty list clears them */
             dial?: components["schemas"]["PkghostDialTarget"][] | null;
             /** @description Every host the extension may reach. An empty list grants no egress */
             egress?: string[] | null;
@@ -3967,7 +3968,7 @@ export interface components {
             credentials?: {
                 [key: string]: string;
             };
-            /** @description The ssh targets a scripted package may open sessions to, each with its pinned host key. Only the instance grants them */
+            /** @description SSH targets with pinned host keys. Only the instance grants them. Omit on update to keep existing targets; an empty list clears them */
             dial?: components["schemas"]["PkghostDialTarget"][] | null;
             /** @description Every host the extension may reach. An empty list grants no egress */
             egress?: string[] | null;
@@ -4384,6 +4385,13 @@ export interface components {
             /** @description 5-field cron expression or @hourly/@daily/@weekly/@monthly/@yearly macro */
             cron?: string;
             disabled?: boolean;
+            /** @description Publish and discard whatever draft the schedule has */
+            discard_draft?: boolean;
+            /**
+             * Format: int64
+             * @description Publish over the schedule's draft only while it is still at this revision
+             */
+            draft_revision?: number | null;
             end_condition?: unknown;
             /** @description Fixed interval such as 1h (at least 1m) */
             every?: string;
@@ -4525,6 +4533,13 @@ export interface components {
             /** @description The event kind declared by the connector that fires it */
             declared_event_type: string;
             disabled?: boolean;
+            /** @description Publish and discard whatever draft the trigger has */
+            discard_draft?: boolean;
+            /**
+             * Format: int64
+             * @description Publish over the trigger's draft only while it is still at this revision
+             */
+            draft_revision?: number | null;
             /** @description Optional JSON condition that retires this trigger when met */
             end_condition?: unknown;
             /**
@@ -5071,6 +5086,8 @@ export interface components {
             credentials?: {
                 [key: string]: string;
             };
+            /** @description The SSH targets granted to this installation */
+            dial?: components["schemas"]["PkghostDialTarget"][] | null;
             enabled: boolean;
             installation?: string;
             /**
@@ -5512,6 +5529,13 @@ export interface components {
         PutWorkflowInputBody: {
             /** @description The workflow document, as YAML */
             body: string;
+            /** @description Publish and discard whatever draft the workflow has */
+            discard_draft?: boolean;
+            /**
+             * Format: int64
+             * @description Publish over the workflow's draft only while it is still at this revision
+             */
+            draft_revision?: number;
             /**
              * Format: int64
              * @description The latest version the document was edited from, 0 for a workflow not yet published; the save is refused with 409 when another is stored
@@ -5721,6 +5745,10 @@ export interface components {
             output?: string;
             state: string;
         };
+        RunsInputSpec: {
+            required?: boolean;
+            type: string;
+        };
         RunsLastRun: {
             /** Format: date-time */
             at: string;
@@ -5738,6 +5766,10 @@ export interface components {
             source_id: string;
             trigger: string;
             trigger_id: string;
+        };
+        RunsOutputSpec: {
+            required?: boolean;
+            type: string;
         };
         RunsRunCounts: {
             /** Format: int64 */
@@ -5782,12 +5814,6 @@ export interface components {
             target?: components["schemas"]["RunsTarget"];
             type: string;
         };
-        RunsStepType: {
-            name: string;
-            needs_repository: boolean;
-            settings: components["schemas"]["Schema"];
-            title: string;
-        };
         RunsTarget: {
             id: string;
             kind: string;
@@ -5826,6 +5852,17 @@ export interface components {
             usage?: components["schemas"]["Usage"];
             value?: unknown;
         };
+        RunsUses: {
+            actions?: string[] | null;
+            agents?: string[] | null;
+            channels?: string[] | null;
+            decide?: boolean;
+            memory?: boolean;
+            proposals?: boolean;
+            read_only_agents?: string[] | null;
+            sandbox?: boolean;
+            workflows?: string[] | null;
+        };
         RunsWorkflowIdentity: {
             enabled: boolean;
             id: string;
@@ -5834,6 +5871,17 @@ export interface components {
             purpose?: string;
             /** Format: int64 */
             version: number;
+        };
+        RunsWorkflowPrimitive: {
+            description: string;
+            input_schema: components["schemas"]["Schema"];
+            name: string;
+            output_schema?: components["schemas"]["Schema"];
+            title: string;
+        };
+        RunsWorkflowPrimitivesView: {
+            declarations: string;
+            primitives: components["schemas"]["RunsWorkflowPrimitive"][] | null;
         };
         RunsWorkflowStats: {
             /** Format: int64 */
@@ -5855,12 +5903,21 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             created_by: string;
+            description?: string;
             enabled: boolean;
             id: string;
+            inputs?: {
+                [key: string]: components["schemas"]["RunsInputSpec"];
+            };
             name: string;
+            outputs?: {
+                [key: string]: components["schemas"]["RunsOutputSpec"];
+            };
             owner?: string;
             purpose?: string;
+            repository?: string;
             steps: string[] | null;
+            uses?: components["schemas"]["RunsUses"];
             /** Format: int64 */
             version: number;
         };
@@ -13601,6 +13658,35 @@ export interface operations {
             };
         };
     };
+    "list-workflow-primitives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunsWorkflowPrimitivesView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-workflow-stats": {
         parameters: {
             query?: never;
@@ -13617,35 +13703,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunsWorkflowStats"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-workflow-step-types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunsStepType"][] | null;
                 };
             };
             /** @description Error */

@@ -4,9 +4,8 @@ import { api, describeError, type Run, type RunStage, type RunTrail } from "@/li
 import { errors } from "@/copy/errors";
 import { keepRows, keepValue } from "@/lib/keep-unchanged";
 import { useLiveResource } from "@/stores/session";
-import type { StageRun } from "./workflow-graph";
 
-/** A run of one workflow, as the canvas picker and the Runs view list it. */
+/** A run of one workflow, as the run picker and the Runs view list it. */
 export interface WorkflowRun {
   id: string;
   status: string;
@@ -17,7 +16,20 @@ export interface WorkflowRun {
   error?: string;
   detail?: string;
   /** The document the run executes, once the run has been read. */
-  workflow_definition_yaml?: string;
+  workflow_definition?: string;
+}
+
+export interface StageRun {
+  name: string;
+  type: string;
+  state: RunStage["state"];
+  status: string;
+  started_at?: string;
+  finished_at?: string;
+  duration_ms?: number;
+  error?: string;
+  summary?: string;
+  target?: { kind: string; id: string };
 }
 
 /** Whether a run is still working, so its stages keep changing. */
@@ -25,11 +37,10 @@ function going(state: string): boolean {
   return ["queued", "running", "waiting", "waiting_approval"].includes(state);
 }
 
-// The runs the canvas picker and the Runs view share.
 const RECENT_RUNS = 50;
 
-const STAGE_STATUS: Record<RunStage["state"], string | undefined> = {
-  pending: undefined,
+const STAGE_STATUS: Record<RunStage["state"], string> = {
+  pending: "pending",
   running: "running",
   waiting: "running",
   succeeded: "ok",
@@ -38,15 +49,24 @@ const STAGE_STATUS: Record<RunStage["state"], string | undefined> = {
   cancelled: "interrupted",
 };
 
-/** What the canvas draws on a step: the stages a run has reached, in the
- * vocabulary the step cards use. */
+/** Normalises RunStage records into display-ready StageRun rows. */
 export function stageRuns(stages: RunStage[]): StageRun[] {
-  return stages.flatMap((stage) => {
-    const status = STAGE_STATUS[stage.state];
-    if (!status) return [];
-    const run: StageRun = { name: stage.name, status, started_at: stage.started_at, finished_at: stage.ended_at, error: stage.error };
-    if (stage.started_at && stage.ended_at) run.duration_ms = Date.parse(stage.ended_at) - Date.parse(stage.started_at);
-    return [run];
+  return stages.map((stage) => {
+    const run: StageRun = {
+      name: stage.name,
+      type: stage.type,
+      state: stage.state,
+      status: STAGE_STATUS[stage.state] ?? stage.state,
+      started_at: stage.started_at,
+      finished_at: stage.ended_at,
+      error: stage.error,
+      summary: stage.summary,
+      target: stage.target,
+    };
+    if (stage.started_at && stage.ended_at) {
+      run.duration_ms = Date.parse(stage.ended_at) - Date.parse(stage.started_at);
+    }
+    return run;
   });
 }
 
@@ -92,7 +112,9 @@ export function useWorkflowRuns(workflow: Ref<string>) {
       const own = page.map(workflowRun);
       listed.value = keepRows(listed.value, own);
       error.value = "";
-      if (!picked || (watched.value && !followed.has(watched.value) && !runs.value.some((run) => run.id === watched.value))) watched.value = runs.value[0]?.id ?? "";
+      if (!picked || (watched.value && !followed.has(watched.value) && !runs.value.some((run) => run.id === watched.value))) {
+        watched.value = runs.value[0]?.id ?? "";
+      }
     } catch (cause) {
       if (workflow.value === requested && request === requestNumber) error.value = describeError(cause, errors.common.unknown);
     } finally {
@@ -100,7 +122,6 @@ export function useWorkflowRuns(workflow: Ref<string>) {
     }
   }
 
-  // A failed read of the watched run is an error, not a canvas with no run states.
   const stagesError = ref("");
 
   async function loadTrail(): Promise<void> {
@@ -113,10 +134,10 @@ export function useWorkflowRuns(workflow: Ref<string>) {
     try {
       const next = await api.run(requested);
       if (watched.value !== requested) return;
-      // A refresh that changed nothing must not redraw the canvas, which would
-      // close any menu open on it.
       trail.value = keepValue(trail.value, next);
-      if (next.run.dry) tested.value = keepRows(tested.value, [workflowRun(next.run), ...tested.value.filter((run) => run.id !== next.run.id)]);
+      if (next.run.dry) {
+        tested.value = keepRows(tested.value, [workflowRun(next.run), ...tested.value.filter((run) => run.id !== next.run.id)]);
+      }
       stagesError.value = "";
     } catch (cause) {
       if (watched.value === requested) stagesError.value = describeError(cause, errors.workflows.runs.stagesNotLoaded);
@@ -159,9 +180,9 @@ export function useWorkflowRuns(workflow: Ref<string>) {
   const stages = computed(() => (trail.value && trail.value.run.id === watched.value ? stageRuns(trail.value.stages) : []));
   const watchedRun = computed<WorkflowRun | undefined>(() => {
     const read = trail.value && trail.value.run.id === watched.value ? trail.value : undefined;
-    const listed = runs.value.find((run) => run.id === watched.value);
-    if (read) return { ...workflowRun(read.run), workflow_definition_yaml: read.definition ?? "" };
-    return listed;
+    const listedRun = runs.value.find((run) => run.id === watched.value);
+    if (read) return { ...workflowRun(read.run), workflow_definition: read.definition ?? "" };
+    return listedRun;
   });
 
   /** Watches a run that has just started, test run or live. */

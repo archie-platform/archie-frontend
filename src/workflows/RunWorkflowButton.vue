@@ -10,13 +10,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { errors } from "@/copy/errors";
-import { api, describeError } from "@/lib/api";
-import { declaredSpecs } from "./workflow-edit";
+import { api, describeError, type WorkflowInputSpec } from "@/lib/api";
 
 const props = defineProps<{
   workflow: string;
-  /** The document whose inputs the run is asked for. */
-  yaml: string;
+  /** Declared inputs from the published workflow specification. */
+  inputs?: Record<string, WorkflowInputSpec>;
+  /** True when the open script has unpublished edits not yet parsed by the server. */
+  dirty?: boolean;
   /** Runs the draft as a test, in which nothing that changes something runs. */
   test?: boolean;
   disabled?: boolean;
@@ -30,15 +31,22 @@ const props = defineProps<{
 const emit = defineEmits<{ started: [runId: string] }>();
 const open = defineModel<boolean>("open", { default: false });
 
-const specs = computed(() => declaredSpecs(props.yaml, "inputs"));
+const specs = computed(() => Object.entries(props.inputs ?? {}));
 const values = ref<Record<string, string | boolean>>({});
+const rawJson = ref("{}");
 const busy = ref(false);
 const failure = ref("");
 
 watch(open, (now) => {
   if (!now) return;
   failure.value = "";
-  values.value = Object.fromEntries(specs.value.map(([name, spec]) => [name, spec.type === "bool" ? false : spec.type === "object" ? "{}" : spec.type === "array" ? "[]" : ""]));
+  values.value = Object.fromEntries(
+    specs.value.map(([name, spec]) => [
+      name,
+      spec.type === "bool" ? false : spec.type === "object" ? "{}" : spec.type === "array" ? "[]" : "",
+    ]),
+  );
+  rawJson.value = "{}";
 });
 
 /** The typed value of an input, or why the text isn't one. */
@@ -58,18 +66,39 @@ function typed(name: string, type: string, text: string | boolean): unknown {
   }
 }
 
+function parseRawInputs(): Record<string, unknown> {
+  const trimmed = rawJson.value.trim();
+  if (!trimmed) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new Error("Inputs must be valid JSON");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Inputs must be a JSON object");
+  }
+  return parsed as Record<string, unknown>;
+}
+
 async function start(): Promise<void> {
   busy.value = true;
   failure.value = "";
   try {
-    const input: Record<string, unknown> = {};
-    for (const [name, spec] of specs.value) {
-      const text = values.value[name] ?? "";
-      if (!spec.required && text === "") continue;
-      input[name] = typed(name, spec.type ?? "any", text);
+    let input: Record<string, unknown> = {};
+    if (props.dirty) {
+      input = parseRawInputs();
+    } else {
+      for (const [name, spec] of specs.value) {
+        const text = values.value[name] ?? "";
+        if (!spec.required && text === "") continue;
+        input[name] = typed(name, spec.type ?? "any", text);
+      }
     }
     if (props.test && props.prepare && !(await props.prepare())) throw new Error("The draft couldn't be saved");
-    const run = props.test ? await api.testWorkflowDraft(props.workflow, input) : await api.runWorkflow(props.workflow, input);
+    const run = props.test
+      ? await api.testWorkflowDraft(props.workflow, input)
+      : await api.runWorkflow(props.workflow, input);
     open.value = false;
     emit("started", run.id);
   } catch (cause) {
@@ -79,9 +108,10 @@ async function start(): Promise<void> {
   }
 }
 
-// A workflow that asks for nothing starts at once; one that does asks first.
+// A published workflow that asks for nothing starts at once; one that declares
+// inputs or has an unparsed draft opens the dialog.
 async function click(): Promise<void> {
-  if (specs.value.length) open.value = true;
+  if (specs.value.length || props.dirty) open.value = true;
   else await start();
 }
 </script>
@@ -109,19 +139,45 @@ async function click(): Promise<void> {
         <DialogTitle>{{ test ? "Test" : "Run" }} {{ workflow }}</DialogTitle>
       </DialogHeader>
       <form id="run-workflow" class="flex min-h-0 flex-col gap-3 overflow-y-auto" @submit.prevent="start">
-        <div v-for="[name, spec] in specs" :key="name" class="space-y-1.5">
-          <Label :for="`run-${name}`" class="flex items-center gap-2 text-caption font-medium text-fg-muted">
-            <span class="font-mono">{{ name }}</span>
-            <span class="text-fg-subtle">{{ spec.type ?? "any" }}{{ spec.required ? "" : ", optional" }}</span>
-          </Label>
-          <Switch v-if="spec.type === 'bool'" :id="`run-${name}`" :model-value="values[name] === true" @update:model-value="values[name] = $event" />
-          <Textarea v-else-if="['object', 'array', 'any', undefined].includes(spec.type)" :id="`run-${name}`" v-model="values[name] as string" :rows="6" class="font-mono text-label" spellcheck="false" />
-          <Input v-else :id="`run-${name}`" v-model="values[name] as string" :type="spec.type === 'number' ? 'number' : 'text'" :required="spec.required" />
+        <div v-if="dirty" class="space-y-1.5">
+          <Label for="run-raw-inputs" class="text-caption font-medium text-fg-muted">Inputs (JSON)</Label>
+          <Textarea id="run-raw-inputs" v-model="rawJson" :rows="6" class="font-mono text-label" spellcheck="false" />
         </div>
+        <template v-else>
+          <div v-for="[name, spec] in specs" :key="name" class="space-y-1.5">
+            <Label :for="`run-${name}`" class="flex items-center gap-2 text-caption font-medium text-fg-muted">
+              <span class="font-mono">{{ name }}</span>
+              <span class="text-fg-subtle">{{ spec.type ?? "any" }}{{ spec.required ? "" : ", optional" }}</span>
+            </Label>
+            <Switch
+              v-if="spec.type === 'bool'"
+              :id="`run-${name}`"
+              :model-value="values[name] === true"
+              @update:model-value="values[name] = $event"
+            />
+            <Textarea
+              v-else-if="['object', 'array', 'any', undefined].includes(spec.type)"
+              :id="`run-${name}`"
+              v-model="values[name] as string"
+              :rows="6"
+              class="font-mono text-label"
+              spellcheck="false"
+            />
+            <Input
+              v-else
+              :id="`run-${name}`"
+              v-model="values[name] as string"
+              :type="spec.type === 'number' ? 'number' : 'text'"
+              :required="spec.required"
+            />
+          </div>
+        </template>
         <p v-if="failure" role="alert" class="text-caption text-danger">{{ failure }}</p>
       </form>
       <DialogFooter>
-        <Button type="submit" form="run-workflow" :disabled="busy"><Spinner v-if="busy" data-icon="inline-start" />{{ test ? "Test" : "Run" }}</Button>
+        <Button type="submit" form="run-workflow" :disabled="busy">
+          <Spinner v-if="busy" data-icon="inline-start" />{{ test ? "Test" : "Run" }}
+        </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
