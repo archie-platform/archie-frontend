@@ -56,14 +56,29 @@ function qs(params?: QueryParams): string {
 // A status with no reason attached did not come from the binary, which always
 // explains itself, so it is the shape of a restart: whatever sits in front of
 // Archie is answering for it.
-async function errorOutcome(res: Response): Promise<{ message: string; reached: boolean }> {
+export interface ApiErrorDetail {
+  location?: string;
+  message: string;
+}
+
+async function errorOutcome(res: Response): Promise<{ message: string; reached: boolean; details?: ApiErrorDetail[] }> {
   const type = res.headers.get("Content-Type") ?? "";
   // The single binary answers with an RFC 9457 problem whose detail is the
   // reason.
   if (type.includes("application/problem+json")) {
     try {
-      const detail = ((await res.json()) as { detail?: unknown }).detail;
-      if (typeof detail === "string" && detail) return { message: detail.slice(0, 200), reached: true };
+      const payload = (await res.json()) as { detail?: unknown; errors?: unknown };
+      const details = Array.isArray(payload.errors)
+        ? payload.errors.flatMap((entry): ApiErrorDetail[] => {
+            if (!entry || typeof entry !== "object") return [];
+            const record = entry as { location?: unknown; message?: unknown };
+            if (typeof record.message !== "string" || !record.message) return [];
+            return [{ location: typeof record.location === "string" ? record.location : undefined, message: record.message }];
+          })
+        : undefined;
+      if (typeof payload.detail === "string" && payload.detail) {
+        return { message: payload.detail.slice(0, 200), reached: true, details: details?.length ? details : undefined };
+      }
     } catch {
       // Unreadable problem; fall through to the status.
     }
@@ -92,11 +107,13 @@ export function setAuthenticationStateHandler(
 
 export class ApiError extends Error {
   status: number;
+  details?: ApiErrorDetail[];
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, details?: ApiErrorDetail[]) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -151,7 +168,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   if (!res.ok) {
     const outcome = await errorOutcome(res);
     noteReachability(outcome.reached);
-    throw new ApiError(outcome.message, res.status);
+    throw new ApiError(outcome.message, res.status, outcome.details);
   }
   noteReachability(true);
   return res;
@@ -272,8 +289,15 @@ export const api = {
     request<WorkflowIdentity>(`/api/workflows/${encodeURIComponent(id)}/name`, { method: "PUT", body: { name } }),
   workflow: (id: string, version?: number) =>
     request<WorkflowVersion>(`/api/workflows/${encodeURIComponent(id)}` + qs({ version })),
-  putWorkflow: (id: string, body: string, expectedVersion?: number) =>
-    request<WorkflowVersion>(`/api/workflows/${encodeURIComponent(id)}`, { method: "PUT", body: { body, expected_version: expectedVersion } }),
+  putWorkflow: (id: string, body: string, expectedVersion?: number, draftRevision?: number) =>
+    request<WorkflowVersion>(`/api/workflows/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: {
+        body,
+        expected_version: expectedVersion,
+        ...(draftRevision && draftRevision > 0 ? { draft_revision: draftRevision } : {}),
+      },
+    }),
   deleteWorkflow: (id: string) => request<void>(`/api/workflows/${encodeURIComponent(id)}`, { method: "DELETE", parse: false }),
   setWorkflowEnabled: (id: string, enabled: boolean) =>
     request<WorkflowVersion>(`/api/workflows/${encodeURIComponent(id)}/enabled`, { method: "PUT", body: { enabled } }),
@@ -296,7 +320,7 @@ export const api = {
   testWorkflowDraft: (id: string, input?: Record<string, unknown>) =>
     request<Run>(`/api/workflows/${encodeURIComponent(id)}/draft/test-run`, { method: "POST", body: { input } }),
   workflowStats: () => request<WorkflowStats[]>("/api/workflow-stats"),
-  workflowStepTypes: () => request<StepType[]>("/api/workflow-step-types"),
+  workflowPrimitives: () => request<WorkflowPrimitivesView>("/api/workflow-primitives"),
   extensionKinds: () => request<ExtensionKindInfo[]>("/api/extension-kinds"),
   extensions: (kind: ExtensionKind) => request<Extension[]>(`/api/${kind}`),
   allExtensions: () => request<Extension[]>("/api/extensions"),
@@ -1075,11 +1099,22 @@ export interface WorkflowIdentity {
   version: number;
 }
 
+export type WorkflowInputSpec = components["schemas"]["RunsInputSpec"];
+export type WorkflowOutputSpec = components["schemas"]["RunsOutputSpec"];
+export type WorkflowUses = components["schemas"]["RunsUses"];
+export type WorkflowPrimitive = components["schemas"]["RunsWorkflowPrimitive"];
+export type WorkflowPrimitivesView = components["schemas"]["RunsWorkflowPrimitivesView"];
+
 export interface WorkflowVersion {
   id: string;
   name: string;
   version: number;
   body: string;
+  description?: string;
+  inputs?: Record<string, WorkflowInputSpec>;
+  outputs?: Record<string, WorkflowOutputSpec>;
+  repository?: string;
+  uses?: WorkflowUses;
   steps?: string[];
   created_at: string;
   created_by?: string;
@@ -1114,13 +1149,6 @@ export interface WorkflowStats {
   /** The share of ended runs that succeeded; absent until one has ended. */
   success_rate?: number;
   last_run: { id: string; state: string; at: string };
-}
-
-export interface StepType {
-  name: string;
-  title: string;
-  needs_repository: boolean;
-  settings?: unknown;
 }
 
 export type ExtensionGroup = "platform" | "integration" | "agent";

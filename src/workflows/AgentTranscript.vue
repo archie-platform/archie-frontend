@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRightIcon, BotIcon, BrainIcon, CircleAlertIcon, CircleCheckIcon, FlagIcon, FlaskConicalIcon, FoldVerticalIcon, GlobeIcon, ScrollTextIcon, SparklesIcon, SquareTerminalIcon, TargetIcon } from "@lucide/vue";
+import { ArrowUpRightIcon, BotIcon, BrainIcon, CircleAlertIcon, CircleCheckIcon, Code2Icon, FlagIcon, FlaskConicalIcon, FoldVerticalIcon, GlobeIcon, ScrollTextIcon, SparklesIcon, SquareTerminalIcon, TargetIcon } from "@lucide/vue";
 import { createReusableTemplate } from "@vueuse/core";
 import { computed } from "vue";
 
@@ -63,8 +63,26 @@ function toolView(tool: Entry) {
     // Unparseable arguments draw as the raw text below.
   }
   const failed = !!tool.error;
-  const kind = tool.tool === "shell" ? "terminal" : tool.tool === "check" ? "tests" : tool.tool === "web_fetch" ? "source" : tool.tool === "finish" ? "finish" : "tool";
+  const name = tool.tool ?? "";
+  const kind =
+    name === "execute" || name === "codemode"
+      ? "codemode"
+      : name === "return_result"
+        ? "result"
+        : name.startsWith("output__")
+          ? "output"
+          : name === "shell"
+            ? "terminal"
+            : name === "check"
+              ? "tests"
+              : name === "web_fetch"
+                ? "source"
+                : name === "finish"
+                  ? "finish"
+                  : "tool";
   const command = String(args.command ?? "");
+  const code = String(args.code ?? "");
+  const summary = typeof args.summary === "string" ? args.summary.trim() : "";
   const url = String(args.url ?? "");
   let host = url;
   try {
@@ -78,12 +96,15 @@ function toolView(tool: Entry) {
   const argument = typeof first === "string" ? first.split("\n", 1)[0] : "";
   const ran = failed ? errors.workflows.transcript.tool.failedToRun : "Ran";
   const title =
-    kind === "terminal" ? `${ran} ${command.split("\n", 1)[0]}`
+    kind === "codemode" ? (summary ? (failed ? `Failed: ${summary}` : summary) : (failed ? "Failed to run code" : "Ran code"))
+    : kind === "result" ? (failed ? "Failed to return result" : "Returned result")
+    : kind === "output" ? `${failed ? "Failed to set" : "Set"} output ${name.slice("output__".length)}`
+    : kind === "terminal" ? `${ran} ${command.split("\n", 1)[0]}`
     : kind === "tests" ? (failed ? errors.workflows.transcript.tool.gateFailed : "Ran the gate")
     : kind === "source" ? `${failed ? errors.workflows.transcript.tool.failedToRead : "Read"} ${host}`
     : kind === "finish" ? `Finished as ${String(args.status ?? "unknown")}`
-    : `${ran} ${tool.tool} ${argument}`;
-  return { args, failed, kind, command, url, title, output: withClip(tool.output, tool.output_bytes) };
+    : `${ran} ${name} ${argument}`;
+  return { args, failed, kind, command, code, url, title, output: withClip(tool.output, tool.output_bytes) };
 }
 const [DefineTool, ToolView] = createReusableTemplate<{ tool: Entry; view: ReturnType<typeof toolView> }>();
 
@@ -186,10 +207,11 @@ const conversations = computed(() => {
       <TraceLine :status="view.failed ? 'error' : undefined">
         <TraceIcon>
           <CircleAlertIcon v-if="view.failed" />
+          <Code2Icon v-else-if="view.kind === 'codemode'" />
           <SquareTerminalIcon v-else-if="view.kind === 'terminal'" />
           <FlaskConicalIcon v-else-if="view.kind === 'tests'" />
           <GlobeIcon v-else-if="view.kind === 'source'" />
-          <FlagIcon v-else-if="view.kind === 'finish'" />
+          <FlagIcon v-else-if="view.kind === 'finish' || view.kind === 'result'" />
           <CircleCheckIcon v-else />
         </TraceIcon>
         <TraceTitle :class="view.kind === 'terminal' && 'font-mono'">{{ view.title }}</TraceTitle>
@@ -216,7 +238,10 @@ const conversations = computed(() => {
             </TraceLine>
           </a>
         </Trace>
-        <CodeBlock v-if="view.kind === 'tool'" size="sm">
+        <CodeBlock v-if="view.kind === 'codemode' && view.code" size="sm">
+          <CodeBlockContent wrap class="max-h-64 font-mono">{{ view.code }}</CodeBlockContent>
+        </CodeBlock>
+        <CodeBlock v-else-if="view.kind === 'tool' || view.kind === 'result' || view.kind === 'output'" size="sm">
           <CodeBlockContent wrap class="max-h-48">{{ withClip(tool.args, tool.args_bytes) }}</CodeBlockContent>
         </CodeBlock>
         <CodeBlock v-if="tool.error" size="sm" variant="destructive">

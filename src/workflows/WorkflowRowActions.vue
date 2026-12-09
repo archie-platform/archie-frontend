@@ -4,10 +4,17 @@ import { useRouter } from "vue-router";
 
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { MoreMenu } from "@/components/ui/more-menu";
+import type { WorkflowInputSpec } from "@/lib/api";
 import RunWorkflowButton from "./RunWorkflowButton.vue";
 
 /** The run button and overflow menu for one workflow row. */
-const props = defineProps<{ id: string; name: string; yaml: string; published: boolean; enabled: boolean }>();
+const props = defineProps<{
+  id: string;
+  name: string;
+  inputs?: Record<string, WorkflowInputSpec>;
+  published: boolean;
+  enabled: boolean;
+}>();
 const emit = defineEmits<{ runs: []; duplicate: []; delete: [] }>();
 const router = useRouter();
 </script>
@@ -18,7 +25,7 @@ const router = useRouter();
       v-if="props.published"
       icon
       :workflow="id"
-      :yaml="yaml"
+      :inputs="inputs"
       :disabled="!enabled"
       disabled-reason="Disabled"
       @started="(runId) => router.push(`/runs/${runId}`)"

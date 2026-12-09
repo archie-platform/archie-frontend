@@ -1,29 +1,31 @@
 import { ref, watch, type Ref } from "vue";
-import { parseDocument } from "yaml";
 
 import { api, describeError } from "../lib/api.ts";
 import { errors } from "../copy/errors/index.ts";
-import { workflowGraph } from "./workflow-graph.ts";
 
 /** One published version of a workflow. */
 export interface WorkflowRevision {
   version: number;
   change: "added" | "edited" | "removed";
-  /** The workflow's YAML at this revision; null when the revision removed it. */
-  yaml: string | null;
+  /** The workflow's script at this revision; null when the revision removed it. */
+  body: string | null;
   actor: string;
   source: string;
   at?: string;
 }
 
 /**
- * The revision a run used: the newest one holding the YAML the run pinned that
- * was already in place when the run was created. A test run pins a draft that
- * no revision holds.
+ * The revision a run used: the newest one holding the script the run pinned
+ * that was already in place when the run was created. A test run pins a draft
+ * that no revision holds.
  */
-export function revisionOfRun(revisions: WorkflowRevision[], pinned?: string, createdAt?: string): WorkflowRevision | undefined {
+export function revisionOfRun(
+  revisions: WorkflowRevision[],
+  pinned?: string,
+  createdAt?: string,
+): WorkflowRevision | undefined {
   if (!pinned) return undefined;
-  const matches = revisions.filter((revision) => revision.yaml === pinned);
+  const matches = revisions.filter((revision) => revision.body === pinned);
   const created = createdAt ? Date.parse(createdAt) : NaN;
   return matches.find((revision) => !revision.at || Number.isNaN(created) || Date.parse(revision.at) <= created) ?? matches.at(-1);
 }
@@ -54,38 +56,6 @@ export function lineDiff(before: string, after: string): DiffLine[] {
   return out;
 }
 
-export type Mark = "added" | "removed" | "changed";
-
-function stepsOf(source: string): Map<string, { node: string; signature: string }> {
-  const value: unknown = parseDocument(source).toJS();
-  const steps = new Map<string, { node: string; signature: string }>();
-  for (const node of workflowGraph(source).nodes) {
-    const { kind, path, stage, occurrence } = node.data;
-    if (node.type !== "step" || kind !== "step" || !path || stage === undefined) continue;
-    let at: unknown = value;
-    for (const part of path) at = (at as Record<string | number, unknown> | undefined)?.[part];
-    steps.set(`${stage}#${occurrence ?? 0}`, { node: node.id, signature: JSON.stringify(at ?? null) });
-  }
-  return steps;
-}
-
-/**
- * Marks the steps of `source` that differ from `other`, by canvas node id. A
- * step `other` lacks is marked `missing`: "removed" when `source` is the older
- * definition, "added" when it is the newer.
- */
-export function stepMarks(source: string, other: string, missing: "added" | "removed"): Record<string, Mark> {
-  const here = stepsOf(source);
-  const there = stepsOf(other);
-  const marks: Record<string, Mark> = {};
-  for (const [identity, step] of here) {
-    const counterpart = there.get(identity);
-    if (!counterpart) marks[step.node] = missing;
-    else if (counterpart.signature !== step.signature) marks[step.node] = "changed";
-  }
-  return marks;
-}
-
 /** Every published version of the workflow with id `workflow`, newest first,
  * read again when a new version is published. */
 export function useWorkflowHistory(workflow: Ref<string>, published: Ref<number>) {
@@ -101,7 +71,14 @@ export function useWorkflowHistory(workflow: Ref<string>, published: Ref<number>
       const versions = await Promise.all(Array.from({ length: published.value }, (_, i) => api.workflow(requested, i + 1)));
       if (current !== generation) return;
       revisions.value = versions
-        .map((w) => ({ version: w.version, change: w.version === 1 ? ("added" as const) : ("edited" as const), yaml: w.body, actor: w.created_by ?? "", source: "", at: w.created_at }))
+        .map((w) => ({
+          version: w.version,
+          change: w.version === 1 ? ("added" as const) : ("edited" as const),
+          body: w.body,
+          actor: w.created_by ?? "",
+          source: "",
+          at: w.created_at,
+        }))
         .reverse();
       error.value = "";
       loaded.value = true;
@@ -110,6 +87,6 @@ export function useWorkflowHistory(workflow: Ref<string>, published: Ref<number>
       error.value = describeError(err, errors.workflows.history.notLoaded);
     }
   }
-  watch([name, published], () => void reload(), { immediate: true });
+  watch([workflow, published], () => void reload(), { immediate: true });
   return { revisions, error, loaded, reload };
 }

@@ -2,22 +2,35 @@
 import { useResizeObserver } from "@vueuse/core";
 import { computed, nextTick, ref, watch } from "vue";
 
+import { CodeBlockToken, useHighlightedCode } from "@/components/ui/code-block";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { lineDiff } from "./workflow-revisions";
-import { yamlLines, yamlTokenClass } from "./workflow-yaml";
 
 /**
- * The workflow's YAML, edited in place: a numbered, highlighted layer sits
- * behind the live textarea. Given `against`, each line added since that
- * version is marked, and a red bar sits where lines were removed. The layer is
- * aria-hidden: the textarea stays the only thing an operator or a screen
- * reader reaches.
+ * The workflow's JS/TS script, edited in place: a numbered, Shiki-highlighted
+ * layer sits behind the live textarea. Given `against`, each line added since
+ * that version is marked, and a red bar sits where lines were removed.
+ * `errorLines` marks 1-based line numbers reported by server validation.
+ * The layer is aria-hidden: the textarea stays the only thing an operator or a
+ * screen reader reaches.
  */
-const props = defineProps<{ readonly?: boolean; against?: string | null }>();
-const yaml = defineModel<string>({ required: true });
+const props = defineProps<{ readonly?: boolean; against?: string | null; errorLines?: number[] }>();
+const script = defineModel<string>({ required: true });
 
-const lines = computed(() => yamlLines(yaml.value));
+const highlighted = useHighlightedCode(
+  () => script.value,
+  () => "typescript",
+);
+
+const lines = computed(() => {
+  const tokens = highlighted.value;
+  const rawCount = script.value.split("\n").length;
+  if (tokens.length >= rawCount) return tokens;
+  return [...tokens, ...Array.from({ length: rawCount - tokens.length }, () => [])];
+});
+
+const errorSet = computed(() => new Set(props.errorLines ?? []));
 
 // Per line of the current text: whether it is new since `against`, and how
 // many of that version's lines were removed just before it.
@@ -27,7 +40,7 @@ const marks = computed(() => {
   if (props.against == null) return { added, removedBefore, removedAtEnd: 0 };
   let at = 0;
   let removed = 0;
-  for (const line of lineDiff(props.against, yaml.value)) {
+  for (const line of lineDiff(props.against, script.value)) {
     if (line.kind === "del") {
       removed++;
       continue;
@@ -42,8 +55,7 @@ const marks = computed(() => {
 
 // The layer never scrolls by itself, so it follows the textarea's scroll.
 // Lines wrap at the editor's width; each wrapped line's gutter cell gets a
-// continuation mark per extra row. The text cell is measured, not the row,
-// so the gutter's own marks never count, and it breaks where the textarea does.
+// continuation mark per extra row.
 const top = ref(0);
 const scrollbar = ref(0);
 const rowEls = ref<HTMLElement[]>([]);
@@ -69,27 +81,34 @@ watch(lines, () => nextTick(measure), { flush: "post" });
       <div :style="`transform:translateY(${-top}px)`">
         <div
           v-for="(line, i) in lines"
-          :key="line.number"
-          :class="cn('relative flex min-h-6', marks.added[i] && 'bg-ok/10')"
+          :key="i + 1"
+          :class="cn('relative flex min-h-6', errorSet.has(i + 1) ? 'bg-danger/10' : marks.added[i] && 'bg-ok/10')"
         >
           <span v-if="marks.removedBefore[i]" class="absolute inset-x-0 -top-px h-0.5 bg-danger" />
-          <div :class="cn('w-11 shrink-0 select-none pr-2 text-right', marks.added[i] ? 'text-ok' : 'text-fg-subtle')">
-            <div>{{ line.number }}</div>
+          <div
+            :class="
+              cn(
+                'w-11 shrink-0 select-none pr-2 text-right tabular-nums',
+                errorSet.has(i + 1) ? 'text-danger font-medium' : marks.added[i] ? 'text-ok' : 'text-fg-subtle',
+              )
+            "
+          >
+            <div>{{ i + 1 }}</div>
             <div v-for="n in (wraps[i] ?? 1) - 1" :key="n">↳</div>
           </div>
           <div :ref="(el) => { if (el) rowEls[i] = el as HTMLElement }" class="max-w-[calc(var(--code-print-width)+0.75rem)] min-w-0 flex-1 self-start pl-3 break-words whitespace-pre-wrap">
-            <span v-for="(token, j) in line.tokens" :key="j" :class="yamlTokenClass(token.kind)">{{ token.text }}</span>
+            <CodeBlockToken v-for="(token, j) in line" :key="j" :token="token" /><template v-if="!line.length">&nbsp;</template>
           </div>
         </div>
         <span v-if="marks.removedAtEnd" class="block h-0.5 bg-danger" />
       </div>
     </div>
     <Textarea
-      id="workflow-yaml"
+      id="workflow-script"
       ref="box"
-      v-model="yaml"
-      aria-label="Workflow YAML"
-      name="workflow-yaml"
+      v-model="script"
+      aria-label="Workflow script"
+      name="workflow-script"
       required
       :readonly="readonly"
       class="relative min-h-96 flex-1 resize-none rounded-none border-0 bg-transparent pt-3 pr-3 pb-[calc(0.75rem+var(--code-overscroll))] pl-14 text-label leading-6 break-words whitespace-pre-wrap text-transparent caret-foreground shadow-none md:text-label focus-visible:ring-0 dark:bg-transparent"

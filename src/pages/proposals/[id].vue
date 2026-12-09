@@ -98,7 +98,7 @@ const changeFields = computed(() => {
   ];
 });
 const changeCode = computed(() => change.value?.workflow ?? change.value?.policy ?? "");
-const changeIsYaml = computed(() => !!change.value?.workflow);
+const changeIsScript = computed(() => !!change.value?.workflow);
 const changeUnknown = computed(() => !!data.value?.change && !changeCode.value);
 
 const connected = (value: unknown): string[] =>
@@ -195,7 +195,7 @@ async function reject(): Promise<void> {
             ...Object.entries(data.trigger.filter ?? {}).map(([k, v]) => ({ label: k, value: v })),
           ]"
         />
-        <CodeView class="mt-3" :code="data.trigger.workflow" />
+        <CodeView class="mt-3" :code="data.trigger.workflow" lang="typescript" />
         <CodeView v-if="data.trigger.policy" class="mt-3" :code="data.trigger.policy" />
       </Section>
       <Section v-if="data.trigger" title="Dry run">
@@ -217,7 +217,7 @@ async function reject(): Promise<void> {
       </Section>
       <Section v-if="change" title="Change">
         <MetadataList v-if="changeFields.length" :rows="changeFields" class="mb-3" />
-        <CodeView v-if="changeCode" :code="changeCode" :lang="changeIsYaml ? 'yaml' : 'text'" />
+        <CodeView v-if="changeCode" :code="changeCode" :lang="changeIsScript ? 'typescript' : 'text'" />
         <template v-if="changeUnknown">
           <p class="mb-2 text-caption text-fg-muted">This page does not read this kind of change.</p>
           <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" @click="rawChange = !rawChange">{{ rawChange ? "Hide" : "Show" }} change</Button>

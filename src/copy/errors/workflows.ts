@@ -1,5 +1,5 @@
-// Failure copy for the workflows folder: the editor, the run canvas, triggers,
-// the transcript and YAML or branch validation.
+// Failure copy for the workflows folder: the editor, the run stages, triggers,
+// and the transcript.
 export const workflows = {
   bindingSave: {
     cannotSave: (blocker: string) => `Cannot save: ${blocker}`,
@@ -27,18 +27,13 @@ export const workflows = {
   triggers: {
     notLoaded: "Couldn't load triggers",
   },
-  specList: {
-    nameRequired: "A name is required.",
-    nameTaken: (name: string) => `${name} is already declared.`,
-  },
   runs: {
     stagesNotLoaded: "Couldn't load the run's stages",
   },
   editor: {
     restartFailed: (run: string, step: string, detail: string) => `Couldn't restart run #${run} from ${step}: ${detail}`,
     draftNotSaved: "Draft not saved. Your edit is still in the editor.",
-    stepIdTaken: (id: string) => `Another step is already called ${id}.`,
-    stepTypesUnavailable: "Step types didn't load, so steps can't be opened or checked.",
+    primitivesUnavailable: "Workflow primitives didn't load, so the reference panel is unavailable.",
     draftChangedElsewhere: "This draft changed in another tab or by Archie. Your edit is still in the editor.",
     draftNotRemoved: "Published, but the old draft wasn't removed. Discard it from the menu.",
     recentRunsNotLoaded: (detail: string) => `Could not load recent runs: ${detail}`,
@@ -65,24 +60,5 @@ export const workflows = {
   stepRun: {
     activityNotLoaded: "Could not load step activity",
     changesNotLoaded: "Could not load captured changes",
-  },
-  edit: {
-    readOnlyBranch: "Branches allow only read-only agents and workflow calls.",
-    caseValue: "A case is the value it matches, without a slash.",
-    branchName: "Use a lowercase branch name with letters, digits, dots or dashes.",
-    noBranches: "This step has no branches.",
-    branchExists: (name: string) => `Branch ${name} already exists.`,
-    branchMissing: (name: string) => `Branch ${name} does not exist.`,
-    parallelBranches: "Parallel needs at least two branches.",
-    switchCase: "A switch needs at least one case.",
-  },
-  yaml: {
-    notMapping: "A workflow is a mapping with an id and steps.",
-    invalid: "invalid YAML",
-    line: (line: number, message: string) => `Line ${line}: ${message}`,
-    stepNeedsType: "Needs a type",
-    unknownStepType: (type: string) => `Unknown step type "${type}"`,
-    needsRepository: (type: string, repository: string) =>
-      `"${type}" needs a repository, but the workflow's repository is ${repository}`,
   },
 } as const;
