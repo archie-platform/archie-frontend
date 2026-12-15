@@ -172,7 +172,7 @@
   {
     "path": "/settings/extensions/marketplace",
     "label": "Marketplace",
-    "description": "Extensions the configured catalogue offers, ready to install."
+    "description": "Extensions the configured catalogue offers."
   },
   {
     "path": "/settings/extensions/packages",

@@ -237,8 +237,8 @@ onMounted(load);
               class="w-48"
             />
             <template v-if="draft.level === 'object'">
-              <Input v-model="draft.object_kind" placeholder="kind (secret, source...)" aria-label="Object kind" class="w-48" />
-              <Input v-model="draft.object_id" placeholder="object id (a source's id)" aria-label="Object id" class="w-48" />
+              <Input v-model="draft.object_kind" placeholder="secret, source…" aria-label="Object kind" class="w-48" />
+              <Input v-model="draft.object_id" placeholder="source id" aria-label="Object id" class="w-48" />
             </template>
           </div>
           <Textarea

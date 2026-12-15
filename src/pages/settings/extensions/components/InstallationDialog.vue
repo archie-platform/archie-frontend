@@ -196,7 +196,7 @@ async function submit(): Promise<void> {
         </SettingRow>
         <template v-if="isMCP">
           <SettingRow label="URL" for="installation-url"><Input id="installation-url" v-model="url" type="url" /></SettingRow>
-          <SettingRow label="Tools" for="installation-tools" hint="The tools it may offer, as JSON: name, kind, read_only, reversibility, summary.">
+          <SettingRow label="Tools" for="installation-tools" hint="Tools as JSON: name, kind, read_only, reversibility, summary.">
             <Textarea id="installation-tools" v-model="tools" class="font-mono" rows="5" />
           </SettingRow>
         </template>

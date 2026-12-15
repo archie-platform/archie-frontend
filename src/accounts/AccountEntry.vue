@@ -114,7 +114,7 @@ async function signInPasskey() {
         <div v-if="setup" class="flex flex-col gap-1.5">
           <Label for="instance-url">Instance URL</Label>
           <Input id="instance-url" v-model="publicURL" type="url" :placeholder="currentOrigin" aria-describedby="instance-url-help" required />
-          <p id="instance-url-help" class="text-caption text-fg-muted">The address people sign in at. Can't be changed after adding a passkey.</p>
+          <p id="instance-url-help" class="text-caption text-fg-muted">The address people sign in at. Fixed once a passkey is enrolled.</p>
         </div>
         <Label v-if="setup" class="block space-y-1.5 text-label" for="account-name">Your name<Input id="account-name" v-model="name" autocomplete="name" required maxlength="200" /></Label>
         <Label class="block space-y-1.5 text-label" for="account-email">Email<Input id="account-email" v-model="email" type="email" autocomplete="username" :spellcheck="false" required /></Label>

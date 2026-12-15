@@ -22,7 +22,7 @@ definePage({
     navPath: "/settings",
     settings: true,
     label: "Marketplace",
-    description: "Extensions the configured catalogue offers, ready to install.",
+    description: "Extensions the configured catalogue offers.",
     section: "extension_catalogue",
   },
 });

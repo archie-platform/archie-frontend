@@ -167,7 +167,7 @@ async function submit(): Promise<void> {
               <SelectContent><SelectItem v-for="k in kinds.data.value ?? []" :key="k.kind" :value="k.kind">{{ k.kind }}</SelectItem></SelectContent>
             </Select>
           </SettingRow>
-          <SettingRow label="Scope" for="cred-scope" hint="Installations resolve the person's, then the organisation's, then the instance's.">
+          <SettingRow label="Scope" for="cred-scope" hint="The person's credential is used first, then the organisation's, then the instance's.">
             <Select v-if="isNew" v-model="scope">
               <SelectTrigger id="cred-scope" class="w-full"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem v-for="value in scopes" :key="value" :value="value">{{ scopeLabels[value] }}</SelectItem></SelectContent>

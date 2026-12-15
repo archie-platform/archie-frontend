@@ -111,7 +111,7 @@ const captureHint = computed(() => {
     </div>
 
     <div class="flex flex-col gap-2">
-      <Label for="mapping-source">Source (organisational only)</Label>
+      <Label for="mapping-source">Source (organisation only)</Label>
       <Select :model-value="sourceValue" @update:model-value="onSourceChange">
         <SelectTrigger id="mapping-source" class="w-full"><SelectValue /></SelectTrigger>
         <SelectContent>

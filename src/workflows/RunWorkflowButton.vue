@@ -126,7 +126,7 @@ async function click(): Promise<void> {
       :variant="icon ? 'ghost' : 'outline'"
       :aria-label="`${test ? 'Test' : 'Run'} ${name}`"
       :disabled="disabled || busy"
-      :title="disabled ? disabledReason : test ? 'Runs this draft once; nothing that changes something runs' : `Run ${name}`"
+      :title="disabled ? disabledReason : test ? 'Test run; steps that change something do not run' : `Run ${name}`"
       @click="click"
     >
       <Spinner v-if="busy && !open" data-icon="inline-start" />

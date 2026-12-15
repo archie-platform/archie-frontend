@@ -86,7 +86,7 @@ onMounted(load);
     <p v-if="!available && !busy && !error" class="text-label text-fg-subtle">Personal tokens need a signed-in person.</p>
     <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-3" @retry="load" />
     <Card v-if="created" size="sm" class="mb-3">
-      <p class="text-caption text-fg-subtle">Copy this token now. You can't view it again.</p>
+      <p class="text-caption text-fg-subtle">Copy this token now. It won't be shown again.</p>
       <div class="mt-2 flex gap-2">
         <Input :model-value="created" readonly aria-label="New token" @focus="($event.target as HTMLInputElement).select()" />
         <Button variant="outline" size="sm" aria-label="Copy token" @click="copy"><Copy /></Button>

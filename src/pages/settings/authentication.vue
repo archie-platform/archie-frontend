@@ -280,7 +280,7 @@ async function save(): Promise<void> {
         <SettingRow
           label="Idle timeout (seconds)"
           for="session-idle-timeout"
-          hint="Seconds of inactivity before a session expires (0 uses the default)."
+          hint="Idle time before a session expires. 0 uses the default."
         >
           <Input
             id="session-idle-timeout"
@@ -294,7 +294,7 @@ async function save(): Promise<void> {
         <SettingRow
           label="Maximum lifetime (seconds)"
           for="session-max-lifetime"
-          hint="Maximum session duration in seconds before re-authentication is required (0 uses the default)."
+          hint="Longest session before signing in again is required. 0 uses the default."
         >
           <Input
             id="session-max-lifetime"

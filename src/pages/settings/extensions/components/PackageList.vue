@@ -158,7 +158,7 @@ async function remove(): Promise<void> {
         <form :id="`package-${kind}`" @submit.prevent="accept">
           <SettingRow label="Name" for="package-name"><Input id="package-name" v-model="form.name" pattern="[a-z0-9][a-z0-9-]*" required /></SettingRow>
           <SettingRow label="URL" for="package-url"><Input id="package-url" v-model="form.url" type="url" required /></SettingRow>
-          <SettingRow label="Tools" for="package-tools" hint="The tools it may offer, as JSON: name, kind, read_only, reversibility, summary."><Textarea id="package-tools" v-model="form.tools" class="font-mono" rows="5" /></SettingRow>
+          <SettingRow label="Tools" for="package-tools" hint="Tools as JSON: name, kind, read_only, reversibility, summary."><Textarea id="package-tools" v-model="form.tools" class="font-mono" rows="5" /></SettingRow>
           <SettingRow label="Effects" for="package-effects" hint="Chat only offers a server declared to change no privileges and access no secrets.">
             <Select v-model="form.effects">
               <SelectTrigger id="package-effects" class="w-full"><SelectValue /></SelectTrigger>

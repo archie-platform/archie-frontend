@@ -166,7 +166,7 @@ const connectorPlaceholder = computed(() => {
 
 <template>
   <div>
-    <Section v-if="webhook" title="Webhook" :description="webhook.token || webhook.secret ? 'Copy the credential now. It won’t be shown again.' : undefined">
+    <Section v-if="webhook" title="Webhook" :description="webhook.token || webhook.secret ? 'Copy the credential now. It won\'t be shown again.' : undefined">
       <p v-if="webhook.github" class="text-caption">In GitHub, set Payload URL and Secret to these values, select <span class="font-mono">application/json</span> and subscribe to Issues events.</p>
       <SettingRow :label="webhook.github ? 'Payload URL' : 'URL'"><CodeView :code="webhook.url" /></SettingRow>
       <SettingRow v-if="webhook.token" label="Bearer token"><CodeView :code="webhook.token" /></SettingRow>
