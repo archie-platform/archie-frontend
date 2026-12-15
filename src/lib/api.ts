@@ -456,6 +456,7 @@ export const api = {
   systemBootstrap: () => request<SystemBootstrap>("/api/system/bootstrap"),
   /** Replaces the bootstrap admin token; the new one is returned once. */
   rotateAdminToken: () => request<AdminTokenRotated>("/api/system/admin-token", { method: "POST" }),
+  firstRun: () => request<FirstRun>("/api/first-run"),
   policies: <T = unknown>() => request<T>("/api/access/policies"),
   decisions: <T = unknown>(params: QueryParams = {}) =>
     request<T>("/api/access/decisions" + qs(params)),
@@ -750,6 +751,8 @@ export type RunCounts = components["schemas"]["RunsRunCounts"];
 
 /** What the binary reports about itself: GET /api/system/health. */
 export type SystemHealth = components["schemas"]["SystemHealth"];
+/** The starter controls and workflows drafted on first run. */
+export type FirstRun = components["schemas"]["ProposalsFirstRunView"];
 export type SystemBootstrap = components["schemas"]["SystemBootstrap"];
 export type AdminTokenRotated = components["schemas"]["SystemAdminTokenRotated"];
 
