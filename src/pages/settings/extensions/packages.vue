@@ -62,7 +62,7 @@ function selectKind(next: unknown): void {
     </div>
     <template v-else-if="active">
       <Tabs :model-value="active.kind" class="mb-4" @update:model-value="selectKind">
-        <TabsList variant="line" class="justify-start">
+        <TabsList variant="line" class="w-full flex-wrap justify-start gap-y-2 group-data-horizontal/tabs:h-auto">
           <TabsTrigger v-for="kind in kinds.data.value" :key="kind.kind" :value="kind.kind" class="flex-none px-3">{{ kind.label }}</TabsTrigger>
         </TabsList>
       </Tabs>
