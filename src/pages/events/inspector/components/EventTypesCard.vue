@@ -6,10 +6,9 @@ import {
   Pencil,
   Tag,
   Trash2,
-  TriangleAlert,
 } from "@lucide/vue";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ReadError } from "@/components/ui/read-error";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -42,6 +41,7 @@ import {
   eventTypesEnabled,
   eventTypesError,
   eventTypesLoading,
+  loadEventTypes,
   nameProposal,
   pasteExample,
   sourceLabel,
@@ -68,11 +68,7 @@ function fieldCount(schema: Record<string, string> | null | undefined): number {
       >
     </template>
     <div class="flex flex-col gap-6">
-      <Alert v-if="eventTypesError" variant="destructive">
-        <TriangleAlert />
-        <AlertTitle>Event types</AlertTitle>
-        <AlertDescription>{{ eventTypesError }}</AlertDescription>
-      </Alert>
+      <ReadError v-if="eventTypesError" :message="eventTypesError" retry-label="Retry" @retry="loadEventTypes" />
 
       <Table v-if="proposals.length">
         <TableHeader>

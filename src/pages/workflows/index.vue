@@ -22,8 +22,6 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useMediaQuery } from "@vueuse/core";
 import { Copy, ListChecks, Plus, Trash2 } from "@lucide/vue";
-import { toast } from "vue-sonner";
-
 import ListFilter from "@/base/ListFilter.vue";
 import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
@@ -74,26 +72,30 @@ const columns: DataTableColumn<WorkflowRow>[] = [
   { id: "published", label: "Published", width: "10rem", sort: publishedAt },
 ];
 
+const actionError = ref("");
+
 // A copy starts as a draft under a free name, so nothing is published until it is.
 async function copy(row: WorkflowRow): Promise<void> {
   const taken = new Set(rows.value.map((r) => r.name));
   let next = `${row.name}-copy`;
   for (let n = 2; taken.has(next); n++) next = `${row.name}-copy-${n}`;
   try {
+    actionError.value = "";
     const draft = await api.workflowDraft(row.id);
     const { id } = await api.createWorkflow(next);
     await api.putWorkflowDraft(id, draft?.body ?? row.body, 0);
     open(id);
   } catch (cause) {
-    toast.error(describeError(cause, errors.common.unknown));
+    actionError.value = describeError(cause, errors.common.unknown);
   }
 }
 
 async function setEnabled(row: WorkflowRow, enabled: boolean): Promise<void> {
   try {
+    actionError.value = "";
     await api.setWorkflowEnabled(row.id, enabled);
   } catch (cause) {
-    toast.error(describeError(cause, errors.common.unknown));
+    actionError.value = describeError(cause, errors.common.unknown);
   }
   await reload();
 }
@@ -102,10 +104,11 @@ async function setEnabled(row: WorkflowRow, enabled: boolean): Promise<void> {
 const deleting = ref<WorkflowRow | null>(null);
 async function remove(row: WorkflowRow): Promise<void> {
   try {
+    actionError.value = "";
     await api.deleteWorkflow(row.id);
     deleting.value = null;
   } catch (cause) {
-    toast.error(describeError(cause, errors.common.unknown));
+    actionError.value = describeError(cause, errors.common.unknown);
   }
   await reload();
 }
@@ -139,6 +142,7 @@ async function create(): Promise<void> {
     </PageHeader>
 
     <ReadError v-if="error" class="mb-4" :message="error" retry-label="Retry" @retry="reload" />
+    <ActionError v-if="actionError" :message="actionError" class="mb-2" />
     <p v-if="partial" class="mb-2 text-caption text-danger" role="alert">{{ partial }}</p>
     <p v-if="loading" class="flex items-center gap-2 text-label text-fg-muted"><Spinner />Loading workflows…</p>
 

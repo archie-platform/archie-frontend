@@ -11,7 +11,7 @@ definePage({
 
 import { errors } from "@/copy/errors";
 import { describeError } from "@/lib/api";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ReadError } from "@/components/ui/read-error";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -38,13 +38,15 @@ watch([away, () => route.path], ([isAway]) => {
   if (isAway && OWN_ORG_ONLY.includes(route.path)) void router.replace("/org");
 });
 
-onMounted(async () => {
+async function load(): Promise<void> {
   try {
     await orgStore.loadOrg();
+    error.value = "";
   } catch (cause) {
     error.value = describeError(cause, errors.common.unknown);
   }
-});
+}
+onMounted(load);
 </script>
 
 <template>
@@ -57,7 +59,7 @@ onMounted(async () => {
       <Button variant="ghost" size="sm" @click="orgStore.viewOrg(homeOrg)">Back to your organisation</Button>
     </div>
 
-    <Alert v-if="error" variant="destructive" class="mb-4"><AlertDescription>{{ error }}</AlertDescription></Alert>
+    <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="load" />
 
     <!-- The sections need the org id, so they wait for the one read; keying on
          it remounts the open section when an instance admin switches org. -->

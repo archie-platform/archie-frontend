@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ReadError } from "@/components/ui/read-error";
 import { Label } from "@/components/ui/label";
 import { computed, ref, watch } from "vue";
 import { useIntervalFn } from "@vueuse/core";
@@ -66,5 +66,5 @@ useIntervalFn(() => { if (editing.value) void engines.load(); }, 15_000);
     </Label>
     <Button variant="ghost" size="sm" @click="editing = false">Done</Button>
   </div>
-  <Alert v-if="editing && engines.error" variant="destructive" class="mt-1"><AlertDescription>{{ engines.error }}</AlertDescription></Alert>
+  <ReadError v-if="editing && engines.error" :message="engines.error || ''" retry-label="Retry" class="mt-1" @retry="engines.load" />
 </template>

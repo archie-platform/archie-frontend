@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ReadError } from "@/components/ui/read-error";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -423,14 +424,9 @@ function stageDuration(ms?: number): string {
       </div>
 
       <p v-if="runsLoading && !runs.length" class="flex items-center gap-2 text-caption text-fg-muted"><Spinner />Loading recent runs…</p>
-      <div v-else-if="runsError" class="text-label text-danger" role="alert">
-        <p>{{ errors.workflows.editor.recentRunsNotLoaded(runsError) }}</p>
-        <Button type="button" variant="outline" size="sm" @click="refresh">Retry runs</Button>
-      </div>
+      <ReadError v-else-if="runsError" :message="errors.workflows.editor.recentRunsNotLoaded(runsError)" retry-label="Retry runs" @retry="refresh" />
 
-      <Alert v-if="primitivesMissing" variant="destructive">
-        <AlertDescription>{{ errors.workflows.editor.primitivesUnavailable }}</AlertDescription>
-      </Alert>
+      <ReadError v-if="primitivesMissing" :message="errors.workflows.editor.primitivesUnavailable" />
       <Alert v-if="draftConflict" variant="destructive">
         <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
           {{ errors.workflows.editor.draftChangedElsewhere }}
@@ -465,13 +461,8 @@ function stageDuration(ms?: number): string {
       </TabsContent>
 
       <TabsContent value="run" class="space-y-3 max-md:min-h-0 max-md:overflow-y-auto">
-        <div v-if="stagesError" class="text-label text-danger" role="alert">
-          <p>{{ errors.workflows.editor.watchedStagesNotLoaded(stagesError) }}</p>
-          <Button type="button" variant="outline" size="sm" @click="refresh">Retry</Button>
-        </div>
-        <Alert v-if="restartError" variant="destructive">
-          <AlertDescription>{{ restartError }}</AlertDescription>
-        </Alert>
+        <ReadError v-if="stagesError" :message="errors.workflows.editor.watchedStagesNotLoaded(stagesError)" retry-label="Retry" @retry="refresh" />
+        <ActionError v-if="restartError" :message="restartError" />
         <div v-if="watchedRun" class="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
           <Badge :variant="stateTone(watchedRun.status)">{{ stateLabel(watchedRun.status) }}</Badge>
           <Badge v-if="watchedRun.source === 'test'" variant="outline">Test</Badge>

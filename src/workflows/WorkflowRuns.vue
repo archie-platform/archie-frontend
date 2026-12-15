@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ActionError from "@/components/ui/action-error/ActionError.vue";
+import { ReadError } from "@/components/ui/read-error";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { MetadataList } from "@/components/ui/metadata-list";
@@ -41,10 +41,7 @@ const totals = computed(() => {
   <div class="space-y-4">
     <MetadataList v-if="totals.length" :rows="totals" />
     <p v-if="loading && !runs.length" class="flex items-center gap-2 text-label text-fg-muted"><Spinner />Loading runs…</p>
-    <div v-else-if="error && !runs.length" role="alert" class="flex items-center gap-2 text-label text-danger">
-      {{ error }}
-      <Button variant="outline" size="sm" @click="emit('retry')">Retry</Button>
-    </div>
+    <ReadError v-else-if="error && !runs.length" :message="error" retry-label="Retry" @retry="emit('retry')" />
     <Empty v-else-if="!runs.length"><EmptyHeader><EmptyTitle>No runs yet</EmptyTitle></EmptyHeader></Empty>
     <template v-else>
       <ActionError v-if="error" :message="error" class="mb-2 text-label text-danger" />

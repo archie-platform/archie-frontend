@@ -12,10 +12,9 @@ definePage({
 
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { toast } from "vue-sonner";
-
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
+import { ReadError } from "@/components/ui/read-error";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -75,12 +74,15 @@ const starts = computed(() => [...new Set(own.value.map(startedBy))]);
 const startsText = computed(() => starts.value[0] ?? (triggers.data.value ? "Manual" : ""));
 const startsMore = computed(() => starts.value.slice(1));
 
+const actionError = ref("");
+
 async function setEnabled(enabled: boolean): Promise<void> {
   try {
+    actionError.value = "";
     await api.setWorkflowEnabled(selected.value, enabled);
     await workflows.load();
   } catch (cause) {
-    toast.error(describeError(cause, errors.common.unknown));
+    actionError.value = describeError(cause, errors.common.unknown);
   }
 }
 
@@ -91,18 +93,17 @@ async function copy(id: string): Promise<void> {
   const taken = new Set([...workflows.collection.definitions.map((d) => d.name), ...workflows.drafts.map((d) => d.name)]);
   let next = `${name.value}-copy`;
   for (let n = 2; taken.has(next); n++) next = `${name.value}-copy-${n}`;
+  actionError.value = "";
   const created = await workflows.create(next, source);
   if (created) void router.push({ name: "workflow", params: { id: created } });
-  else toast.error(workflows.draftState.error || errors.workflows.editor.draftNotSaved);
+  else actionError.value = workflows.draftState.error || errors.workflows.editor.draftNotSaved;
 }
 </script>
 
 <template>
   <div class="max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col">
-    <div v-if="workflows.error" class="mb-4 text-label text-danger" role="alert">
-      <p>{{ workflows.error }}</p>
-      <Button variant="outline" size="sm" @click="workflows.load">Retry</Button>
-    </div>
+    <ReadError v-if="workflows.error" :message="workflows.error" retry-label="Retry" class="mb-4" @retry="workflows.load" />
+    <ActionError v-if="actionError" :message="actionError" class="mb-4" />
     <p v-else-if="!loaded" class="flex items-center gap-2 text-label text-fg-muted"><Spinner />Loading workflow…</p>
     <Empty v-else-if="!known">
       <EmptyHeader>

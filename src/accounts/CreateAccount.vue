@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { ref } from "vue";
 import { Input } from "@/components/ui/input";
 import { Section } from "@/components/ui/section";
@@ -22,7 +22,7 @@ async function create(){busy.value=true;error.value="";try{await api.createAccou
    <Label for="new-account-email" class="block space-y-1 text-label">Email<Input id="new-account-email" v-model="email" type="email" required autocomplete="off" :spellcheck="false" /></Label>
    <Label for="new-account-password" class="block space-y-1 text-label">Initial password<Input id="new-account-password" v-model="password" type="password" required minlength="15" maxlength="1024" autocomplete="new-password" /></Label>
    <div class="block space-y-1 text-label"><Label for="new-account-role">Role</Label><Select v-model="role"><SelectTrigger id="new-account-role" class="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem v-for="choice in assignable" :key="choice" :value="choice">{{ ROLE_LABELS[choice] }}</SelectItem></SelectContent></Select></div>
-   <Alert v-if="error" variant="destructive" class="sm:col-span-2"><AlertDescription>{{error}}<a v-if="sessionExpired" class="underline" href="/?reauth=1"> Sign in again</a></AlertDescription></Alert>
+   <ActionError v-if="error" :message="error" :session-expired="sessionExpired" class="sm:col-span-2" />
    <Button type="submit" :disabled="busy" class="justify-self-start sm:col-span-2">Create account</Button>
   </form>
  </Section>

@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { useIntervalFn } from "@vueuse/core";
 import QRCode from "qrcode";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
+import { ReadError } from "@/components/ui/read-error";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Section } from "@/components/ui/section";
@@ -22,6 +23,7 @@ interface Pending {
 
 const links = ref<ChannelLinks | null>(null);
 const pending = ref<Record<string, Pending>>({});
+const loadError = ref("");
 const error = ref("");
 const busy = ref(false);
 
@@ -32,9 +34,9 @@ const waiting = computed(() => Object.keys(pending.value).length > 0);
 async function load(): Promise<void> {
   try {
     links.value = await api.channelLinks();
-    error.value = "";
+    loadError.value = "";
   } catch (cause) {
-    error.value = describeError(cause, errors.common.unknown);
+    loadError.value = describeError(cause, errors.common.unknown);
     return;
   }
   settle();
@@ -92,8 +94,9 @@ onMounted(load);
 </script>
 
 <template>
-  <Section v-if="links?.connectors.length || error" :title="props.welcome ? 'Link your channels' : 'Linked accounts'">
-    <Alert v-if="error" variant="destructive" class="mb-3"><AlertDescription>{{ error }}</AlertDescription></Alert>
+  <Section v-if="links?.connectors.length || loadError || error" :title="props.welcome ? 'Link your channels' : 'Linked accounts'">
+    <ReadError v-if="loadError" :message="loadError" retry-label="Retry" class="mb-3" @retry="load" />
+    <ActionError v-if="error" :message="error" class="mb-3" />
     <ItemGroup v-if="links" class="gap-3">
       <div v-for="connector in links.connectors" :key="connector" class="space-y-2">
         <Item v-for="link in linkedOn(connector)" :key="link.subject" as="li" variant="outline" size="xs">

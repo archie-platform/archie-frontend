@@ -14,10 +14,10 @@ import { computed, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 
 import PageHeader from "@/base/PageHeader.vue";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DurationInput } from "@/components/ui/duration-input";
 import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from "@/components/ui/number-field";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -288,7 +288,7 @@ onMounted(load);
         </SettingRow>
       </Section>
 
-      <Alert v-if="saveError" variant="destructive" class="mb-4"><AlertDescription>{{ saveError }}</AlertDescription></Alert>
+      <ActionError v-if="saveError" :message="saveError" class="mb-4" />
       <div class="flex justify-end gap-2">
         <Button type="button" variant="ghost" :disabled="busy || !dirty" @click="draft = toDraft(saved!)">Discard</Button>
         <Button type="submit" :disabled="busy || !dirty">Save</Button>

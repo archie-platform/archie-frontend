@@ -10,7 +10,8 @@ definePage({
 });
 
 import { computed, onMounted, watch } from "vue";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
+import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Textarea } from "@/components/ui/textarea";
 import PageHeader from "@/base/PageHeader.vue";
@@ -48,7 +49,8 @@ const saveError = computed(() => store.pageErrorFor(KIND));
 <template>
   <div>
     <PageHeader title="Instructions" />
-    <Alert v-if="error || saveError" variant="destructive" class="mb-4"><AlertDescription>{{ error || saveError }}</AlertDescription></Alert>
+    <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="reload" />
+    <ActionError v-if="saveError" :message="saveError" class="mb-4" />
     <Section v-if="draft">
       <Textarea
         id="instructions-text"

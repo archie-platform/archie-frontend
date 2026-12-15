@@ -9,7 +9,7 @@ definePage({
 
 import { Item, ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref } from "vue";
 import PageHeader from "@/base/PageHeader.vue";
 import LinkedChannels from "@/accounts/LinkedChannels.vue";
@@ -42,7 +42,7 @@ const change=()=>run(async()=>{await api.changePassword(current.value,next.value
     <p>Your organisation and admin account are ready. Add a passkey, <RouterLink class="underline" to="/org/members">add members</RouterLink>, or <RouterLink class="underline" to="/settings/authentication">configure OIDC</RouterLink>.</p>
    </AlertDescription>
   </Alert>
-  <Alert v-if="error" variant="destructive" class="mb-4"><AlertDescription>{{error}}<a v-if="sessionExpired" class="underline" href="/?reauth=1"> Sign in again</a></AlertDescription></Alert>
+  <ActionError v-if="error" :message="error" :session-expired="sessionExpired" class="mb-4" />
   <FirstRunCard v-if="$route.query.welcome" />
   <LinkedChannels :welcome="Boolean($route.query.welcome)" />
   <Section title="Passkeys">

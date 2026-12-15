@@ -13,7 +13,6 @@ import { Pencil } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 
 import PageHeader from "@/base/PageHeader.vue";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Timestamp } from "@/components/ui/timestamp";
@@ -147,7 +147,7 @@ function describeChange(event: OrgEvent): string {
         </DialogHeader>
         <form id="rename-org" class="flex flex-col gap-3" @submit.prevent="rename">
           <Input v-model="draft" maxlength="80" aria-label="Organisation name" required />
-          <Alert v-if="renameError" variant="destructive"><AlertDescription>{{ renameError }}</AlertDescription></Alert>
+          <ActionError v-if="renameError" :message="renameError" />
         </form>
         <DialogFooter>
           <Button variant="outline" @click="renameOpen = false">Cancel</Button>

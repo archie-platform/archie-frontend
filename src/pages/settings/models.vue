@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ActionError from "@/components/ui/action-error/ActionError.vue";
+import { ReadError } from "@/components/ui/read-error";
 definePage({
   name: "system-models",
   meta: {
@@ -16,7 +17,6 @@ import { Plus, Trash2 } from "@lucide/vue";
 
 import PageHeader from "@/base/PageHeader.vue";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -60,6 +60,7 @@ const bearerCredentials = computed(() =>
 const hasModels = computed(() => models.data.value !== undefined);
 const hasProviders = computed(() => providers.data.value !== undefined);
 const errorOf = (...reads: { error: { value: string } }[]) => reads.map((read) => read.error.value).find(Boolean) ?? "";
+const readsError = computed(() => errorOf(models, providers, classes, credentials, policy));
 const saveError = computed(() => store.moduleKinds
   .filter((kind) => kind.startsWith("model"))
   .map(store.pageErrorFor)
@@ -343,9 +344,8 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
   <div>
     <PageHeader title="Models" />
 
-    <Alert v-if="error || saveError || errorOf(models, providers, classes, credentials, policy)" variant="destructive" class="mb-4">
-      <AlertDescription>{{ error || saveError || errorOf(models, providers, classes, credentials, policy) }}</AlertDescription>
-    </Alert>
+    <ReadError v-if="readsError" :message="readsError" class="mb-4" />
+    <ActionError v-if="error || saveError" :message="error || saveError || ''" class="mb-4" />
 
     <p v-if="!hasModels && !models.error.value" class="flex items-center gap-2 text-label text-fg-muted" role="status"><Spinner />Loading models…</p>
 

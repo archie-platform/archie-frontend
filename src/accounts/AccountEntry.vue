@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import Logo from "@/components/topbar/Logo.vue";
 import { computed, ref } from "vue";
 import { Card } from "@/components/ui/card";
@@ -107,7 +107,7 @@ async function signInPasskey() {
       </h1>
       <div v-if="ownerCreated" class="mt-6 space-y-4">
         <p role="status">Your account is ready. Archie is starting.</p>
-        <Alert v-if="error" variant="destructive"><AlertDescription>{{ error }}</AlertDescription></Alert>
+        <ActionError v-if="error" :message="error" />
         <Button v-if="!busy" class="w-full" @click="submit">Open your account</Button>
       </div>
       <form v-else class="mt-6 space-y-4" @submit.prevent="submit">
@@ -121,7 +121,7 @@ async function signInPasskey() {
         <Label v-if="recovery" class="block space-y-1.5 text-label" for="recovery-code">Recovery code<Input id="recovery-code" v-model="recoveryCode" autocomplete="off" required /></Label>
         <Label class="block space-y-1.5 text-label" for="account-password">{{ recovery ? "New password" : "Password" }}<Input id="account-password" v-model="password" type="password" :autocomplete="setup || recovery ? 'new-password' : 'current-password'" :minlength="setup || recovery ? 15 : undefined" maxlength="1024" required /></Label>
         <p v-if="setup" class="text-caption text-fg-muted">At least 15 characters.</p>
-        <Alert v-if="error" variant="destructive"><AlertDescription>{{ error }}</AlertDescription></Alert>
+        <ActionError v-if="error" :message="error" />
         <Alert v-if="notice" class="mt-4"><AlertDescription>{{ notice }}</AlertDescription></Alert>
         <Button type="submit" class="w-full" :disabled="busy">{{ busy ? "Please wait…" : setup ? "Create account" : recovery ? "Reset password" : "Sign in" }}</Button>
       </form>

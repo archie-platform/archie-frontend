@@ -9,7 +9,8 @@ definePage({
   },
 });
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
+import { ReadError } from "@/components/ui/read-error";
 import PageHeader from "@/base/PageHeader.vue";
 import { Section } from "@/components/ui/section";
 import { storeToRefs } from "pinia";
@@ -50,6 +51,7 @@ const id = ref("");
 const name = ref("");
 const environment = ref("");
 const error = ref("");
+const loadError = ref("");
 const loading = ref(true);
 const busy = ref(false);
 
@@ -64,9 +66,9 @@ async function load(): Promise<void> {
     workspaces.value = (
       await api.orgWorkspaces<{ workspaces: OrgWorkspace[] }>(org.value.id)
     ).workspaces;
-    error.value = "";
+    loadError.value = "";
   } catch (cause) {
-    error.value = describeError(cause, errors.common.unknown);
+    loadError.value = describeError(cause, errors.common.unknown);
   }
 }
 
@@ -75,7 +77,7 @@ onMounted(async () => {
     await orgStore.loadOrg();
     await load();
   } catch (cause) {
-    error.value = describeError(cause, errors.common.unknown);
+    loadError.value = describeError(cause, errors.common.unknown);
   } finally {
     loading.value = false;
   }
@@ -155,7 +157,8 @@ async function rename(): Promise<void> {
   <div>
     <PageHeader title="Workspaces" />
 
-    <Alert v-if="error" variant="destructive" class="mb-4"><AlertDescription>{{ error }}</AlertDescription></Alert>
+    <ReadError v-if="loadError" :message="loadError" retry-label="Retry" class="mb-4" @retry="load" />
+    <ActionError v-if="error" :message="error" class="mb-4" />
 
     <Section>
         <Table>
@@ -215,7 +218,7 @@ async function rename(): Promise<void> {
         </DialogHeader>
         <form id="rename-workspace" class="flex flex-col gap-3" @submit.prevent="rename">
           <Input v-model="draft" maxlength="80" aria-label="Workspace name" required />
-          <Alert v-if="renameError" variant="destructive"><AlertDescription>{{ renameError }}</AlertDescription></Alert>
+          <ActionError v-if="renameError" :message="renameError" />
         </form>
         <DialogFooter>
           <Button variant="outline" @click="renaming = null">Cancel</Button>

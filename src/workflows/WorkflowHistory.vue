@@ -4,6 +4,7 @@ import { RotateCcw } from "@lucide/vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ReadError } from "@/components/ui/read-error";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ago } from "@/lib/format";
@@ -56,8 +57,8 @@ const CHANGE_VARIANTS = { added: "default", edited: "secondary", removed: "destr
         </div>
       </li>
       <!-- A failed reload says so even over an older list, which may be stale. -->
-      <li v-if="error" class="px-3 py-2 text-label text-danger" role="alert">
-        {{ error }} <Button variant="link" size="xs" class="px-0" @click="emit('retry')">Retry</Button>
+      <li v-if="error" class="px-3 py-2">
+        <ReadError :message="error" retry-label="Retry" @retry="emit('retry')" />
       </li>
       <li v-else-if="!revisions.length && !loaded" class="px-3 py-2 text-label text-fg-muted">Loading…</li>
       <li v-else-if="!revisions.length" class="px-3 py-2 text-label text-fg-muted">No recorded changes</li>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Inbox, TriangleAlert } from "@lucide/vue";
+import { Inbox } from "@lucide/vue";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ReadError } from "@/components/ui/read-error";
 import {
   Empty,
   EmptyDescription,
@@ -17,9 +17,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { errors } from "@/copy/errors";
 import CaptureRow from "@/pages/events/inspector/components/CaptureRow.vue";
-import { captures, enabled, error, loading } from "@/pages/events/inspector/lib/state";
+import { captures, enabled, error, load, loading } from "@/pages/events/inspector/lib/state";
 
 /**
  * The captures, or the one thing that stands in for them: a read that failed,
@@ -32,11 +31,7 @@ import { captures, enabled, error, loading } from "@/pages/events/inspector/lib/
 <template>
   <!-- A failed read is about this page's request, not about capture, so it says
        what the server said rather than borrowing an empty state. -->
-  <Alert v-if="error" variant="destructive">
-    <TriangleAlert />
-    <AlertTitle>{{ errors.common.unresponsive }}</AlertTitle>
-    <AlertDescription>{{ error }}</AlertDescription>
-  </Alert>
+  <ReadError v-if="error" :message="error" retry-label="Retry" @retry="load" />
 
   <Empty v-else-if="!enabled">
     <EmptyHeader>

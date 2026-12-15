@@ -10,7 +10,8 @@ definePage({
 });
 
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
+import { ReadError } from "@/components/ui/read-error";
 import PageHeader from "@/base/PageHeader.vue";
 import CreateAccount from "@/accounts/CreateAccount.vue";
 import { Section } from "@/components/ui/section";
@@ -55,6 +56,7 @@ import UserReference from "@/org/UserReference.vue";
 const members = ref<Member[]>([]);
 const candidates = ref<Candidate[]>([]);
 const error = ref("");
+const loadError = ref("");
 const loading = ref(true);
 const busy = ref("");
 const identities = useOrgStore();
@@ -92,9 +94,9 @@ async function load(): Promise<void> {
     if (revision !== loadRevision) return;
     members.value = list;
     candidates.value = offered?.identities ?? [];
-    error.value = "";
+    loadError.value = "";
   } catch (cause) {
-    if (revision === loadRevision) error.value = describeError(cause, errors.common.unknown);
+    if (revision === loadRevision) loadError.value = describeError(cause, errors.common.unknown);
   }
 }
 
@@ -103,6 +105,7 @@ watch([() => org.value?.id, focused], async ([id, isFocused]) => {
   members.value = [];
   candidates.value = [];
   pending.value = null;
+  loadError.value = "";
   error.value = "";
   loading.value = !!id;
   await load();
@@ -176,7 +179,8 @@ const remove = (member: Member) =>
       <Button v-if="selected" as-child variant="outline" size="sm"><RouterLink :to="{ name: 'org-members' }">All members</RouterLink></Button>
     </PageHeader>
 
-    <Alert v-if="error" variant="destructive" class="mb-4"><AlertDescription>{{ error }}</AlertDescription></Alert>
+    <ReadError v-if="loadError" :message="loadError" retry-label="Retry" class="mb-4" @retry="load" />
+    <ActionError v-if="error" :message="error" class="mb-4" />
 
     <Section>
         <Table>

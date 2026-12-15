@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { computed, onUnmounted } from "vue";
 import { storeToRefs } from "pinia";
@@ -114,7 +115,7 @@ async function save() {
               <span class="font-medium">{{ issue.label }}</span>: {{ issue.message }}
             </li>
           </ul>
-          <Alert v-if="section.error" variant="destructive" class="mt-2"><AlertDescription>{{ section.error }}</AlertDescription></Alert>
+          <ActionError v-if="section.error" :message="section.error" class="mt-2" />
         </Section>
       </div>
       <SheetFooter class="flex-row justify-end gap-2 border-t border-border">

@@ -78,7 +78,7 @@ const options = computed(() => (props.spec.options ?? []).map((value) => ({ valu
     <SecretRefField :model-value="secretRef" :id-prefix="id" @update:model-value="setSecretRef" />
   </div>
   <div v-else-if="structured && !structuredRead.valid" :id="id" role="group" :aria-label="spec.label || spec.key" class="space-y-2">
-    <p role="alert" class="text-caption text-danger">{{ structuredRead.message }}</p>
+    <ActionError :message="structuredRead.message" />
     <template v-if="repairing">
       <label :for="`${id}-repair`" class="text-caption text-fg-subtle">Stored JSON value</label>
       <Textarea :id="`${id}-repair`" v-model="repairDraft" aria-label="Repair raw JSON" rows="5" class="max-w-xl font-mono" />

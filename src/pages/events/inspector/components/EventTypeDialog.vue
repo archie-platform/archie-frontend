@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -104,9 +104,7 @@ function onOpenChange(open: boolean) {
         <RuleEditor v-else v-model="draft.rule" />
       </div>
 
-      <Alert v-if="saveError" variant="destructive">
-        <AlertDescription>{{ saveError }}</AlertDescription>
-      </Alert>
+      <ActionError v-if="saveError" :message="saveError" />
 
       <DialogFooter>
         <Button variant="outline" @click="closeDraft">Cancel</Button>

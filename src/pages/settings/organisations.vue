@@ -16,7 +16,7 @@ import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import PageHeader from "@/base/PageHeader.vue";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ReadError } from "@/components/ui/read-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -35,13 +35,15 @@ const { homeOrg, orgs } = storeToRefs(orgStore);
 const router = useRouter();
 const error = ref("");
 
-onMounted(async () => {
+async function load(): Promise<void> {
   try {
     await orgStore.loadOrg();
+    error.value = "";
   } catch (cause) {
     error.value = describeError(cause, errors.common.unknown);
   }
-});
+}
+onMounted(load);
 
 function open(id: string): void {
   orgStore.viewOrg(id);
@@ -52,7 +54,7 @@ function open(id: string): void {
 <template>
   <div>
     <PageHeader title="Organisations" />
-    <Alert v-if="error" variant="destructive" class="mb-4"><AlertDescription>{{ error }}</AlertDescription></Alert>
+    <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="load" />
     <Empty v-else-if="!orgs.length"><EmptyHeader><EmptyTitle>No organisations</EmptyTitle></EmptyHeader></Empty>
     <ItemGroup v-else class="gap-2">
       <Item v-for="o in orgs" :key="o.id" variant="outline" size="sm">
