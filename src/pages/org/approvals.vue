@@ -246,7 +246,7 @@ onMounted(load);
             <ToggleGroupItem v-for="day in DAYS" :key="day" :value="day" class="uppercase">{{ day }}</ToggleGroupItem>
           </ToggleGroup>
         </SettingRow>
-        <SettingRow label="Business hours" hint="Outside these hours, changing actions wait. Empty means every hour.">
+        <SettingRow label="Business hours" hint="Outside these hours, actions that change something wait for approval. Empty covers the whole day.">
           <div class="flex flex-wrap items-center gap-2">
             <Input type="time" v-model="draft.timing.start" aria-label="Business hours start" class="w-32" />
             <span class="text-fg-muted">to</span>
@@ -256,7 +256,7 @@ onMounted(load);
         <SettingRow label="Time zone" for="approvals-zone" hint="IANA zone such as Australia/Sydney. Empty is UTC.">
           <Input id="approvals-zone" v-model="draft.timing.zone" class="w-56 font-mono" placeholder="UTC" />
         </SettingRow>
-        <SettingRow label="Blackouts" hint="Changing actions wait during a blackout.">
+        <SettingRow label="Blackouts" hint="Actions that change something wait for approval during a blackout.">
           <div class="flex flex-col gap-2">
             <ol v-if="draft.timing.blackouts.length" class="flex flex-col gap-2">
               <li v-for="(window, index) in draft.timing.blackouts" :key="index" class="flex flex-wrap items-center gap-2">

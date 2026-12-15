@@ -124,7 +124,7 @@ const captureHint = computed(() => {
     </div>
 
     <div class="flex flex-col gap-2">
-      <Label for="mapping-capture">Preview against captured event</Label>
+      <Label for="mapping-capture">Preview against a captured event</Label>
       <Select :model-value="captureValue" @update:model-value="onCaptureChange">
         <SelectTrigger id="mapping-capture" class="w-full">
           <SelectValue />

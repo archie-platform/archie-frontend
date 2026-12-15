@@ -223,7 +223,7 @@ async function submit(): Promise<void> {
           </Select>
         </SettingRow>
         <SettingRow label="Egress" for="installation-egress" hint="One host per line."><Textarea id="installation-egress" v-model="egress" class="font-mono" rows="2" /></SettingRow>
-        <SettingRow label="Run" for="installation-enabled" hint="Start it when it is saved."><Switch id="installation-enabled" v-model="enabled" /></SettingRow>
+        <SettingRow label="Run" for="installation-enabled"><Switch id="installation-enabled" v-model="enabled" /></SettingRow>
         <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
       </form>
       <DialogFooter class="shrink-0"><Button type="submit" form="installation-form" :disabled="busy || hasInvalidSettings || hasMissingRequiredSettings || (creating && !packageName)">{{ creating ? "Install" : "Save and restart" }}</Button></DialogFooter>

@@ -53,7 +53,7 @@ import { captures, enabled, error, loading } from "@/pages/events/inspector/lib/
     <EmptyHeader>
       <EmptyMedia variant="icon"><Inbox /></EmptyMedia>
       <EmptyTitle>No captures yet</EmptyTitle>
-      <EmptyDescription>Add a source to start receiving events.</EmptyDescription>
+      <EmptyDescription>Add a source to receive events.</EmptyDescription>
     </EmptyHeader>
   </Empty>
 

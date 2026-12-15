@@ -43,13 +43,13 @@ const rows = computed<Row[]>(() => {
       ? {
           key: step,
           title: "Install an extension",
-          detail: "Connectors, secret engines and guards come from extensions.",
+          detail: "",
           to: "/settings/extensions/marketplace",
         }
       : {
           key: step,
           title: `Review ${starters} drafted ${starters === 1 ? "proposal" : "proposals"}`,
-          detail: "Nothing in a drafted proposal runs until you approve it.",
+          detail: "",
           to: "/proposals",
         },
   );
