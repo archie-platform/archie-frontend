@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 const props = defineProps<{ hidden: string[] }>();
 
 const route = useRoute();
+const router = useRouter();
 const { open, toggleSidebar, isMobile } = useSidebar();
 
 const nodes = computed(() => navTree(props.hidden));
@@ -36,6 +37,42 @@ function toggleSettings(): void {
   }
   settingsOpen.value = !settingsOpen.value;
 }
+
+// Extensions is its own top-level accordion in Administration: Installed,
+// Marketplace and Packages. Its label opens the first available child
+// (Installed), and the chevron opens the list.
+const EXTENSION_CHILDREN = [
+  { path: "/settings/extensions", label: "Installed" },
+  { path: "/settings/extensions/marketplace", label: "Marketplace" },
+  { path: "/settings/extensions/packages", label: "Packages" },
+] as const;
+const extensionPaths = new Set<string>(EXTENSION_CHILDREN.map((child) => child.path));
+// The installed list is the entry the settings list holds; the children are
+// its three pages, each shown only while the serving composition backs it.
+const extensionsEntry = computed(() => settings.value.find((item) => item.path === "/settings/extensions"));
+const extensionChildren = computed(() => EXTENSION_CHILDREN.filter((child) => settings.value.some((item) => item.path === child.path)));
+const extensionTarget = computed(() => extensionChildren.value[0]?.path ?? "/settings/extensions");
+const settingsTop = computed(() => settings.value.filter((item) => !extensionPaths.has(item.path)));
+const extensionsOpen = ref(false);
+const inExtensions = computed(() => extensionPaths.has(route.path) || route.path.startsWith("/settings/extensions"));
+watch(inExtensions, (inside) => { if (inside) extensionsOpen.value = true; }, { immediate: true });
+// Opening Extensions lands on its first available page (Installed) when the
+// operator is elsewhere; inside the group it only folds the list.
+function toggleExtensions(): void {
+  if (!open.value) {
+    toggleSidebar();
+    extensionsOpen.value = true;
+    if (!inExtensions.value) void router.push(extensionTarget.value);
+    return;
+  }
+  if (extensionsOpen.value) {
+    extensionsOpen.value = false;
+    return;
+  }
+  extensionsOpen.value = true;
+  if (!inExtensions.value) void router.push(extensionTarget.value);
+}
+
 // The page itself, for aria-current. A section keeps its highlight on every
 // page inside it, but only a link that is that page says it is: the group a
 // page belongs to never claims to be the page.
@@ -101,7 +138,7 @@ const currentPath = computed(() =>
                   <ChevronDown v-if="open" class="ml-auto size-4 transition-transform motion-reduce:transition-none" :class="settingsOpen && 'rotate-180'" aria-hidden="true" />
                 </button>
                 <ul v-show="open && settingsOpen" id="sidebar-settings" class="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
-                  <li v-for="item in settings" :key="item.path">
+                  <li v-for="item in settingsTop" :key="item.path">
                     <RouterLink
                       :to="item.path"
                       :aria-current="item.path === currentSetting ? 'page' : undefined"
@@ -130,6 +167,30 @@ const currentPath = computed(() =>
                 </TooltipTrigger>
                 <TooltipContent side="right">{{ entry.label }}</TooltipContent>
               </Tooltip>
+            </li>
+            <li v-if="node.items.some((e) => e.path === '/settings') && extensionsEntry && extensionChildren.length">
+              <button
+                type="button"
+                :aria-expanded="open && extensionsOpen"
+                aria-controls="sidebar-extensions"
+                :aria-label="open ? undefined : extensionsEntry.label"
+                :title="open ? undefined : extensionsEntry.label"
+                :class="cn('flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', !open && 'justify-center px-0', inExtensions && 'bg-secondary font-medium text-foreground')"
+                @click="toggleExtensions"
+              >
+                <component :is="navIcons['/settings/extensions']" class="size-4 shrink-0" aria-hidden="true" />
+                <span v-if="open" class="truncate">{{ extensionsEntry.label }}</span>
+                <ChevronDown v-if="open" class="ml-auto size-4 transition-transform motion-reduce:transition-none" :class="extensionsOpen && 'rotate-180'" aria-hidden="true" />
+              </button>
+              <ul v-show="open && extensionsOpen" id="sidebar-extensions" class="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
+                <li v-for="child in extensionChildren" :key="child.path">
+                  <RouterLink
+                    :to="child.path"
+                    :aria-current="child.path === currentSetting ? 'page' : undefined"
+                    :class="cn('flex h-8 items-center rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', child.path === currentSetting && 'bg-secondary font-medium text-foreground')"
+                  >{{ child.label }}</RouterLink>
+                </li>
+              </ul>
             </li>
           </ul>
         </template>

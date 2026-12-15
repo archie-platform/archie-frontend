@@ -1,4 +1,4 @@
-import { Building2, FileCheck2, LayoutDashboard, ListChecks, Play, Server, Shield, ShieldCheck, SlidersHorizontal, Workflow, Zap, type LucideIcon } from "@lucide/vue";
+import { Blocks, Building2, FileCheck2, LayoutDashboard, ListChecks, Play, Server, Shield, ShieldCheck, SlidersHorizontal, Workflow, Zap, type LucideIcon } from "@lucide/vue";
 
 export const navIcons: Record<string, LucideIcon> = {
   "/": LayoutDashboard,
@@ -12,4 +12,5 @@ export const navIcons: Record<string, LucideIcon> = {
   "/controls/action-types": SlidersHorizontal,
   "/org": Building2,
   "/settings": Server,
+  "/settings/extensions": Blocks,
 };
