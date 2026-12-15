@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  attemptsCount,
   autonomyCount,
+  blackoutInput,
+  blackoutIso,
+  recurrenceCount,
   toDraft,
   toPayload,
 } from "../src/pages/org/approvals/lib/settings.ts";
@@ -45,4 +49,44 @@ test("a count outside the server's range becomes the nearest bound", () => {
   ] as const) {
     assert.equal(autonomyCount(typed), want, String(typed));
   }
+});
+
+test("the draft carries the recurrence threshold, attempts and timing the page now edits", () => {
+  const settings = {
+    ...saved,
+    recurrence_threshold: 6,
+    attempts_per_run: 30,
+    timing: {
+      zone: "Australia/Sydney",
+      start: "09:00",
+      end: "17:00",
+      days: ["mon", "tue"],
+      blackouts: [{ from: "2026-12-20T00:00:00Z", to: "2026-12-21T00:00:00Z", reason: "release" }],
+    },
+  } as never;
+  const draft = toDraft(settings);
+  assert.equal(draft.recurrence_threshold, 6);
+  assert.equal(draft.attempts_per_run, 30);
+  assert.deepEqual(draft.timing.days, ["mon", "tue"]);
+  assert.equal(draft.timing.blackouts[0]?.reason, "release");
+  const body = toPayload(settings as never, { ...draft, frozen: true, timing: { ...draft.timing, start: "08:00" } });
+  assert.equal(body.frozen, true);
+  assert.equal((body.timing as { start: string }).start, "08:00");
+});
+
+test("the new bounds clamp to what the server accepts", () => {
+  for (const [typed, want] of [[0, 2], [1, 2], [2, 2], [100, 100], [101, 100], [NaN, 2]] as const) {
+    assert.equal(recurrenceCount(typed), want, `recurrence ${String(typed)}`);
+  }
+  for (const [typed, want] of [[1, 2], [2, 2], [200, 200], [500, 200]] as const) {
+    assert.equal(attemptsCount(typed), want, `attempts ${String(typed)}`);
+  }
+});
+
+test("blackout times round-trip between the wire instant and the datetime input", () => {
+  const iso = "2026-12-20T03:30:00.000Z";
+  const local = blackoutInput(iso);
+  assert.match(local, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+  assert.equal(blackoutIso(local), iso);
+  assert.equal(blackoutInput(""), "");
 });

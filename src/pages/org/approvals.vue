@@ -22,8 +22,24 @@ import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { errors } from "@/copy/errors";
-import { AUTONOMY_RANGE, autonomyCount, toDraft, toPayload, type ApprovalsDraft } from "./approvals/lib/settings";
+import {
+  ATTEMPTS_RANGE,
+  AUTONOMY_RANGE,
+  DAYS,
+  RECURRENCE_RANGE,
+  attemptsCount,
+  autonomyCount,
+  blackoutInput,
+  blackoutIso,
+  recurrenceCount,
+  toDraft,
+  toPayload,
+  type ApprovalsDraft,
+} from "./approvals/lib/settings";
 import { api, describeError, type OrgSettings } from "@/lib/api";
 import { useOrgStore } from "@/stores/org";
 import type { Member } from "@/org/org";
@@ -78,6 +94,18 @@ function setAutonomy(value: number | null | undefined): void {
   if (draft.value) draft.value.propose_autonomy_after = autonomyCount(value ?? AUTONOMY_RANGE.min);
 }
 
+function setRecurrence(value: number | null | undefined): void {
+  if (draft.value) draft.value.recurrence_threshold = recurrenceCount(value ?? RECURRENCE_RANGE.min);
+}
+
+function setAttempts(value: number | null | undefined): void {
+  if (draft.value) draft.value.attempts_per_run = attemptsCount(value ?? ATTEMPTS_RANGE.min);
+}
+
+function addBlackout(): void {
+  draft.value?.timing.blackouts.push({ from: "", to: "", reason: "" });
+}
+
 function addStep(): void {
   const next = choices("")[0];
   if (draft.value && next) draft.value.escalation.push({ account: next.identity_id, deadline: NEW_STEP_DEADLINE });
@@ -125,6 +153,41 @@ onMounted(load);
         </SettingRow>
         <SettingRow label="Approval deadline" for="approvals-deadline">
           <DurationInput id="approvals-deadline" v-model="draft.approval_deadline" :units="['m', 'h']" />
+        </SettingRow>
+        <SettingRow label="Freeze actions" for="approvals-frozen" hint="Every action that changes something waits for approval.">
+          <Switch id="approvals-frozen" v-model="draft.frozen" />
+        </SettingRow>
+        <SettingRow label="Incidents before a root-cause proposal" for="approvals-recurrence">
+          <NumberField
+            id="approvals-recurrence"
+            :model-value="draft.recurrence_threshold"
+            :min="RECURRENCE_RANGE.min"
+            :max="RECURRENCE_RANGE.max"
+            class="w-40"
+            @update:model-value="setRecurrence"
+          >
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput class="font-mono" />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+        </SettingRow>
+        <SettingRow label="Attempts per run" for="approvals-attempts">
+          <NumberField
+            id="approvals-attempts"
+            :model-value="draft.attempts_per_run"
+            :min="ATTEMPTS_RANGE.min"
+            :max="ATTEMPTS_RANGE.max"
+            class="w-40"
+            @update:model-value="setAttempts"
+          >
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput class="font-mono" />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
         </SettingRow>
         <SettingRow label="Approvals before an autonomy proposal" for="approvals-autonomy">
           <NumberField
@@ -175,6 +238,54 @@ onMounted(load);
             </Button>
           </li>
         </ol>
+      </Section>
+
+      <Section title="Timing">
+        <SettingRow label="Business days" hint="Empty means every day.">
+          <ToggleGroup type="multiple" variant="outline" size="sm" aria-label="Business days" class="flex-wrap" v-model="draft.timing.days">
+            <ToggleGroupItem v-for="day in DAYS" :key="day" :value="day" class="uppercase">{{ day }}</ToggleGroupItem>
+          </ToggleGroup>
+        </SettingRow>
+        <SettingRow label="Business hours" hint="Outside these hours, changing actions wait. Empty means every hour.">
+          <div class="flex flex-wrap items-center gap-2">
+            <Input type="time" v-model="draft.timing.start" aria-label="Business hours start" class="w-32" />
+            <span class="text-fg-muted">to</span>
+            <Input type="time" v-model="draft.timing.end" aria-label="Business hours end" class="w-32" />
+          </div>
+        </SettingRow>
+        <SettingRow label="Time zone" for="approvals-zone" hint="IANA zone such as Australia/Sydney. Empty is UTC.">
+          <Input id="approvals-zone" v-model="draft.timing.zone" class="w-56 font-mono" placeholder="UTC" />
+        </SettingRow>
+        <SettingRow label="Blackouts" hint="Changing actions wait during a blackout.">
+          <div class="flex flex-col gap-2">
+            <ol v-if="draft.timing.blackouts.length" class="flex flex-col gap-2">
+              <li v-for="(window, index) in draft.timing.blackouts" :key="index" class="flex flex-wrap items-center gap-2">
+                <Input
+                  type="datetime-local"
+                  :model-value="blackoutInput(window.from)"
+                  :aria-label="`Blackout ${index + 1} start`"
+                  class="w-52"
+                  @update:model-value="(value) => (window.from = blackoutIso(String(value)))"
+                />
+                <span class="text-fg-muted">to</span>
+                <Input
+                  type="datetime-local"
+                  :model-value="blackoutInput(window.to)"
+                  :aria-label="`Blackout ${index + 1} end`"
+                  class="w-52"
+                  @update:model-value="(value) => (window.to = blackoutIso(String(value)))"
+                />
+                <Input v-model="window.reason" :aria-label="`Blackout ${index + 1} reason`" placeholder="Reason" class="w-48" />
+                <Button type="button" variant="ghost" size="icon" :aria-label="`Remove blackout ${index + 1}`" @click="draft.timing.blackouts.splice(index, 1)">
+                  <Trash2 />
+                </Button>
+              </li>
+            </ol>
+            <Button type="button" variant="outline" size="sm" class="self-start" @click="addBlackout">
+              <Plus data-icon="inline-start" /><span>Add blackout</span>
+            </Button>
+          </div>
+        </SettingRow>
       </Section>
 
       <Alert v-if="saveError" variant="destructive" class="mb-4"><AlertDescription>{{ saveError }}</AlertDescription></Alert>
