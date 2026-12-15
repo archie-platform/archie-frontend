@@ -1,6 +1,6 @@
 # nebula-polish
 
-Run 2026-12-15T11:30:17.304Z against https://archie.lab.catlow.cloud: 10 of 10 checks passed.
+Run 2026-12-15T16:12:40.570Z against https://archie.lab.catlow.cloud: 11 of 11 checks passed.
 
 | Check | Result | Problems |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ Run 2026-12-15T11:30:17.304Z against https://archie.lab.catlow.cloud: 10 of 10 c
 | chat-dock | pass |  |
 | decisions-width | pass |  |
 | events-inspector | skip |  |
+| extensions | pass |  |
 | phone-overflow | pass |  |
 | proposal-change | pass |  |
 | routes | pass |  |
