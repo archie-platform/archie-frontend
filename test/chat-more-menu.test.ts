@@ -178,7 +178,15 @@ async function waitForCollapsedDock(cdp: Cdp, budgetMs: number): Promise<any> {
   }
   let page = "";
   try {
-    page = JSON.stringify(await cdp.evaluate(`(() => ({ href: location.href, errors: window.__archieErrors || [] }))()`));
+    page = JSON.stringify(
+      await cdp.evaluate(`(() => ({
+        href: location.href,
+        errors: window.__archieErrors || [],
+        body: document.body.innerText.replace(/\\s+/g, " ").slice(0, 300),
+        dock: !!document.querySelector('aside[aria-label="Chat with Archie"]'),
+        labels: [...document.querySelectorAll("button")].slice(0, 40).map((b) => b.getAttribute("aria-label") || b.innerText),
+      }))()`),
+    );
   } catch {
     page = lastError;
   }
