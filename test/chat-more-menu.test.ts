@@ -24,6 +24,10 @@ const PAGE_MOCK = `(() => {
   // This check drives the floating window: its resize handles, and the
   // collapsed bar that drags. The dock opens pinned, so pin a float layout.
   localStorage.setItem("archie.chat.dock.v3", JSON.stringify({ mode: "float", x: 600, y: 120, w: 440, h: 560 }));
+  // Boot failures are otherwise invisible when the page never renders.
+  window.__archieErrors = [];
+  window.addEventListener("error", (event) => window.__archieErrors.push(String(event.message || event.error)));
+  window.addEventListener("unhandledrejection", (event) => window.__archieErrors.push(String(event.reason)));
   const realFetch = window.fetch.bind(window);
   window.__archieSent = [];
   window.fetch = (input, init) => {
@@ -133,6 +137,54 @@ async function connectChrome(debugPort: number): Promise<Cdp> {
   };
 }
 
+/** Vite compiles the module graph on the first browser request, and a new
+ * dependency discovered mid-load reloads the page, which drops the evaluate
+ * context. Polling lives in Node so a reload restarts it instead of ending a
+ * fixed 15 second window the page scripts never finished inside. */
+async function waitForCollapsedDock(cdp: Cdp, budgetMs: number): Promise<any> {
+  const deadline = Date.now() + budgetMs;
+  let lastError = "";
+  while (Date.now() < deadline) {
+    try {
+      const state = await cdp.evaluate(`(() => {
+        const show = document.querySelector('button[aria-label="Show conversation"]');
+        if (!show) return null;
+        const handle = document.querySelector('[data-move-handle]');
+        const editor = document.querySelector('[data-slot="token-input-editor"]');
+        if (!handle || !editor) return null;
+        const hr = handle.getBoundingClientRect();
+        const er = editor.getBoundingClientRect();
+        const sr = show.getBoundingClientRect();
+        const dr = document.querySelector('aside[aria-label="Chat with Archie"]').getBoundingClientRect();
+        const placeholder = getComputedStyle(editor, "::before").content;
+        return {
+          ready: true,
+          handleMidX: hr.x + hr.width / 2,
+          handleMidY: hr.y + hr.height / 2,
+          editorMidY: er.y + er.height / 2,
+          showMidY: sr.y + sr.height / 2,
+          dockLeft: dr.left,
+          dockTop: dr.top,
+          resizeCount: document.querySelectorAll('[data-resize]').length,
+          horizontalOrder: hr.right <= er.left + 1 && er.right <= sr.left + 1,
+          placeholder,
+        };
+      })()`);
+      if (state) return state;
+    } catch (error) {
+      lastError = String(error);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  let page = "";
+  try {
+    page = JSON.stringify(await cdp.evaluate(`(() => ({ href: location.href, errors: window.__archieErrors || [] }))()`));
+  } catch {
+    page = lastError;
+  }
+  throw new Error(`the collapsed chat dock rendered within ${budgetMs}ms: ${page}`);
+}
+
 async function nextFrame(cdp: Cdp): Promise<void> {
   await cdp.evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
 }
@@ -239,36 +291,7 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
 
       // Wait for the app shell and the collapsed dock, verify the minimised
       // composer stays on one horizontal row with its placeholder, then expand it.
-      const collapsed = await cdp.evaluate(`(async () => {
-        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-        for (let i = 0; i < 60; i++) {
-          const show = document.querySelector('button[aria-label="Show conversation"]');
-          if (show) {
-            const handle = document.querySelector('[data-move-handle]');
-            const editor = document.querySelector('[data-slot="token-input-editor"]');
-            if (!handle || !editor) return { ready: false };
-            const hr = handle.getBoundingClientRect();
-            const er = editor.getBoundingClientRect();
-            const sr = show.getBoundingClientRect();
-            const dr = document.querySelector('aside[aria-label="Chat with Archie"]').getBoundingClientRect();
-            const placeholder = getComputedStyle(editor, "::before").content;
-            return {
-              ready: true,
-              handleMidX: hr.x + hr.width / 2,
-              handleMidY: hr.y + hr.height / 2,
-              editorMidY: er.y + er.height / 2,
-              showMidY: sr.y + sr.height / 2,
-              dockLeft: dr.left,
-              dockTop: dr.top,
-              resizeCount: document.querySelectorAll('[data-resize]').length,
-              horizontalOrder: hr.right <= er.left + 1 && er.right <= sr.left + 1,
-              placeholder,
-            };
-          }
-          await sleep(250);
-        }
-        return { ready: false };
-      })()`);
+      const collapsed = await waitForCollapsedDock(cdp, 60000);
       assert.equal(collapsed.ready, true, "the collapsed chat dock rendered");
       assert.equal(collapsed.resizeCount, 0, "minimised chat dock renders no resize handles");
       assert.equal(collapsed.horizontalOrder, true, `minimised composer controls stay on one horizontal row, got ${JSON.stringify(collapsed)}`);
