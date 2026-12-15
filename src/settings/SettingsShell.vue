@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 
 import NavStrip from "@/base/NavStrip.vue";
 import { hiddenPaths, orgNav } from "@/lib/nav";
+import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
 import SettingsSaveBar from "./SettingsSaveBar.vue";
 
@@ -14,6 +16,8 @@ const props = withDefaults(defineProps<{ scope?: "instance" | "org" }>(), {
 
 const session = useSessionStore();
 const items = computed(() => orgNav(hiddenPaths(session.sections)));
+const route = useRoute();
+const wide = computed(() => route.meta.wide === true);
 </script>
 
 <template>
@@ -26,7 +30,11 @@ const items = computed(() => orgNav(hiddenPaths(session.sections)));
     />
     <!-- At least a screen tall, so the sticky save bar always rests at the
          viewport's bottom edge rather than under the last setting. -->
-    <div class="mx-auto flex min-h-screen w-full min-w-0 max-w-[80ch] flex-1 flex-col">
+    <div
+      :class="
+        cn('mx-auto flex min-h-screen w-full min-w-0 flex-1 flex-col', !wide && 'max-w-[80ch]')
+      "
+    >
       <!-- Room below the last setting, so it can be scrolled up to eye level. -->
       <div class="pb-[40vh]">
         <slot />

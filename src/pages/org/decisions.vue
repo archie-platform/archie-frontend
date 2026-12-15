@@ -6,6 +6,7 @@ definePage({
     label: "Access decisions",
     navPath: "/org",
     description: "Access requests the policy chain allowed or refused, newest first.",
+    wide: true,
   },
 });
 
