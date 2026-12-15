@@ -63,7 +63,7 @@ import { captures, enabled, error, loading } from "@/pages/events/inspector/lib/
         <TableHead>Source</TableHead>
         <TableHead>Received</TableHead>
         <TableHead>Event type</TableHead>
-        <TableHead>Content type</TableHead>
+        <TableHead class="hidden md:table-cell">Content type</TableHead>
         <TableHead class="w-10"><span class="sr-only">Payload</span></TableHead>
       </TableRow>
     </TableHeader>

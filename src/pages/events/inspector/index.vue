@@ -54,7 +54,9 @@ const stacked = useBreakpoints(breakpointsTailwind).smaller("lg");
 // few pixels, where measuring it from a frame that grows with its content
 // costs a runaway height.
 const FLOOR_MARGIN = 24;
-const MIN_PANE = 320;
+// A short list must not shrink the payload to a keyhole, so the pane keeps a
+// readable height below the list's own.
+const MIN_PANE = 480;
 
 function measure(): void {
   const column = listColumn.value;

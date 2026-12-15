@@ -55,14 +55,14 @@ function open(): void {
     <TableCell><Timestamp :at="props.capture.received_at" /></TableCell>
     <!-- An unidentified capture is never dispatched. -->
     <TableCell>
-      <div class="flex items-center gap-1">
+      <div class="flex flex-wrap items-center gap-1">
         <Badge :variant="identity.identified ? 'ok' : 'warn'" class="max-w-40">
           <span class="truncate">{{ identity.label }}</span>
         </Badge>
         <Badge :variant="signature.kind">{{ signature.label }}</Badge>
       </div>
     </TableCell>
-    <TableCell class="font-mono">{{
+    <TableCell class="hidden font-mono md:table-cell">{{
       props.capture.content_type || "–"
     }}</TableCell>
     <TableCell class="text-right">
