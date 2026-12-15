@@ -93,8 +93,8 @@ function openUninstall(entry: CatalogueEntry): void {
     <PageHeader title="Extension marketplace" />
     <ReadError v-if="store.error" :message="store.error" retry-label="Retry" @retry="store.load" />
     <Collapsible v-if="org.instanceAdmin" class="mb-3" :default-open="!store.source.configured && !!store.catalogueError">
-      <CollapsibleTrigger class="inline-flex h-8 cursor-pointer items-center text-caption text-fg-muted">
-        <span>Catalogue source</span><span v-if="store.source.default" class="ml-1.5">(Archipelago)</span><span v-else-if="store.source.source?.location" class="ml-1.5 font-mono text-fg-subtle">({{ store.source.source.location }})</span>
+      <CollapsibleTrigger class="inline-flex h-8 max-w-full min-w-0 cursor-pointer items-center text-caption text-fg-muted">
+        <span class="shrink-0">Catalogue source</span><span v-if="store.source.default" class="ml-1.5 shrink-0">(Archipelago)</span><span v-else-if="store.source.source?.location" class="ml-1.5 min-w-0 truncate font-mono text-fg-subtle" :title="store.source.source.location">({{ store.source.source.location }})</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <form class="mt-2 flex flex-wrap items-end gap-2" @submit.prevent="saveSource">
