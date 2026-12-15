@@ -15,7 +15,7 @@ export function grants(g: Grants | null | undefined): string[] {
   const env = g.env ?? [];
   const credentials = g.credentials ?? [];
   const lines = [
-    ...egress.map((host) => `egress: ${host}`),
+    ...egress.map((host) => (host === "*" ? "network: any host" : `egress: ${host}`)),
     ...env.map((name) => `env: ${name}`),
     ...credentials.map((slot) => `credential: ${slot}`),
   ];

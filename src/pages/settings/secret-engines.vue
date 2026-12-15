@@ -35,7 +35,6 @@ const columns: DataTableColumn<SecretEngine>[] = [
   { id: "name", label: "Engine", fixed: true, sort: (engine) => engine.name },
   { id: "version", label: "Version", width: "8rem", sort: (engine) => engine.version ?? "" },
   { id: "scope", label: "Scope", hide: "sm", width: "9rem", sort: (engine) => engine.scope },
-  { id: "source", label: "Source", width: "9rem", sort: (engine) => (engine.managed ? "Catalogue" : "By path") },
 ];
 </script>
 
@@ -59,7 +58,6 @@ const columns: DataTableColumn<SecretEngine>[] = [
       <template #cell-name="{ row }"><span class="font-mono text-label font-medium">{{ row.name }}</span></template>
       <template #cell-version="{ row }"><span class="font-mono">{{ row.version || "–" }}</span></template>
       <template #cell-scope="{ row }"><Badge variant="outline">{{ scopeLabel(row.scope) }}</Badge></template>
-      <template #cell-source="{ row }"><Badge :variant="row.managed ? 'outline' : 'idle'">{{ row.managed ? "Catalogue" : "By path" }}</Badge></template>
     </DataTable>
   </div>
 </template>

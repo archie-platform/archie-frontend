@@ -49,6 +49,8 @@ test("host settings render object rows and their nested string-list rows", async
   assert.match(html, /8443/);
   assert.match(html, /Add row/);
   assert.match(html, /Remove row/);
+  // A nested string list is tags inside its row, not a row editor of its own.
+  assert.equal((html.match(/>Remove row</g) ?? []).length, 1);
 });
 
 test("host list item descriptors need no key or label", async () => {

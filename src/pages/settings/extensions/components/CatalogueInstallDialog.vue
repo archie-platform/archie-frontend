@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { api, type ExtensionScope } from "@/lib/api";
 import { scopeLabel } from "@/lib/scope";
 import { useRead } from "@/lib/use-read";
@@ -28,10 +29,20 @@ const installation = ref("");
 const settings = ref<Record<string, string>>({});
 const invalidSettings = ref<Record<string, boolean>>({});
 const slots = ref<Record<string, string>>({});
+const egress = ref("");
 const enabled = ref(true);
 const installError = ref("");
+const NO_CREDENTIAL = "none";
 
 const selected = computed(() => props.entry?.versions?.find((v) => v.version === version.value));
+const declaredEgress = computed(() => selected.value?.grants.egress ?? []);
+const anyHost = computed(() => declaredEgress.value.includes("*"));
+const hosts = computed(() => egress.value.split("\n").map((line) => line.trim()).filter(Boolean));
+const egressHint = computed(() => {
+  if (anyHost.value) return "The package asks for any host; name each host it may reach, one per line.";
+  if (declaredEgress.value.length) return `One host per line. Leave empty to grant the hosts it declares: ${declaredEgress.value.join(", ")}.`;
+  return "One host per line.";
+});
 const selectedSettingKeys = computed(() => new Set((selected.value?.settings ?? []).map((spec) => spec.key)));
 const credentialNames = computed(() =>
   (credentials.data.value ?? []).filter((c) => c.scope === "instance" || c.scope === scope.value).map((c) => c.name),
@@ -49,6 +60,7 @@ watch(open, (value) => {
   settings.value = {};
   invalidSettings.value = {};
   slots.value = {};
+  egress.value = "";
   enabled.value = true;
   installError.value = "";
 });
@@ -69,6 +81,7 @@ async function install(): Promise<void> {
     installation: installation.value.trim() || undefined,
     settings: Object.fromEntries(Object.entries(settings.value).filter(([key, value]) => selectedSettingKeys.value.has(key) && value.trim() !== "")),
     credentials: Object.fromEntries(Object.entries(slots.value).filter(([, value]) => value !== "")),
+    egress: hosts.value.length ? hosts.value : undefined,
     enabled: enabled.value,
   });
   if (ok) open.value = false;
@@ -118,10 +131,14 @@ async function install(): Promise<void> {
             @update:model-value="(value: string) => (settings = { ...settings, [spec.key]: value })"
           />
         </SettingRow>
+        <SettingRow label="Hosts" for="install-egress" :hint="egressHint">
+          <Textarea id="install-egress" v-model="egress" class="font-mono" rows="2" :required="anyHost" />
+        </SettingRow>
         <SettingRow v-for="slot in selected?.grants.credentials ?? []" :key="slot" :label="slot" :for="`install-cred-${slot}`">
-          <Select :model-value="slots[slot]" @update:model-value="(value) => (slots = { ...slots, [slot]: String(value) })">
-            <SelectTrigger :id="`install-cred-${slot}`" class="w-full"><SelectValue placeholder="Credential" /></SelectTrigger>
+          <Select :model-value="slots[slot] || NO_CREDENTIAL" @update:model-value="(value) => (slots = { ...slots, [slot]: value === NO_CREDENTIAL ? '' : String(value) })">
+            <SelectTrigger :id="`install-cred-${slot}`" class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
+              <SelectItem :value="NO_CREDENTIAL">None</SelectItem>
               <SelectItem v-for="name in credentialNames" :key="name" :value="name">{{ name }}</SelectItem>
             </SelectContent>
           </Select>
@@ -130,7 +147,7 @@ async function install(): Promise<void> {
       </form>
       <DialogFooter class="shrink-0 sm:items-center sm:justify-between">
         <p v-if="installError" role="alert" class="text-caption text-danger sm:mr-auto">{{ installError }}</p>
-        <Button type="submit" form="catalogue-install" :disabled="!!store.busy || hasInvalidSettings || !version || missing">Install</Button>
+        <Button type="submit" form="catalogue-install" :disabled="!!store.busy || hasInvalidSettings || !version || missing || (anyHost && !hosts.length)">Install</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

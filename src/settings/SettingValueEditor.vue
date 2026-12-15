@@ -28,13 +28,18 @@ const objectValue = computed(() => props.modelValue && typeof props.modelValue =
   ? props.modelValue as Record<string, unknown>
   : {});
 const listValue = computed(() => Array.isArray(props.modelValue) ? props.modelValue : []);
-const tagItems = computed(() => String(props.modelValue ?? "").split(",").map((item) => item.trim()).filter(Boolean));
+const tagItems = computed(() => {
+  const value = props.modelValue;
+  if (Array.isArray(value)) return value.map(String);
+  return String(value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+});
 const numberValue = computed(() => {
   const value = String(props.modelValue ?? "");
   return value.trim() === "" || Number.isNaN(Number(value)) ? undefined : Number(value);
 });
 const options = computed(() => (props.spec.options ?? []).map((value) => ({ value, label: value })));
-const typedList = computed(() => props.spec.type === "list" && !!props.spec.items);
+// Only a list of objects gets a row editor; a list of scalars is tags.
+const typedList = computed(() => props.spec.type === "list" && !!props.spec.items && props.spec.items.type === "object");
 const objectType = computed(() => props.spec.type === "object");
 
 function initialValue(spec: SettingField | SettingFieldItem): unknown {
@@ -64,7 +69,7 @@ function removeRow(index: number): void {
   emit("update:modelValue", listValue.value.filter((_, row) => row !== index));
 }
 function setTags(value: unknown[]): void {
-  emit("update:modelValue", value.map(String).join(","));
+  emit("update:modelValue", value.map(String));
 }
 function setNumber(value: number | undefined): void {
   emit("update:modelValue", value === undefined || Number.isNaN(value) ? "" : value);

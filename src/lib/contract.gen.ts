@@ -5088,7 +5088,11 @@ export interface components {
             };
             /** @description The SSH targets granted to this installation */
             dial?: components["schemas"]["PkghostDialTarget"][] | null;
+            /** @description Every host the extension may reach. Omitted: the hosts the version declares */
+            egress?: string[] | null;
             enabled: boolean;
+            /** @description Host environment variables the extension may see. Omitted: those the version declares */
+            env?: string[] | null;
             installation?: string;
             /**
              * @description Who owns the installation. Default: the instance
