@@ -248,7 +248,11 @@ async function waitForDockSettled(cdp: Cdp): Promise<void> {
 async function startServer(): Promise<{ port: number; child: ChildProcess }> {
   const viteBin = join(uiDir, "node_modules", "vite", "bin", "vite.js");
   if (!existsSync(viteBin)) throw new Error("ui dependencies are not installed (run pnpm install)");
-  execFileSync(process.execPath, [viteBin, "build", "--logLevel", "error"], { cwd: uiDir, stdio: "ignore" });
+  execFileSync(process.execPath, [viteBin, "build", "--logLevel", "error"], {
+    cwd: uiDir,
+    stdio: "ignore",
+    env: { ...process.env, ARCHIE_ROUTE_DTS: "off" },
+  });
   let lastError = "";
   for (let attempt = 0; attempt < 5; attempt++) {
     const port = await freePort();

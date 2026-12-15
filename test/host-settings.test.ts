@@ -5,6 +5,8 @@ import { renderToString } from "vue/server-renderer";
 import { createServer } from "vite";
 import { fileURLToPath } from "node:url";
 
+process.env.ARCHIE_ROUTE_DTS = "off";
+
 const server = await createServer({
   configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
   server: { middlewareMode: true },

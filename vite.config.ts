@@ -11,7 +11,9 @@ export default defineConfig({
       routesFolder: "src/pages",
       // A page's own components live beside it and are not routes.
       exclude: ["**/components/**"],
-      dts: "src/typed-router.d.ts",
+      // Tests spin their own vite servers in parallel; writing the same
+      // generated file from several of them races and leaves partial output.
+      dts: process.env.ARCHIE_ROUTE_DTS === "off" ? false : "src/typed-router.d.ts",
     }),
     vue(),
     tailwindcss(),
