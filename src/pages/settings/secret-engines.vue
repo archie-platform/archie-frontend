@@ -21,6 +21,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ReadError } from "@/components/ui/read-error";
 import { Skeleton } from "@/components/ui/skeleton";
+import { scopeLabel } from "@/lib/scope";
 import { useSecretEnginesStore, type SecretEngine } from "@/stores/secret-engines";
 
 const store = useSecretEnginesStore();
@@ -33,6 +34,7 @@ const marketplace = { path: "/settings/extensions/marketplace", query: { kind: "
 const columns: DataTableColumn<SecretEngine>[] = [
   { id: "name", label: "Engine", fixed: true, sort: (engine) => engine.name },
   { id: "version", label: "Version", width: "8rem", sort: (engine) => engine.version ?? "" },
+  { id: "scope", label: "Scope", hide: "sm", width: "9rem", sort: (engine) => engine.scope },
   { id: "source", label: "Source", width: "9rem", sort: (engine) => (engine.managed ? "Catalogue" : "By path") },
 ];
 </script>
@@ -57,6 +59,7 @@ const columns: DataTableColumn<SecretEngine>[] = [
     <DataTable v-else :columns="columns" :rows="store.engines" :row-key="(engine) => engine.name" storage-key="secret-engines">
       <template #cell-name="{ row }"><span class="font-mono text-label font-medium">{{ row.name }}</span></template>
       <template #cell-version="{ row }"><span class="font-mono">{{ row.version || "–" }}</span></template>
+      <template #cell-scope="{ row }"><Badge variant="outline">{{ scopeLabel(row.scope) }}</Badge></template>
       <template #cell-source="{ row }"><Badge :variant="row.managed ? 'outline' : 'idle'">{{ row.managed ? "Catalogue" : "By path" }}</Badge></template>
     </DataTable>
   </div>

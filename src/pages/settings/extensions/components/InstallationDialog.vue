@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { errors } from "@/copy/errors";
 import { api, describeError, type Extension, type ExtensionScope, type InstallationInput, type InstallationUpdate, type PackageView, type SettingField } from "@/lib/api";
 import { fromLines, toLines } from "@/lib/lines";
+import { scopeLabel } from "@/lib/scope";
 import { useRead } from "@/lib/use-read";
 import ExtensionSettingField from "@/settings/ExtensionSettingField.vue";
 import { acceptedInstallationSettings } from "../lib/installation-settings";
@@ -175,7 +176,7 @@ async function submit(): Promise<void> {
           <Select v-model="scope">
             <SelectTrigger id="installation-scope" class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="value in scopes" :key="value" :value="value">{{ value === "org" ? "Organisation" : value === "instance" ? "Instance" : "Person" }}</SelectItem>
+              <SelectItem v-for="value in scopes" :key="value" :value="value">{{ scopeLabel(value) }}</SelectItem>
             </SelectContent>
           </Select>
         </SettingRow>

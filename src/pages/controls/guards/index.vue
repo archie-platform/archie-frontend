@@ -12,6 +12,7 @@ import { ReadError } from "@/components/ui/read-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api, type Guard } from "@/lib/api";
+import { scopeLabel } from "@/lib/scope";
 import { statusKindOf } from "@/lib/status";
 import { useFilteredList } from "@/lib/sys-query";
 
@@ -69,7 +70,7 @@ const guardColumns: DataTableColumn<Guard>[] = [
         <Badge v-if="row.built_in" variant="outline" class="ml-1.5">Built-in</Badge>
         <template v-else>
           <span v-if="row.version" class="ml-1 text-caption text-fg-subtle">{{ row.version }}</span>
-          <Badge v-if="row.scope" variant="outline" class="ml-1.5">{{ row.scope }}</Badge>
+          <Badge v-if="row.scope" variant="outline" class="ml-1.5">{{ scopeLabel(row.scope) }}</Badge>
         </template>
       </template>
       <template #cell-mode="{ row }">

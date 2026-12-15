@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { api, type ExtensionScope } from "@/lib/api";
+import { scopeLabel } from "@/lib/scope";
 import { useRead } from "@/lib/use-read";
 import { grants, useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
 import ExtensionSettingField from "@/settings/ExtensionSettingField.vue";
@@ -100,7 +101,7 @@ async function install(): Promise<void> {
           <Select v-model="scope">
             <SelectTrigger id="install-scope" class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="value in scopes" :key="value" :value="value">{{ value === "org" ? "Organisation" : value === "instance" ? "Instance" : "Person" }}</SelectItem>
+              <SelectItem v-for="value in scopes" :key="value" :value="value">{{ scopeLabel(value) }}</SelectItem>
             </SelectContent>
           </Select>
         </SettingRow>

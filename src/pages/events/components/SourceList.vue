@@ -20,7 +20,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { SettingRow } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errors } from "@/copy/errors";
-import { api, describeError, type EventSource_, type SourceIssued, type SourceVerification } from "@/lib/api";
+import { api, describeError, type EventSource_, type SourceIssued, type SourceScope, type SourceVerification } from "@/lib/api";
+import { scopeLabel } from "@/lib/scope";
 import { useRead } from "@/lib/use-read";
 import { signingKind, signingLabel } from "@/sources/source-signing";
 import { useLiveResource } from "@/stores/session";
@@ -36,6 +37,7 @@ onMounted(() => {
 const columns: DataTableColumn<EventSource_>[] = [
   { id: "label", label: "Source", fixed: true, sort: (s) => s.label },
   { id: "connector", label: "Connector", hide: "sm", width: "12rem", sort: (s) => s.connector },
+  { id: "scope", label: "Scope", hide: "sm", width: "9rem", sort: (s) => s.scope },
   { id: "verification", label: "Verification", hide: "sm", width: "14rem" },
   { id: "key", label: "Grouped by", hide: "md", width: "16rem" },
 ];
@@ -67,11 +69,11 @@ async function save(write: () => Promise<unknown>): Promise<boolean> {
   }
 }
 
-async function put(connector: string, verification?: SourceVerification, existing?: EventSource_ | null, label = ""): Promise<boolean> {
+async function put(connector: string, verification?: SourceVerification, existing?: EventSource_ | null, label = "", scope?: SourceScope): Promise<boolean> {
   return save(async () => {
     const result = existing
       ? await api.updateEventSource(existing.id, connector, verification)
-      : await api.createEventSource({ label, connector, ...verification });
+      : await api.createEventSource({ label, connector, scope, ...verification });
     webhook.value = { ...result, url: new URL(result.url, window.location.origin).toString(), github: isGithub(connector) };
   });
 }
@@ -94,14 +96,14 @@ const approveUnsigned = (source: EventSource_) => saveSigning(() => api.sourceAp
 
 const adding = ref(false);
 const editing = ref<EventSource_ | null>(null);
-const blank = { label: "", connector: "", verification: "default" as SourceVerification["verification"] | "default", hmac_header: "", hmac_prefix: "", hmac_secret: "" };
+const blank = { label: "", connector: "", scope: "org" as SourceScope, verification: "default" as SourceVerification["verification"] | "default", hmac_header: "", hmac_prefix: "", hmac_secret: "" };
 const draft = ref({ ...blank });
 async function add(): Promise<void> {
   const { label, connector, ...verification } = draft.value;
   // Saving an unchanged token source must not rotate its token.
   const keepsToken = editing.value?.verification === "token" && verification.verification === "token";
   const settings = verification.verification === "default" || keepsToken ? undefined : { ...verification, verification: verification.verification };
-  if (await put(connector, settings, editing.value, label.trim())) {
+  if (await put(connector, settings, editing.value, label.trim(), editing.value ? undefined : draft.value.scope)) {
     adding.value = false;
     editing.value = null;
     draft.value = { ...blank };
@@ -118,7 +120,7 @@ function openAdd(): void {
 function openEdit(source: EventSource_): void {
   editing.value = source;
   draft.value = {
-    label: source.label, connector: source.connector, verification: source.verification,
+    label: source.label, connector: source.connector, scope: source.scope, verification: source.verification,
     hmac_header: source.hmac_header ?? "", hmac_prefix: source.hmac_prefix ?? "", hmac_secret: "",
   };
   adding.value = true;
@@ -184,6 +186,7 @@ const connectorPlaceholder = computed(() => {
       <DataTable :columns="columns" :rows="data" :row-key="(s) => s.id" storage-key="sources">
         <template #cell-label="{ row }"><span class="font-medium">{{ row.label }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.connector }}</span></template>
         <template #cell-connector="{ row }">{{ row.connector }}</template>
+        <template #cell-scope="{ row }"><Badge variant="outline">{{ scopeLabel(row.scope) }}</Badge></template>
         <template #cell-verification="{ row }">
           <Badge :variant="signingKind(row.signing)">{{ row.verification === "hmac" ? `HMAC (${row.hmac_header})` : signingLabel(row.signing) }}</Badge>
         </template>
@@ -216,6 +219,22 @@ const connectorPlaceholder = computed(() => {
             <Field :data-disabled="!!editing">
               <FieldLabel for="source-name">Source name</FieldLabel>
               <Input id="source-name" v-model="draft.label" :disabled="!!editing" required />
+            </Field>
+            <Field v-if="editing">
+              <FieldLabel for="source-scope">Scope</FieldLabel>
+              <Input id="source-scope" :model-value="scopeLabel(editing.scope)" readonly />
+            </Field>
+            <Field v-else>
+              <FieldLabel for="source-scope">Scope</FieldLabel>
+              <Select v-model="draft.scope" required>
+                <SelectTrigger id="source-scope" class="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="org">{{ scopeLabel("org") }}</SelectItem>
+                    <SelectItem value="person">{{ scopeLabel("person") }}</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </Field>
             <Field>
               <FieldLabel for="source-connector">Connector</FieldLabel>
