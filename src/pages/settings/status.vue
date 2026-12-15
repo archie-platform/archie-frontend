@@ -15,6 +15,7 @@ import { ReadError } from "@/components/ui/read-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSystemHealth } from "@/lib/system-health";
 import HealthTables from "@/settings/HealthTables.vue";
+import StartupCard from "@/settings/StartupCard.vue";
 import InstanceCard from "@/settings/InstanceCard.vue";
 
 const { data: health, error, reload } = useSystemHealth();
@@ -28,6 +29,7 @@ const { data: health, error, reload } = useSystemHealth();
     <template v-else>
       <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="reload" />
       <InstanceCard :health="health" />
+      <StartupCard />
       <HealthTables :checks="health.checks" :connectors="health.connectors" />
     </template>
   </div>
