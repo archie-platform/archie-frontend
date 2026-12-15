@@ -241,13 +241,18 @@ async function waitForDockSettled(cdp: Cdp): Promise<void> {
   assert.equal(settled, true, "the chat dock settled after layout change");
 }
 
-async function startVite(): Promise<{ port: number; child: ChildProcess }> {
+/** Serve the production build rather than the dev server. Vite's dev server
+ * bundles dependencies on the first browser request and sends a full reload
+ * when it finds a late one, so a cold CI runner can reload the page under the
+ * readiness wait; a static build boots the same way every run. */
+async function startServer(): Promise<{ port: number; child: ChildProcess }> {
   const viteBin = join(uiDir, "node_modules", "vite", "bin", "vite.js");
   if (!existsSync(viteBin)) throw new Error("ui dependencies are not installed (run pnpm install)");
+  execFileSync(process.execPath, [viteBin, "build", "--logLevel", "error"], { cwd: uiDir, stdio: "ignore" });
   let lastError = "";
   for (let attempt = 0; attempt < 5; attempt++) {
     const port = await freePort();
-    const child = spawn(process.execPath, [viteBin, "--port", String(port), "--strictPort", "--host", "127.0.0.1"], {
+    const child = spawn(process.execPath, [viteBin, "preview", "--port", String(port), "--strictPort", "--host", "127.0.0.1"], {
       cwd: uiDir,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -264,7 +269,7 @@ async function startVite(): Promise<{ port: number; child: ChildProcess }> {
     }
     child.kill("SIGKILL");
   }
-  throw new Error("vite dev server did not start: " + lastError.slice(0, 400));
+  throw new Error("vite preview server did not start: " + lastError.slice(0, 400));
 }
 
 test("chat More menu opens on screen and its items run", { timeout: 90000 }, async (t) => {
@@ -274,7 +279,7 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
     return;
   }
 
-  const { port: vitePort, child: vite } = await startVite();
+  const { port: vitePort, child: vite } = await startServer();
   const debugPort = await freePort();
   const profile = join(tmpdir(), `archie-more-menu-test-${process.pid}-${Date.now()}`);
   const chromeChild = spawn(chrome, [
