@@ -68,7 +68,7 @@ const groups = computed(() => {
               </Button>
               <DropdownMenu v-if="entry.installed">
                 <DropdownMenuTrigger as-child>
-                  <Button variant="outline" size="sm" :aria-label="`Installed actions for ${entry.display_name || entry.name}`">
+                  <Button variant="outline" size="sm" class="w-28" :aria-label="`Installed actions for ${entry.display_name || entry.name}`">
                     <Badge variant="ok">Installed</Badge>
                     <ChevronDown aria-hidden="true" />
                   </Button>
@@ -82,6 +82,7 @@ const groups = computed(() => {
                 v-else
                 variant="outline"
                 size="sm"
+                class="w-28"
                 :disabled="!!store.busy"
                 :aria-label="`Install ${entry.name}`"
                 @click="emit('install', entry)"
