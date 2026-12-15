@@ -46,7 +46,8 @@ function open(): void {
     <TableCell class="font-mono">
       <button
         type="button"
-        class="rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        class="block max-w-32 truncate rounded-sm text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:max-w-44"
+        :title="props.capture.source || undefined"
         :aria-label="label"
         :aria-current="isSelected ? 'true' : undefined"
         @click.stop="open"

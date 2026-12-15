@@ -8,14 +8,13 @@ definePage({
   },
 });
 
-import { ArrowRight, Pencil } from "@lucide/vue";
+import { Pencil } from "@lucide/vue";
 
 import { computed, onMounted, ref } from "vue";
 
 import PageHeader from "@/base/PageHeader.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -29,25 +28,17 @@ import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Timestamp } from "@/components/ui/timestamp";
 import { errors } from "@/copy/errors";
-import { hiddenPaths } from "@/lib/nav";
 import { ApiError, api, describeError } from "@/lib/api";
 import { useOrgStore } from "@/stores/org";
-import { useSessionStore } from "@/stores/session";
 import type { OrgEvent } from "@/org/org";
 import UserReference from "@/org/UserReference.vue";
 
 /**
- * The organisation home: the pages an operator would not reach from this
- * frame's own navigation, linked, and the record of every name change so a
- * rename is attributable without leaving the page.
+ * The organisation home: the organisation's name, who may change it and the
+ * record of every name change, so a rename is attributable without leaving the
+ * page.
  */
-const allAreas = [{ title: "Triggers", to: "/events/triggers" }];
 const orgStore = useOrgStore();
-const session = useSessionStore();
-const areas = computed(() => {
-  const hidden = hiddenPaths(session.sections);
-  return allAreas.filter((area) => !hidden.includes(area.to.split("?")[0]!));
-});
 const org = computed(() => orgStore.org);
 // The single binary reports a revision with every org and serves the rename
 // routes and their history. A server without one has neither, so the controls
@@ -130,18 +121,7 @@ function describeChange(event: OrgEvent): string {
       <Button v-if="canRename" variant="outline" @click="openRename">
         <Pencil data-icon="inline-start" />Rename
       </Button>
-      <Button as-child>
-        <RouterLink to="/tasks">Start a task<ArrowRight data-icon="inline-end" /></RouterLink>
-      </Button>
     </PageHeader>
-
-    <RouterLink v-for="area in areas" :key="area.to" :to="area.to" class="block focus-visible:outline-2 focus-visible:outline-ring">
-      <Card size="sm" class="transition-colors hover:border-primary/40">
-        <CardHeader>
-          <CardTitle>{{ area.title }}</CardTitle>
-        </CardHeader>
-      </Card>
-    </RouterLink>
 
     <Section v-if="renamesHere" title="Name changes" class="mt-4">
       <ReadError v-if="historyError" :message="historyError" retry-label="Retry" @retry="loadHistory" />

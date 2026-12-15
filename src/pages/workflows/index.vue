@@ -67,10 +67,10 @@ const columns: DataTableColumn<WorkflowRow>[] = [
   { id: "workflow", label: "Workflow", fixed: true, width: "auto", sort: (row) => row.name },
   { id: "enabled", label: "Enabled", fixed: true, width: "5.5rem" },
   { id: "starts", label: "Starts from", fixed: true, width: "10rem" },
-  { id: "steps", label: "Steps", width: "4.5rem", class: "tabular-nums", sort: (row) => row.steps },
+  { id: "steps", label: "Steps", width: "6rem", class: "tabular-nums", sort: (row) => row.steps },
   { id: "last", label: "Last run", width: "9rem", sort: lastAt },
   { id: "runs", label: "Runs", width: "8rem" },
-  { id: "published", label: "Published", width: "9rem", sort: publishedAt },
+  { id: "published", label: "Published", width: "10rem", sort: publishedAt },
 ];
 
 // A copy starts as a draft under a free name, so nothing is published until it is.
@@ -179,10 +179,10 @@ async function create(): Promise<void> {
         <WorkflowLastRun :to="lastTo(row)" :state="row.last?.state" :tone="row.last && stateTone(row.last.state)" :at="row.last?.created_at" :running="row.running" :known="runsKnown" />
       </template>
       <template #cell-runs="{ row }">
-        <WorkflowDelivery :counts="{ completed: row.succeeded }" :runs="row.runs" /><span v-if="!row.runs && runsKnown" class="text-caption text-fg-subtle">No runs</span>
+        <WorkflowDelivery :counts="{ completed: row.succeeded }" :runs="row.runs" />
       </template>
       <template #cell-published="{ row }">
-        <span class="flex flex-col gap-0.5"><Timestamp :at="row.published" /><UserReference v-if="row.by" :id="row.by" class="truncate text-caption" /></span>
+        <span class="flex flex-col gap-0.5"><Timestamp :at="row.published" class="whitespace-nowrap" /><UserReference v-if="row.by" :id="row.by" class="truncate text-caption" /></span>
       </template>
       <template #actions="{ row }">
         <WorkflowRowActions :id="row.id" :name="row.name" :inputs="row.inputs" :published="!!row.version" :enabled="row.enabled" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />

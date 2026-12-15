@@ -45,7 +45,7 @@ const columns: DataTableColumn<Proposal>[] = [
   { id: "title", label: "Proposal", fixed: true, width: "auto", sort: (p) => p.title },
   { id: "kind", label: "Kind", hide: "sm", width: "10rem", sort: (p) => p.kind },
   { id: "state", label: "State", fixed: true, width: "8rem", sort: (p) => p.state },
-  { id: "needs", label: "Needs", hide: "md", width: "8rem" },
+  { id: "needs", label: "Needs", hide: "md", width: "11rem" },
   { id: "created", label: "Proposed", hide: "sm", width: "8rem", sort: (p) => Date.parse(p.created_at) },
 ];
 </script>

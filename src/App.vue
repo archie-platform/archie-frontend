@@ -130,8 +130,8 @@ watch(() => accounts.status?.user, (user) => {
           <Brand />
           <Breadcrumb class="max-md:min-w-0">
             <BreadcrumbList class="flex-nowrap gap-1 sm:gap-1">
-              <BreadcrumbSeparator />
-              <BreadcrumbItem><OrgCrumb /></BreadcrumbItem>
+              <BreadcrumbSeparator class="max-sm:hidden" />
+              <BreadcrumbItem class="max-sm:hidden"><OrgCrumb /></BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem><SectionCrumb :hidden="hidden" :link="sectionLink" /></BreadcrumbItem>
               <template v-if="detailCrumb">
