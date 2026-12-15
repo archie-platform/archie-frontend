@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { Plus } from "@lucide/vue";
 
 import PageHeader from "@/base/PageHeader.vue";
+import LinkedChannels from "@/accounts/LinkedChannels.vue";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ definePage({
 
 const store = useExtensionsStore();
 const org = useOrgStore();
+const channelInstalls = computed(() => store.extensions.filter((ext) => ext.capabilities?.links_accounts));
 onMounted(() => void Promise.all([store.load(), org.loadOrg()]));
 
 // A new installation may be owned by the instance when the caller administers
@@ -112,6 +114,7 @@ function openUninstall(entry: CatalogueEntry): void {
       </details>
     </ReadError>
     <ExtensionsMarketplace v-else @install="openInstall" @versions="openVersions" @preview="openPreview" @uninstall="openUninstall" />
+    <LinkedChannels v-if="channelInstalls.length" :key="channelInstalls.map((ext) => ext.id).join(',')" class="mt-4" />
 
     <CataloguePreviewDialog v-model:open="previewOpen" :entry="previewing" @update="openVersions" @uninstall="openUninstall" />
     <CatalogueInstallDialog v-model:open="installOpen" :entry="installing" :scopes="scopes" />

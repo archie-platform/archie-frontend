@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from "vue-router";
 import { ChevronRight, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
 
 import PageHeader from "@/base/PageHeader.vue";
+import LinkedChannels from "@/accounts/LinkedChannels.vue";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -61,6 +62,9 @@ definePage({
 const route = useRoute();
 const store = useExtensionsStore();
 const org = useOrgStore();
+// An installed connector that links accounts can be linked from here, so
+// nobody has to find the account page first.
+const channelInstalls = computed(() => store.extensions.filter((ext) => ext.capabilities?.links_accounts));
 onMounted(async () => {
   await Promise.all([store.loadInstalled(), org.loadOrg()]);
   const configureId = String(route.query.configure ?? "");
@@ -289,6 +293,7 @@ const tones = {
         </li>
       </ItemGroup>
     </Section>
+    <LinkedChannels v-if="channelInstalls.length" :key="channelInstalls.map((ext) => ext.id).join(',')" class="mt-4" />
 
     <InstallationDialog v-model:open="installationOpen" :extension="installation" :packages="store.packages" :scopes="scopes" @saved="reload" />
     <PackageVersionsDialog v-model:open="versionsOpen" :name="versionsOf" />
