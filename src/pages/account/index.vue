@@ -46,7 +46,7 @@ const change=()=>run(async()=>{await api.changePassword(current.value,next.value
   <Section title="Passkeys">
    <ItemGroup v-if="keys.length" class="mb-3"><Item v-for="key in keys" :key="key.id" as="li" variant="outline" size="xs"><ItemContent class="min-w-0 truncate"><span class="truncate">{{key.name}}</span></ItemContent><ItemActions><Button variant="ghost" size="sm" class="text-danger" :disabled="busy" @click="pending = key">Remove</Button></ItemActions></Item></ItemGroup>
    <form v-if="eligible" class="flex flex-wrap items-center gap-2" @submit.prevent="enroll"><Input v-model="keyName" aria-label="Passkey name" placeholder="Passkey name (optional)" maxlength="200" class="min-w-40 flex-1"/><Button type="submit" size="sm" :disabled="busy">Add passkey</Button></form>
-   <p v-else class="text-label text-fg-muted">Passkeys need an HTTPS domain or localhost. Set the instance URL in <RouterLink class="underline" to="/settings/authentication">Authentication settings</RouterLink>.</p>
+   <p v-else class="flex flex-wrap items-center gap-x-1 text-label text-fg-muted"><span>Passkeys need an HTTPS domain or localhost.</span><RouterLink class="underline" to="/settings/authentication">Set the instance URL</RouterLink><span>in Authentication settings.</span></p>
   </Section>
   <PersonalTokensCard />
   <Section title="Recovery code" description="Shown once. A new code replaces the old one.">

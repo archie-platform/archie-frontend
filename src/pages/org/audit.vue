@@ -87,14 +87,12 @@ function detailRows(row: AuditEvent): { label: string; value: string; mono?: boo
     <PageHeader title="Audit log">
       <Button as-child variant="outline" size="sm">
         <a :href="store.exportUrl('jsonl')" download="audit-events.jsonl">
-          <Download class="size-4" />
-          Export JSONL
+          <Download class="size-4" /><span>Export JSONL</span>
         </a>
       </Button>
       <Button as-child variant="outline" size="sm">
         <a :href="store.exportUrl('csv')" download="audit-events.csv">
-          <Download class="size-4" />
-          Export CSV
+          <Download class="size-4" /><span>Export CSV</span>
         </a>
       </Button>
     </PageHeader>

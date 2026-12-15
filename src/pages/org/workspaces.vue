@@ -204,7 +204,7 @@ async function rename(): Promise<void> {
         <Input v-model="name" class="w-56" maxlength="80" placeholder="Name" aria-label="Workspace name" required />
         <Input v-model="environment" class="w-40" placeholder="Environment" aria-label="Environment" />
         <Button type="submit" size="sm" :disabled="!id.trim() || !name.trim() || busy">
-          <Plus data-icon="inline-start" /> Create</Button>
+          <Plus data-icon="inline-start" /><span>Create</span></Button>
       </form>
     </Section>
 

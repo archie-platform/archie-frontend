@@ -82,13 +82,13 @@ function discard(): void {
     <template v-else-if="viewingOld">
       <ReadError v-if="old.error.value" :message="old.error.value" retry-label="Retry" @retry="old.reload" />
       <p v-if="old.data.value" class="mb-2 text-caption text-fg-muted">
-        <Timestamp :at="old.data.value.created_at" /><template v-if="old.data.value.created_by"> by <UserReference :id="old.data.value.created_by" /></template>
+        <Timestamp :at="old.data.value.created_at" /><template v-if="old.data.value.created_by"><span class="mx-1">by</span><UserReference :id="old.data.value.created_by" /></template>
       </p>
       <CodeTextarea :model-value="old.data.value?.body ?? ''" readonly class="min-h-60" :spellcheck="prose" :aria-label="`${title}, version ${picked}`" />
     </template>
     <template v-else>
       <p v-if="latest.data.value.version" class="mb-2 text-caption text-fg-muted">
-        <Timestamp :at="latest.data.value.created_at" /><template v-if="latest.data.value.created_by"> by <UserReference :id="latest.data.value.created_by" /></template>
+        <Timestamp :at="latest.data.value.created_at" /><template v-if="latest.data.value.created_by"><span class="mx-1">by</span><UserReference :id="latest.data.value.created_by" /></template>
       </p>
       <p v-if="prose" class="mb-2 text-caption text-fg-muted">One rule per line.</p>
       <CodeTextarea v-model="text" class="min-h-60" :spellcheck="prose" :aria-label="title" />

@@ -58,7 +58,7 @@ function open(id: string): void {
       <Item v-for="o in orgs" :key="o.id" variant="outline" size="sm">
         <ItemContent>
           <ItemTitle>
-            {{ o.name }}
+            <span>{{ o.name }}</span>
             <Badge v-if="o.id === homeOrg" variant="secondary">Current</Badge>
           </ItemTitle>
           <ItemDescription class="font-mono">{{ o.id }}</ItemDescription>

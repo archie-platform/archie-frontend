@@ -287,7 +287,7 @@ const remove = (member: Member) =>
             </SelectContent>
           </Select>
           <Button type="submit" size="sm" :disabled="!person.trim() || busy !== ''">
-            <Plus data-icon="inline-start" /> Invite person</Button>
+            <Plus data-icon="inline-start" /><span>Invite person</span></Button>
         </form>
       </Section>
     </div>

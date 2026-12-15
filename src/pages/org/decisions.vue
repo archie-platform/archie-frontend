@@ -108,7 +108,7 @@ onMounted(() => void store.load());
           <template #cell-policies="{ row }">
             <span v-if="!row.policies?.length" class="text-caption text-fg-muted">–</span>
             <span v-else class="inline-flex min-w-0 flex-wrap items-center gap-1 font-mono text-caption text-fg-muted">
-              {{ row.policies[0] }}
+              <span>{{ row.policies[0] }}</span>
               <Popover v-if="row.policies.length > 1">
                 <PopoverTrigger as-child>
                   <Button

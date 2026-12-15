@@ -85,7 +85,7 @@ const error = computed(() => approvals.error.value || runs.error.value || propos
         <div class="min-w-0 flex-1">
           <RouterLink :to="item.to" class="block truncate font-medium hover:underline">{{ item.title }}</RouterLink>
           <p class="truncate text-caption text-fg-muted">
-            {{ item.caption }}<template v-if="item.at"> · <Timestamp :at="item.at" /></template>
+            {{ item.caption }}<template v-if="item.at"><span class="mx-1">·</span><Timestamp :at="item.at" /></template>
           </p>
         </div>
         <Button as-child size="sm"><RouterLink :to="item.to">Review</RouterLink></Button>

@@ -22,16 +22,16 @@ onMounted(reload);
     <p v-if="data.tightened_because">Tightened <Timestamp :at="data.tightened_at" />: {{ data.tightened_because }}</p>
     <ul v-if="data.autonomy_proposals?.length" class="space-y-0.5">
       <li v-for="p in data.autonomy_proposals" :key="p.id">
-        Autonomy proposal {{ p.from }} → {{ p.to }}, {{ p.state }}<template v-if="p.answered_by || p.answered_by_id"> by <UserReference :id="p.answered_by_id" :name="p.answered_by" /></template>, proposed <Timestamp :at="p.proposed_at" />
+        Autonomy proposal {{ p.from }} → {{ p.to }}, {{ p.state }}<template v-if="p.answered_by || p.answered_by_id"><span class="mx-1">by</span><UserReference :id="p.answered_by_id" :name="p.answered_by" /></template><span>, proposed</span><Timestamp :at="p.proposed_at" class="ms-1" />
       </li>
     </ul>
     <ul v-if="data.resets?.length" class="space-y-0.5">
-      <li v-for="r in data.resets" :key="r.at">Reset {{ r.from }} → {{ r.to }} by <UserReference :id="r.by" /> <Timestamp :at="r.at" /></li>
+      <li v-for="r in data.resets" :key="r.at">Reset {{ r.from }} → {{ r.to }}<span class="mx-1">by</span><UserReference :id="r.by" /><Timestamp :at="r.at" class="ms-1" /></li>
     </ul>
     <ul v-if="data.history?.length" class="space-y-0.5">
       <li v-for="h in data.history" :key="h.at + (h.run_id ?? '')">
-        <Timestamp :at="h.at" /> · {{ h.level }}<template v-if="h.target"> · {{ h.target }}</template><template v-if="h.answered_by || h.answered_by_id"> · answered by <UserReference :id="h.answered_by_id" :name="h.answered_by" /></template><template v-if="h.refused_by"> · refused by {{ h.refused_by }}</template>
-        <template v-if="h.run_id"> · <RouterLink class="underline" :to="`/runs/${h.run_id}`">run</RouterLink></template>
+        <Timestamp :at="h.at" /><span class="mx-1">·</span>{{ h.level }}<template v-if="h.target"><span class="mx-1">·</span>{{ h.target }}</template><template v-if="h.answered_by || h.answered_by_id"><span class="mx-1">·</span><span class="me-1">answered by</span><UserReference :id="h.answered_by_id" :name="h.answered_by" /></template><template v-if="h.refused_by"><span class="mx-1">·</span><span>refused by {{ h.refused_by }}</span></template>
+        <template v-if="h.run_id"><span class="mx-1">·</span><RouterLink class="underline" :to="`/runs/${h.run_id}`">run</RouterLink></template>
       </li>
     </ul>
     <p v-if="!data.autonomy_proposals?.length && !data.resets?.length && !data.history?.length" class="text-fg-muted">No decisions yet.</p>

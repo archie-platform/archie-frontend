@@ -45,7 +45,7 @@ const pendingSetup = computed(() => (props.health?.setup ?? []).filter((step) =>
       <Button variant="ghost" size="sm" as-child><RouterLink to="/settings/status">Status</RouterLink></Button>
     </template>
     <p v-if="!problems.length" class="flex items-center gap-2 text-label">
-      <StatusDot tone="ok" />Service running
+      <StatusDot tone="ok" /><span>Service running</span>
       <span class="font-mono text-caption text-fg-muted">{{ health.version }}</span>
     </p>
     <ItemGroup v-if="problems.length || pendingSetup.length" class="mt-2">
@@ -54,7 +54,7 @@ const pendingSetup = computed(() => (props.health?.setup ?? []).filter((step) =>
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium font-mono">{{ problem.label }}</p>
           <p class="break-words text-caption text-fg-muted" :title="problem.cause">
-            {{ problem.cause.split("\n")[0] }}<template v-if="problem.at"> · <Timestamp :at="problem.at" /></template>
+            {{ problem.cause.split("\n")[0] }}<template v-if="problem.at"><span class="mx-1">·</span><Timestamp :at="problem.at" /></template>
           </p>
         </div>
       </Item>

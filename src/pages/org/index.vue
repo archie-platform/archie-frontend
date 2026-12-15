@@ -119,7 +119,7 @@ function describeChange(event: OrgEvent): string {
   <div>
     <PageHeader title="Organisation">
       <Button v-if="canRename" variant="outline" @click="openRename">
-        <Pencil data-icon="inline-start" />Rename
+        <Pencil data-icon="inline-start" /><span>Rename</span>
       </Button>
     </PageHeader>
 

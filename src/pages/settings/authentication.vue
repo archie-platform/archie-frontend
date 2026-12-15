@@ -253,8 +253,7 @@ async function save(): Promise<void> {
               </Button>
             </div>
             <Button type="button" variant="outline" size="sm" @click="addRoleMapping">
-              <Plus class="size-4" />
-              Add mapping
+              <Plus class="size-4" /><span>Add mapping</span>
             </Button>
           </div>
         </SettingRow>

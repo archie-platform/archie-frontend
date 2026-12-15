@@ -190,8 +190,7 @@ const resultRows = computed(() => {
             {{ exportBusy ? "Exporting…" : "Refresh" }}
           </Button>
           <Button v-if="exported" type="button" variant="outline" size="sm" @click="downloadExport">
-            <Download class="size-4" />
-            Download YAML
+            <Download class="size-4" /><span>Download YAML</span>
           </Button>
         </div>
       </template>
@@ -227,8 +226,7 @@ const resultRows = computed(() => {
               @change="onFileChange"
             />
             <Button type="button" variant="outline" size="sm" @click="fileInput?.click()">
-              <Upload class="size-4" />
-              Load file
+              <Upload class="size-4" /><span>Load file</span>
             </Button>
           </div>
           <Textarea
