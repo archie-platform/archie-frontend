@@ -24,5 +24,6 @@ const label = computed(() => (streamState.value === "unavailable" ? "Disconnecte
   >
     <StatusDot :tone="streamState === 'unavailable' ? 'danger' : 'warn'" live />
     <span class="max-sm:hidden">{{ label }}</span>
+    <span class="sm:hidden" aria-hidden="true">{{ streamState === "unavailable" ? "Offline" : "Retrying" }}</span>
   </span>
 </template>

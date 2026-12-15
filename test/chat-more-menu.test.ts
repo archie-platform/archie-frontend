@@ -138,21 +138,27 @@ async function nextFrame(cdp: Cdp): Promise<void> {
 }
 
 async function waitForDockSettled(cdp: Cdp): Promise<void> {
+  // A transition starts a frame after the click and its first frame can still
+  // read within a pixel of the target, so one aligned sample proves nothing.
+  // The rect must stay at the style's value across three samples 40ms apart.
   const settled = await cdp.evaluate(`(async () => {
-    const raf = () => new Promise((r) => requestAnimationFrame(r));
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const matchesPx = (actual, styleValue) => {
       if (!styleValue || !styleValue.endsWith("px")) return true;
       return Math.abs(actual - parseFloat(styleValue)) <= 1;
     };
-    await raf();
-    await raf();
-    for (let i = 0; i < 60; i++) {
+    await sleep(40);
+    let last = "";
+    let stable = 0;
+    for (let i = 0; i < 80; i++) {
       const wrap = document.querySelector('aside[aria-label="Chat with Archie"]')?.parentElement;
       if (!wrap) return false;
       const running = wrap.getAnimations().filter((a) => a.playState === "running");
       if (running.length > 0) {
         await Promise.allSettled(running.map((a) => a.finished));
-        await raf();
+        last = "";
+        stable = 0;
+        await sleep(40);
         continue;
       }
       const rect = wrap.getBoundingClientRect();
@@ -163,8 +169,12 @@ async function waitForDockSettled(cdp: Cdp): Promise<void> {
         matchesPx(window.innerHeight - rect.bottom, s.bottom) &&
         matchesPx(rect.width, s.width) &&
         matchesPx(rect.height, s.height);
-      if (aligned) return true;
-      await raf();
+      const key = [rect.left, rect.top, rect.width, rect.height].map((n) => n.toFixed(2)).join(",");
+      if (aligned && key === last) stable += 1;
+      else stable = 0;
+      last = key;
+      if (stable >= 2) return true;
+      await sleep(40);
     }
     return false;
   })()`);
@@ -290,8 +300,8 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
       await cdp.evaluate(`(async () => {
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         document.querySelector('button[aria-label="Show conversation"]').click();
-        for (let j = 0; j < 40 && !document.querySelector('button[aria-label="More"]'); j++) await sleep(250);
-        return !!document.querySelector('button[aria-label="More"]');
+        for (let j = 0; j < 40 && !document.querySelector('button[aria-label="Conversation actions"]'); j++) await sleep(250);
+        return !!document.querySelector('button[aria-label="Conversation actions"]');
       })()`).then((expanded: unknown) => assert.equal(expanded, true, "the chat dock expanded and rendered the More button"));
       await waitForDockSettled(cdp);
 
@@ -333,14 +343,14 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
       })()`).then((selected: unknown) => assert.equal(selected, true, "selecting the conversation read its turns"));
 
       // Hover the More button: the tooltip keeps its accessible name.
-      const moreBox = await cdp.evaluate(`(() => { const r = document.querySelector('button[aria-label="More"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      const moreBox = await cdp.evaluate(`(() => { const r = document.querySelector('button[aria-label="Conversation actions"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
       await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: moreBox.x, y: moreBox.y });
       await new Promise((r) => setTimeout(r, 1200));
       const tooltip = await cdp.evaluate(`(() => {
         const tip = document.querySelector('[data-slot="tooltip-content"]');
         return tip && (tip.offsetWidth || tip.offsetHeight) ? tip.innerText.trim() : null;
       })()`);
-      assert.ok(tooltip && tooltip.includes("More"), `hovering the More button shows the More tooltip, got ${JSON.stringify(tooltip)}`);
+      assert.ok(tooltip && tooltip.includes("Conversation actions"), `hovering the menu button shows its tooltip, got ${JSON.stringify(tooltip)}`);
 
       // Click it: the popover must open inside the viewport.
       await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: moreBox.x, y: moreBox.y, button: "left", clickCount: 1 });
@@ -356,7 +366,7 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
           inViewport: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
           rect: { x: r.x, y: r.y, right: r.right, bottom: r.bottom },
           text: pop.innerText.replace(/\\s+/g, " ").trim(),
-          ariaExpanded: document.querySelector('button[aria-label="More"]').getAttribute("aria-expanded"),
+          ariaExpanded: document.querySelector('button[aria-label="Conversation actions"]').getAttribute("aria-expanded"),
         };
       })()`);
       assert.equal(opened.exists, true, "clicking More opens the popover");
@@ -384,8 +394,8 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
         }
         return {
           popoverClosed: !document.querySelector('[data-slot="popover-content"]') || document.querySelector('[data-slot="popover-content"]').getAttribute("data-state") === "closed",
-          ariaExpanded: document.querySelector('button[aria-label="More"]').getAttribute("aria-expanded"),
-          dockStillThere: !!document.querySelector('button[aria-label="More"]'),
+          ariaExpanded: document.querySelector('button[aria-label="Conversation actions"]').getAttribute("aria-expanded"),
+          dockStillThere: !!document.querySelector('button[aria-label="Conversation actions"]'),
         };
       })()`);
       assert.equal(afterCopy.popoverClosed, true, "running an action closes the menu");
@@ -393,7 +403,7 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
       assert.equal(afterCopy.dockStillThere, true);
 
       // Reopen and use Rename: the labelled dialog opens from the menu.
-      await cdp.evaluate(`(() => { document.querySelector('button[aria-label="More"]').click(); })()`);
+      await cdp.evaluate(`(() => { document.querySelector('button[aria-label="Conversation actions"]').click(); })()`);
       await new Promise((r) => setTimeout(r, 1000));
       await cdp.evaluate(`(() => {
         const rename = [...document.querySelectorAll('[data-slot="popover-content"] button')].find((el) => el.innerText.includes("Rename"));
@@ -427,7 +437,7 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
       // Reopen the menu, then Escape: it dismisses the menu but leaves the
       // conversation open.
       await new Promise((r) => setTimeout(r, 800));
-      await cdp.evaluate(`(() => { document.querySelector('button[aria-label="More"]').click(); })()`);
+      await cdp.evaluate(`(() => { document.querySelector('button[aria-label="Conversation actions"]').click(); })()`);
       await new Promise((r) => setTimeout(r, 1000));
       await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", windowsVirtualKeyCode: 27 });
       await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", windowsVirtualKeyCode: 27 });
@@ -441,8 +451,8 @@ test("chat More menu opens on screen and its items run", { timeout: 90000 }, asy
         }
         return {
           popoverClosed: !document.querySelector('[data-slot="popover-content"]') || document.querySelector('[data-slot="popover-content"]').getAttribute("data-state") === "closed",
-          dockStillThere: !!document.querySelector('button[aria-label="More"]'),
-          ariaExpanded: document.querySelector('button[aria-label="More"]').getAttribute("aria-expanded"),
+          dockStillThere: !!document.querySelector('button[aria-label="Conversation actions"]'),
+          ariaExpanded: document.querySelector('button[aria-label="Conversation actions"]').getAttribute("aria-expanded"),
         };
       })()`);
       assert.equal(afterEscape.popoverClosed, true, "Escape closes the menu");

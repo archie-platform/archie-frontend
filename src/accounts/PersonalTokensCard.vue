@@ -99,7 +99,7 @@ onMounted(load);
         <span class="text-caption text-fg-subtle">Created <Timestamp :at="token.created_at" /></span>
         <span class="text-caption text-fg-subtle">Expires <Timestamp v-if="token.expires_at" :at="token.expires_at" /><template v-else>Never</template></span>
         <span class="text-caption text-fg-subtle">Last used <Timestamp v-if="token.last_used_at" :at="token.last_used_at" /><template v-else>Never</template></span>
-        <Button variant="ghost" size="sm" class="text-danger" :disabled="busy" @click="pending = token; dialogOpen = true">Revoke</Button>
+        <Button variant="ghost" size="sm" class="text-danger" :disabled="busy" :aria-label="`Revoke ${token.name || token.id}`" @click="pending = token; dialogOpen = true">Revoke</Button>
       </Item>
     </ItemGroup>
     <form v-if="available" class="flex flex-wrap items-center gap-2" @submit.prevent="create">

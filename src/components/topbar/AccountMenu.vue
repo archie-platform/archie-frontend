@@ -19,7 +19,7 @@ const accounts = useAccountsStore();
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <button type="button" aria-label="Operator menu" class="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
+      <button type="button" :aria-label="`Account menu, ${accounts.status?.user?.display_name ?? 'operator'}`" class="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
         <Avatar class="size-8">
           <AvatarFallback>{{ accounts.status?.user?.display_name.slice(0, 1).toUpperCase() }}</AvatarFallback>
         </Avatar>

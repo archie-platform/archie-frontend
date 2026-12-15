@@ -28,10 +28,10 @@ const emit = defineEmits<{
     <TableCell class="text-fg-muted"><Timestamp :at="mapping.match_count ? mapping.last_matched_at : null" /></TableCell>
     <TableCell>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" size="xs" @click="emit('edit', mapping)"
+        <Button variant="outline" size="xs" :aria-label="`Edit mapping ${mapping.name}`" @click="emit('edit', mapping)"
           >Edit</Button
         >
-        <Button variant="destructive" size="xs" @click="emit('delete', mapping)"
+        <Button variant="destructive" size="xs" :aria-label="`Delete mapping ${mapping.name}`" @click="emit('delete', mapping)"
           >Delete</Button
         >
       </div>

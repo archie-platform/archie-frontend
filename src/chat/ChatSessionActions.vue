@@ -83,12 +83,12 @@ function remove(): void {
       <Tooltip>
         <TooltipTrigger as-child>
           <PopoverTrigger as-child>
-            <Button variant="ghost" size="icon-sm" class="flex-none" aria-label="More">
+            <Button variant="ghost" size="icon-sm" class="flex-none" aria-label="Conversation actions">
               <Ellipsis />
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent>More</TooltipContent>
+        <TooltipContent>Conversation actions</TooltipContent>
       </Tooltip>
     </PopoverAnchor>
     <PopoverContent align="end" class="grid w-64 gap-0.5 p-1">

@@ -6,7 +6,12 @@
 // deployment. GET /api/capabilities says which sections are backed here, and
 // the nav drops the rest.
 
-/** The `sections` map GET /api/capabilities returns. */
+/** The `sections` map GET /api/capabilities returns.
+ *
+ * A section means the page is offered; it is not a nav gate for every key.
+ * `organisations` is reported false while its page stays offered (writes are
+ * refused), so never declare `section: "organisations"` in a page's meta:
+ * hiddenRoutes would drop the page from the Instance strip. */
 export type CapabilitySections = Record<string, boolean>;
 
 /**

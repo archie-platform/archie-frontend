@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 /** The overflow actions of a row or panel, behind one ellipsis button. */
-withDefaults(defineProps<{ label?: string; align?: "start" | "end" }>(), { label: "More", align: "end" });
+withDefaults(defineProps<{ label: string; align?: "start" | "end" }>(), { align: "end" });
 </script>
 
 <template>

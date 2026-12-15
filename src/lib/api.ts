@@ -1150,7 +1150,7 @@ export interface WorkflowDraft {
   body: string;
   /** The published version it began from, 0 for a workflow not yet published. */
   base_version: number;
-  /** Counts the draft's writes; a save names the one it last read. */
+  /** Counts the draft's writes; a save specifies the one it last read. */
   revision: number;
   updated_by: string;
   updated_at: string;
@@ -1202,7 +1202,7 @@ export type PackageView = components["schemas"]["ConnectorsPackageView"];
 /** One version of a package. */
 export type PackageVersion = components["schemas"]["ConnectorsVersionView"];
 
-/** One installation's configuration. A create names the package and the scope
+/** One installation's configuration. A create specifies the package and the scope
  * that owns it; an update changes only what the installation is configured
  * with. */
 export type InstallationInput = components["schemas"]["CreateInstallationInputBody"];

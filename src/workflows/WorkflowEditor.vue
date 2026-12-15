@@ -400,7 +400,7 @@ function stageDuration(ms?: number): string {
               <Spinner v-if="state.saving" data-icon="inline-start" />Publish
             </Button>
           </span>
-          <MoreMenu>
+          <MoreMenu label="Workflow actions">
             <DropdownMenuItem v-if="watchedRun" as-child>
               <RouterLink :to="`/runs/${watchedRun.id}`"><ExternalLink />Open run</RouterLink>
             </DropdownMenuItem>

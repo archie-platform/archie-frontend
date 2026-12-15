@@ -36,8 +36,8 @@ export function declaredInputs(
 }
 
 /**
- * missingRequiredInputs names the declared inputs that are required and still
- * empty, so the form disables Start instead of earning the server's refusal.
+ * missingRequiredInputs lists the declared inputs that are required and still
+ * empty, so the form disables Start instead of waiting for the server's refusal.
  */
 export function missingRequiredInputs(
   declared: DeclaredInput[],

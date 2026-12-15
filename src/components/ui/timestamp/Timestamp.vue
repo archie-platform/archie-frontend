@@ -23,5 +23,5 @@ const exact = computed(() => (date.value ? exactTime(date.value, appearance.time
   <time v-if="date" :datetime="date.toISOString()" :title="exact" class="tabular-nums">{{
     absolute ? exact : ago(date)
   }}</time>
-  <span v-else aria-label="Unknown">–</span>
+  <span v-else><span class="sr-only">Unknown</span><span aria-hidden="true">–</span></span>
 </template>

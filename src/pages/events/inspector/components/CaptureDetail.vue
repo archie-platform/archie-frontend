@@ -58,7 +58,8 @@ const meta = computed(() => {
 
 watch(selected, () => {
   if (!stacked.value) return;
-  pane.value?.scrollIntoView({ block: "start", behavior: "smooth" });
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  pane.value?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
 });
 </script>
 

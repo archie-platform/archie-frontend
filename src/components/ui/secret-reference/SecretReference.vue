@@ -26,9 +26,9 @@ defineEmits<{ change: [] }>();
       <span class="min-w-0 flex-1 truncate">{{ secretKey }}</span>
       <Button variant="ghost" size="sm" :disabled="disabled" @click="$emit('change')">Change</Button>
     </div>
-    <p v-if="resolved === true" class="flex items-center gap-1.5 text-caption text-ok">
+    <p v-if="resolved === true" role="status" class="flex items-center gap-1.5 text-caption text-ok">
       <CircleCheck class="size-3.5" aria-hidden="true" /> Secret available</p>
-    <p v-else-if="resolved === false" class="flex items-center gap-1.5 text-caption text-danger">
+    <p v-else-if="resolved === false" role="status" class="flex items-center gap-1.5 text-caption text-danger">
       <CircleAlert class="size-3.5" aria-hidden="true" /> No secret at this key. Store it in {{ engine }} or change the key.</p>
   </div>
 </template>

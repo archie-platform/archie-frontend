@@ -32,7 +32,7 @@ export interface MappingField {
  * each event the mapping resolves.
  */
 export interface Mapping {
-  id: number;
+  id: string;
   name: string;
   source_id?: string;
   event_type_id?: string;
@@ -68,7 +68,7 @@ export interface Preview {
  * is bound from, and the last preview of the two together. */
 export interface MappingDraft {
   /** null until the first save. */
-  id: number | null;
+  id: string | null;
   name: string;
   sourceId: string;
   /** The event type the mapping belongs to; its schema checks the fields. */
@@ -281,7 +281,7 @@ export async function saveMapping(): Promise<void> {
   };
   saving.value = true;
   try {
-    if (current.id !== null) await api.mappingUpdate(String(current.id), body);
+    if (current.id !== null) await api.mappingUpdate(current.id, body);
     else await api.mappingCreate(body);
     closeEditor();
     await loadMappings();
@@ -310,7 +310,7 @@ export async function confirmDelete(): Promise<void> {
   if (!target) return;
   pendingDelete.value = null;
   try {
-    await api.mappingDelete(String(target.id));
+    await api.mappingDelete(target.id);
     await loadMappings();
   } catch (err) {
     actionError.value = classifyActionError(err);

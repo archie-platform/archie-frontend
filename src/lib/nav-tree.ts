@@ -41,7 +41,7 @@ export interface NavRouteNode extends NavRoute {
 
 /**
  * flattenRoutes resolves every route's address, parent before child. A nav
- * spec names the address the browser visits, so a relative child path is only
+ * spec specifies the address the browser visits, so a relative child path is only
  * useful once joined to its parent; a child with an absolute path is taken as
  * written.
  */

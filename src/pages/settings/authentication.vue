@@ -153,6 +153,7 @@ async function save(): Promise<void> {
     clientSecret.value = "";
     await load();
     saved.value = true;
+    setTimeout(() => (saved.value = false), 3000);
   } catch (cause) {
     error.value = describeError(cause, errors.common.unknown);
     sessionExpired.value = classifyActionError(cause).kind === "session-expired";

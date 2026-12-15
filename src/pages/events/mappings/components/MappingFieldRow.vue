@@ -46,7 +46,7 @@ const emit = defineEmits<{
     <TableCell>
       <Input
         :model-value="field.name"
-        aria-label="Field name"
+        :aria-label="`Field name for ${field.name || 'unbound field'}`"
         @update:model-value="(value) => emit('update', { name: String(value) })"
       />
     </TableCell>
