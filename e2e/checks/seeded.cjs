@@ -1,5 +1,5 @@
 // The seed (e2e/seed.sh) is visible where an operator would look for it: a
-// source with its event type, mapping, armed trigger, captured delivery and
+// source with its event type, armed trigger, captured delivery and
 // the run the trigger started.
 module.exports = async ({ page, go, shot, skip }) => {
   const rowsOf = (route, text, label) => async () => {
@@ -14,7 +14,6 @@ module.exports = async ({ page, go, shot, skip }) => {
   if (!sources.some((s) => s.label === 'e2e-hook')) skip('run e2e/seed.sh against this stack first');
   await rowsOf('/events/sources', 'e2e-hook', 'sources')();
   await rowsOf('/events/triggers', 'e2e-ping', 'triggers')();
-  await rowsOf('/events/mappings', 'e2e-ping', 'mappings')();
   await rowsOf('/events', 'e2e-hook', 'events')();
   await rowsOf('/events/inspector', 'e2e-hook', 'inspector')();
   await rowsOf('/runs', 'investigate', 'runs')();

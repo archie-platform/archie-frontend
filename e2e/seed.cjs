@@ -95,17 +95,6 @@ async function main() {
     });
   }
 
-  const mappings = (await get('/api/mappings')).mappings;
-  let mapping = mappings.find((m) => m.name === 'e2e-ping');
-  if (!mapping) {
-    mapping = await post('/api/mappings', {
-      name: 'e2e-ping',
-      source_id: source.id,
-      event_type_id: eventType.id,
-      fields: [{ name: 'hello', path: 'hello', type: 'string', required: true }],
-    });
-  }
-
   const workflows = await get('/api/workflows');
   const workflow = workflows.find((w) => w.name === 'investigate');
   const triggers = await get('/api/triggers');
@@ -117,7 +106,6 @@ async function main() {
       declared_event_type: 'ping',
       workflow_id: workflow.id,
       event_type_id: eventType.id,
-      mapping_id: mapping.id,
       owner: 'E2E operator',
       purpose: 'Starts an investigation for each e2e delivery.',
       pending: true,
