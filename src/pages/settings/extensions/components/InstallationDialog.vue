@@ -51,7 +51,18 @@ const hasInvalidSettings = computed(() => Object.values(invalidSettings.value).s
 const hasMissingRequiredSettings = computed(() => schema.value.some((field) =>
   field.required && !(settings.value[field.key] ?? "").trim(),
 ));
-const credentialSlots = ref("");
+const slotValues = ref<Record<string, string>>({});
+const NO_CREDENTIAL = "none";
+/** The credential slots this installation fills: its own, the ones the package
+ * declares, and for a new installation the accepted version's. */
+const slots = computed<string[]>(() => {
+  const e = props.extension;
+  if (e) return [...new Set([...Object.keys(e.credentials ?? {}), ...(e.declared?.credentials ?? []), ...(e.accepted?.credentials ?? [])])];
+  const pkg = selectedPackage.value;
+  const chosen = versionChoice.value === DEFAULT_VERSION ? pkg?.default_version : versionChoice.value;
+  const view = (pkg?.versions ?? []).find((v) => !!v.accepted && v.version === chosen);
+  return view?.accepted?.credentials ?? view?.declared?.credentials ?? [];
+});
 const egress = ref("");
 const url = ref("");
 const tools = ref("[]");
@@ -83,7 +94,7 @@ function reset(): void {
   settings.value = Object.fromEntries(Object.entries(e?.settings ?? {}).filter(([key]) => known.has(key)));
   invalidSettings.value = {};
   other.value = toLines(Object.fromEntries(Object.entries(e?.settings ?? {}).filter(([key]) => !known.has(key))));
-  credentialSlots.value = toLines(e?.credentials ?? {});
+  slotValues.value = { ...(e?.credentials ?? {}) };
   egress.value = (e?.egress ?? []).join("\n");
   url.value = e?.url ?? "";
   tools.value = e?.tools ? JSON.stringify(e.tools, null, 2) : "[]";
@@ -121,7 +132,7 @@ async function submit(): Promise<void> {
   try {
     const body: InstallationUpdate = {
       settings: { ...fromLines(other.value), ...Object.fromEntries(Object.entries(settings.value).filter(([, value]) => value !== "")) },
-      credentials: fromLines(credentialSlots.value),
+      credentials: Object.fromEntries(Object.entries(slotValues.value).filter(([, value]) => value !== "")),
       egress: list(egress.value),
       enabled: enabled.value,
       version: creating.value ? selectedSettings.value.version : version.value || undefined,
@@ -202,8 +213,14 @@ async function submit(): Promise<void> {
         <SettingRow v-if="!creating && hasOtherSettings" :label="schema.length ? 'Other settings' : 'Settings'" for="installation-settings" hint="key=value, one per line. A key ending in _ref takes engine:key.">
           <Textarea id="installation-settings" v-model="other" class="font-mono" rows="3" />
         </SettingRow>
-        <SettingRow label="Credentials" for="installation-credentials" hint="slot=credential, one per line.">
-          <Textarea id="installation-credentials" v-model="credentialSlots" class="font-mono" rows="2" :placeholder="credentialNames.join('\n')" />
+        <SettingRow v-for="slot in slots" :key="slot" :label="slot" :for="`installation-cred-${slot}`">
+          <Select :model-value="slotValues[slot] || NO_CREDENTIAL" @update:model-value="(value) => (slotValues = { ...slotValues, [slot]: value === NO_CREDENTIAL ? '' : String(value) })">
+            <SelectTrigger :id="`installation-cred-${slot}`" class="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="NO_CREDENTIAL">None</SelectItem>
+              <SelectItem v-for="name in credentialNames" :key="name" :value="name">{{ name }}</SelectItem>
+            </SelectContent>
+          </Select>
         </SettingRow>
         <SettingRow label="Egress" for="installation-egress" hint="One host per line."><Textarea id="installation-egress" v-model="egress" class="font-mono" rows="2" /></SettingRow>
         <SettingRow label="Run" for="installation-enabled" hint="Start it when it is saved."><Switch id="installation-enabled" v-model="enabled" /></SettingRow>

@@ -50,8 +50,8 @@ const guardColumns: DataTableColumn<Guard>[] = [
 <template>
   <div>
     <PageHeader title="Guards">
-      <Button as-child variant="ghost" size="sm"><RouterLink :to="{ path: '/settings/extensions', query: { tab: 'packages', kind: 'guards' } }">Manage</RouterLink></Button>
-      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions', query: { tab: 'marketplace', kind: 'guards' } }">Browse</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'guards' } }">Manage</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/marketplace', query: { kind: 'guards' } }">Browse</RouterLink></Button>
       <ListFilter label="Filter guards" :fields="fields" example="state=running" />
     </PageHeader>
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />

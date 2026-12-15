@@ -36,6 +36,7 @@ import { useOrgStore } from "@/stores/org";
 import ExtensionSettingField from "@/settings/ExtensionSettingField.vue";
 import InstallationDialog from "./components/InstallationDialog.vue";
 import PackageVersionsDialog from "./components/PackageVersionsDialog.vue";
+import { stateText } from "./lib/state";
 
 definePage({
   name: "settings-extensions",
@@ -52,8 +53,8 @@ definePage({
   meta: {
     navPath: "/settings",
     settings: true,
-    label: "Extensions",
-    description: "Installed extensions, grants and the marketplace.",
+    label: "Installed",
+    description: "Extensions installed on this instance, their grants and settings.",
     section: "extension_catalogue",
   },
 });
@@ -142,7 +143,7 @@ async function saveSettings(): Promise<void> {
   };
   saveError.value = "";
   if (await store.saveSettings(editing.value, settings)) settingsOpen.value = false;
-  else saveError.value = store.error ?? "";
+  else saveError.value = store.actionError;
 }
 
 const removing = ref<Extension | null>(null);
@@ -168,8 +169,8 @@ const tones = {
 
 <template>
   <div>
-    <PageHeader title="Extensions" />
-    <ReadError v-if="store.error" :message="store.error" retry-label="Retry" @retry="reload" />
+    <PageHeader title="Installed" />
+    <ReadError v-if="store.installedError" :message="store.installedError" retry-label="Retry" @retry="store.loadInstalled" />
     <Section>
       <div class="mb-2 flex justify-end">
         <Button size="icon-sm" variant="ghost" aria-label="New installation" title="New installation" @click="openInstallation()"><Plus /></Button>
@@ -184,7 +185,7 @@ const tones = {
             </p>
             <p v-if="extension.package !== extension.name" class="truncate font-mono text-caption text-fg-subtle">{{ extension.package }}</p>
             <p v-if="extension.description" class="text-caption text-fg-subtle">{{ extension.description }}</p>
-            <p class="truncate font-mono text-caption text-fg-subtle">{{ extension.digest }}</p>
+            <p class="truncate font-mono text-caption text-fg-subtle" :title="extension.digest">{{ extension.digest.slice(0, 12) }}</p>
             <Collapsible v-if="extension.declared">
               <CollapsibleTrigger as-child>
                 <Button variant="ghost" size="sm" class="-ml-2 px-2 text-caption font-normal text-fg-subtle">
@@ -215,7 +216,7 @@ const tones = {
           <Badge variant="outline">{{ scopeLabels[extension.scope] }}</Badge>
           <Badge v-if="extension.overridden" variant="idle">Switched off</Badge>
           <Badge v-if="tones[stage(extension)].tone" :variant="tones[stage(extension)].tone">{{ tones[stage(extension)].label }}</Badge>
-          <Badge :variant="stateTone(extension.state === 'running' ? 'succeeded' : extension.state)" :title="extension.error || undefined">{{ extension.state }}</Badge>
+          <Badge :variant="stateTone(extension.state === 'running' ? 'succeeded' : extension.state)" :title="extension.error || undefined">{{ stateText(extension.state) }}</Badge>
           <Switch
             v-if="extension.editable"
             :model-value="!!extension.enabled"
@@ -276,7 +277,7 @@ const tones = {
           </Tooltip>
         </Item>
         <li v-if="loading" class="py-3 text-label text-fg-muted" role="status">Loading installations…</li>
-        <li v-else-if="!store.extensions.length && !store.error">
+        <li v-else-if="!store.extensions.length && !store.installedError">
           <Empty class="py-6">
             <EmptyHeader>
               <EmptyTitle>Nothing installed</EmptyTitle>

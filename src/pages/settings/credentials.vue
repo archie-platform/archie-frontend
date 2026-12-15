@@ -38,17 +38,25 @@ import { useOrgStore } from "@/stores/org";
 const { data, error, reload } = useRead(() => api.credentials());
 const kinds = useRead(() => api.credentialKinds());
 const engines = useRead(() => api.extensions("secret-engines"));
+const installs = useRead(() => api.allExtensions());
 onMounted(() => {
   void reload();
   void kinds.reload();
   void engines.reload();
+  void installs.reload();
 });
+
+/** The installations that bind this credential to one of their slots. */
+const usedBy = (credential: Credential): string[] =>
+  (installs.data.value ?? [])
+    .flatMap((ext) => Object.entries(ext.credentials ?? {}).filter(([, name]) => name === credential.name).map(([slot]) => `${ext.name} (${slot})`));
 
 const columns: DataTableColumn<Credential>[] = [
   { id: "name", label: "Credential", fixed: true, sort: (c) => c.name },
   { id: "kind", label: "Kind", hide: "sm", width: "10rem", sort: (c) => c.kind },
   { id: "scope", label: "Scope", hide: "sm", width: "9rem", sort: (c) => c.scope },
   { id: "fields", label: "Fields", hide: "md", width: "24rem" },
+  { id: "used", label: "Used by", hide: "md", width: "18rem" },
 ];
 const scopeLabels: Record<ExtensionScope, string> = { instance: "Instance", org: "Organisation", person: "Person" };
 const org = useOrgStore();
@@ -133,6 +141,10 @@ async function submit(): Promise<void> {
       <template #cell-scope="{ row }"><Badge variant="outline">{{ scopeLabels[row.scope] }}</Badge></template>
       <template #cell-fields="{ row }">
         <span class="font-mono text-caption">{{ Object.entries(row.fields).map(([f, from]) => from === "stored" ? f : `${f} ← ${from}`).join(", ") }}</span>
+      </template>
+      <template #cell-used="{ row }">
+        <span v-if="usedBy(row).length" class="text-caption">{{ usedBy(row).join(", ") }}</span>
+        <span v-else class="text-caption text-fg-subtle">–</span>
       </template>
       <template #actions="{ row }">
         <MoreMenu :label="`${row.name} actions`"><DropdownMenuItem @select="open(row)">Replace…</DropdownMenuItem></MoreMenu>

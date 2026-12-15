@@ -49,7 +49,7 @@ async function uninstall(): Promise<void> {
           <li v-for="dependent in dependents" :key="`${dependent.kind}-${dependent.label}`">{{ dependent.kind }}: {{ dependent.label }}</li>
         </ul>
       </div>
-      <p v-if="store.error" role="alert" class="text-caption text-danger">{{ store.error }}</p>
+      <p v-if="store.actionError" role="alert" class="text-caption text-danger">{{ store.actionError }}</p>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
         <Button variant="destructive" :disabled="!!store.busy || dependents.length > 0" @click="uninstall">Uninstall</Button>

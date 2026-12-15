@@ -72,7 +72,7 @@ async function install(): Promise<void> {
     enabled: enabled.value,
   });
   if (ok) open.value = false;
-  else installError.value = store.error;
+  else installError.value = store.actionError;
 }
 </script>
 

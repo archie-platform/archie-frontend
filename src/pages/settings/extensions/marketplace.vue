@@ -21,8 +21,8 @@ definePage({
   meta: {
     navPath: "/settings",
     settings: true,
-    label: "Extension marketplace",
-    description: "Available extensions from the configured catalogue.",
+    label: "Marketplace",
+    description: "Extensions the configured catalogue offers, ready to install.",
     section: "extension_catalogue",
   },
 });
@@ -90,8 +90,8 @@ function openUninstall(entry: CatalogueEntry): void {
 
 <template>
   <div>
-    <PageHeader title="Extension marketplace" />
-    <ReadError v-if="store.error" :message="store.error" retry-label="Retry" @retry="store.load" />
+    <PageHeader title="Marketplace" />
+    <ReadError v-if="store.installedError" :message="store.installedError" retry-label="Retry" class="mb-3" @retry="store.loadInstalled" />
     <Collapsible v-if="org.instanceAdmin" class="mb-3" :default-open="!store.source.configured && !!store.catalogueError">
       <CollapsibleTrigger class="inline-flex h-8 max-w-full min-w-0 cursor-pointer items-center text-caption text-fg-muted">
         <span class="shrink-0">Catalogue source</span><span v-if="store.source.default" class="ml-1.5 shrink-0">(Archipelago)</span><span v-else-if="store.source.source?.location" class="ml-1.5 min-w-0 truncate font-mono text-fg-subtle" :title="store.source.source.location">({{ store.source.source.location }})</span>
@@ -105,7 +105,12 @@ function openUninstall(entry: CatalogueEntry): void {
         </form>
       </CollapsibleContent>
     </Collapsible>
-    <ReadError v-if="store.catalogueError" :message="store.catalogueError" retry-label="Retry" @retry="store.load()" />
+    <ReadError v-if="store.catalogueError" message="The catalogue couldn't be read." retry-label="Retry" @retry="store.loadCatalogue()">
+      <details class="w-full basis-full text-caption">
+        <summary class="cursor-pointer text-fg-muted">Cause</summary>
+        <p class="mt-1 font-mono [overflow-wrap:anywhere]">{{ store.catalogueError }}</p>
+      </details>
+    </ReadError>
     <ExtensionsMarketplace v-else @install="openInstall" @versions="openVersions" @preview="openPreview" @uninstall="openUninstall" />
 
     <CataloguePreviewDialog v-model:open="previewOpen" :entry="previewing" @update="openVersions" @uninstall="openUninstall" />

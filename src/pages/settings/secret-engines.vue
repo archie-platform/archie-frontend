@@ -18,7 +18,7 @@ import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ReadError } from "@/components/ui/read-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { scopeLabel } from "@/lib/scope";
@@ -42,7 +42,7 @@ const columns: DataTableColumn<SecretEngine>[] = [
 <template>
   <div>
     <PageHeader title="Secret engines">
-      <Button as-child variant="ghost" size="sm"><RouterLink :to="packages">Manage</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="packages">Manage</RouterLink></Button>
       <Button as-child variant="outline" size="sm"><RouterLink :to="marketplace">Browse</RouterLink></Button>
       <Button variant="ghost" size="icon-sm" aria-label="Refresh" title="Refresh" @click="store.load"><RotateCw /></Button>
     </PageHeader>
@@ -52,9 +52,8 @@ const columns: DataTableColumn<SecretEngine>[] = [
       <Skeleton class="h-8 w-full" />
       <Skeleton class="h-8 w-full" />
     </div>
-    <Empty v-else-if="!store.engines.length">
+    <Empty v-else-if="!store.engines.length" class="border border-border">
       <EmptyHeader><EmptyTitle>No secret engines</EmptyTitle></EmptyHeader>
-      <EmptyContent><Button as-child variant="outline" size="sm"><RouterLink :to="marketplace">Browse</RouterLink></Button></EmptyContent>
     </Empty>
     <DataTable v-else :columns="columns" :rows="store.engines" :row-key="(engine) => engine.name" storage-key="secret-engines">
       <template #cell-name="{ row }"><span class="font-mono text-label font-medium">{{ row.name }}</span></template>

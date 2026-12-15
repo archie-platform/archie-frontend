@@ -17,23 +17,31 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { errors } from "@/copy/errors";
-import { api, describeError, type ExtensionKind, type MCPServerRequest, type PackageView } from "@/lib/api";
+import { api, describeError, type Extension, type ExtensionKind, type MCPServerRequest, type PackageView } from "@/lib/api";
 import { useRead } from "@/lib/use-read";
 import { fromLines } from "@/lib/lines";
+import { stateTone } from "@/runs/state";
+import { stateText } from "../lib/state";
 
 /** The packages of one contract the instance accepted, which only run while
  * their binary has the accepted digest. */
 const props = defineProps<{ kind: ExtensionKind; contract: string; noun: string }>();
 
 const { data, error, reload } = useRead(() => api.packages());
-onMounted(reload);
+const installs = useRead(() => api.allExtensions());
+onMounted(() => {
+  void reload();
+  void installs.reload();
+});
 
 const rows = computed(() => (data.value ?? []).filter((pkg) => pkg.contract === props.contract));
+const installationsOf = (pkg: PackageView): Extension[] => (installs.data.value ?? []).filter((ext) => ext.package === pkg.name);
 
 const columns = computed<DataTableColumn<PackageView>[]>(() => [
   { id: "name", label: "Package", fixed: true, sort: (pkg) => pkg.name },
+  { id: "contract", label: "Contract", hide: "sm", width: "8rem" },
   { id: "version", label: "Version", hide: "sm", width: "8rem", sort: (pkg) => pkg.default_version },
-  { id: "managed", label: "Source", hide: "sm", width: "10rem" },
+  { id: "installed", label: "Installed", width: "12rem" },
   { id: "digest", label: "Digest", hidden: true, hide: "md", width: "18rem" },
 ]);
 
@@ -83,7 +91,7 @@ async function accept(): Promise<void> {
     actionError.value = cause instanceof SyntaxError ? `Tools: ${cause.message}` : describeError(cause, errors.common.unknown);
   } finally {
     busy.value = false;
-    await reload();
+    await Promise.all([reload(), installs.reload()]);
   }
 }
 
@@ -99,7 +107,7 @@ async function remove(): Promise<void> {
   } finally {
     removing.value = null;
     busy.value = false;
-    await reload();
+    await Promise.all([reload(), installs.reload()]);
   }
 }
 </script>
@@ -120,9 +128,19 @@ async function remove(): Promise<void> {
             <span v-if="row.display_name && row.display_name.toLowerCase() !== row.name.toLowerCase()" class="font-mono text-caption text-fg-subtle">{{ row.name }}</span>
           </span>
         </template>
+        <template #cell-contract="{ row }"><span class="font-mono text-caption text-fg-subtle">{{ row.contract }}</span></template>
         <template #cell-version="{ row }">{{ row.default_version || "–" }}</template>
-        <template #cell-managed="{ row }">
-          <Badge :variant="row.managed ? 'outline' : 'idle'">{{ row.managed ? "Catalogue" : "By path" }}</Badge>
+        <template #cell-installed="{ row }">
+          <span v-if="installationsOf(row).length" class="flex flex-wrap items-center gap-1">
+            <Badge
+              v-for="ext in installationsOf(row)"
+              :key="ext.id"
+              :variant="stateTone(ext.state === 'running' ? 'succeeded' : ext.state)"
+              :title="ext.error || `${ext.name}, ${ext.scope} installation`"
+              >{{ stateText(ext.state) }}</Badge
+            >
+          </span>
+          <span v-else class="text-caption text-fg-subtle">Not installed</span>
         </template>
         <template #cell-digest="{ row }"><span class="font-mono text-caption [overflow-wrap:anywhere]">{{ row.versions?.find((v) => v.default)?.digest }}</span></template>
         <template #actions="{ row }">

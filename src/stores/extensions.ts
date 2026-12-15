@@ -51,22 +51,27 @@ export const useExtensionsStore = defineStore("extensions", () => {
   const source = ref<CatalogueSourceView>({ configured: false, default: false });
   const catalogueError = ref("");
   const catalogueLoaded = ref(false);
-  const error = ref("");
+  const installedError = ref("");
+  const packagesError = ref("");
+  // A failed write, shown in the dialog that made it rather than where a list
+  // is read.
+  const actionError = ref("");
   const busy = ref("");
   async function loadInstalled(): Promise<void> {
     try {
       extensions.value = await api.allExtensions();
-      error.value = "";
+      installedError.value = "";
     } catch (cause) {
-      error.value = describeError(cause, errors.common.unknown);
+      installedError.value = describeError(cause, errors.common.unknown);
     }
   }
 
   async function loadPackages(): Promise<void> {
     try {
       packages.value = await api.packages();
+      packagesError.value = "";
     } catch (cause) {
-      error.value = describeError(cause, errors.common.unknown);
+      packagesError.value = describeError(cause, errors.common.unknown);
     }
   }
 
@@ -78,9 +83,8 @@ export const useExtensionsStore = defineStore("extensions", () => {
     }
   }
 
-  async function load(): Promise<void> {
-    await Promise.all([loadInstalled(), loadPackages(), loadSource()]);
-    // The catalogue is remote; its failure leaves the installed list usable.
+  // The catalogue is remote; its failure leaves the installed list usable.
+  async function loadCatalogue(): Promise<void> {
     try {
       catalogue.value = await api.catalogue();
       catalogueError.value = "";
@@ -91,14 +95,19 @@ export const useExtensionsStore = defineStore("extensions", () => {
     }
   }
 
+  async function load(): Promise<void> {
+    await Promise.all([loadInstalled(), loadPackages(), loadSource(), loadCatalogue()]);
+  }
+
   async function mutate(key: string, action: () => Promise<unknown>): Promise<boolean> {
     busy.value = key;
+    actionError.value = "";
     try {
       await action();
       await load();
       return true;
     } catch (cause) {
-      error.value = describeError(cause, errors.common.unknown);
+      actionError.value = describeError(cause, errors.common.unknown);
       return false;
     } finally {
       busy.value = "";
@@ -112,9 +121,12 @@ export const useExtensionsStore = defineStore("extensions", () => {
     source,
     catalogueLoaded,
     catalogueError,
-    error,
+    installedError,
+    packagesError,
+    actionError,
     busy,
     load,
+    loadCatalogue,
     loadInstalled,
     loadPackages,
     loadSource,

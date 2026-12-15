@@ -166,17 +166,17 @@
   },
   {
     "path": "/settings/extensions",
-    "label": "Extensions",
-    "description": "Installed extensions, grants and the marketplace."
+    "label": "Installed",
+    "description": "Extensions installed on this instance, their grants and settings."
   },
   {
     "path": "/settings/extensions/marketplace",
-    "label": "Extension marketplace",
-    "description": "Available extensions from the configured catalogue."
+    "label": "Marketplace",
+    "description": "Extensions the configured catalogue offers, ready to install."
   },
   {
     "path": "/settings/extensions/packages",
-    "label": "Extension packages",
+    "label": "Packages",
     "description": "Accepted extension packages by kind."
   },
   {

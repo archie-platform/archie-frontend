@@ -41,6 +41,7 @@ function toggleSettings(): void {
 // Extensions is its own top-level accordion in Administration: Installed,
 // Marketplace and Packages. Its label opens the first available child
 // (Installed), and the chevron opens the list.
+const EXTENSIONS_LABEL = "Extensions";
 const EXTENSION_CHILDREN = [
   { path: "/settings/extensions", label: "Installed" },
   { path: "/settings/extensions/marketplace", label: "Marketplace" },
@@ -173,13 +174,13 @@ const currentPath = computed(() =>
                 type="button"
                 :aria-expanded="open && extensionsOpen"
                 aria-controls="sidebar-extensions"
-                :aria-label="open ? undefined : extensionsEntry.label"
-                :title="open ? undefined : extensionsEntry.label"
+                :aria-label="open ? undefined : EXTENSIONS_LABEL"
+                :title="open ? undefined : EXTENSIONS_LABEL"
                 :class="cn('flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', !open && 'justify-center px-0', inExtensions && 'bg-secondary font-medium text-foreground')"
                 @click="toggleExtensions"
               >
                 <component :is="navIcons['/settings/extensions']" class="size-4 shrink-0" aria-hidden="true" />
-                <span v-if="open" class="truncate">{{ extensionsEntry.label }}</span>
+                <span v-if="open" class="truncate">{{ EXTENSIONS_LABEL }}</span>
                 <ChevronDown v-if="open" class="ml-auto size-4 transition-transform motion-reduce:transition-none" :class="extensionsOpen && 'rotate-180'" aria-hidden="true" />
               </button>
               <ul v-show="open && extensionsOpen" id="sidebar-extensions" class="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
