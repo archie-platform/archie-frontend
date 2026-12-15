@@ -17,7 +17,6 @@ module.exports = async ({ page, go, shot, fail, skip, settled }) => {
 
   const installed = await (await page.request.get(`${base}/api/extensions`)).json();
   const demo = installed.find((extension) => extension.name === "demohook");
-  if (!demo) skip("run e2e/seed.sh against this stack first");
 
   // Leave no earlier Prometheus or Incus install in place so the round trip
   // and the Incus dialog start from the marketplace's install state.
@@ -26,14 +25,21 @@ module.exports = async ({ page, go, shot, fail, skip, settled }) => {
   }
   await page.request.delete(`${base}/api/packages/prometheus`);
   await page.request.delete(`${base}/api/packages/incus`);
+  // The credential the install fills into its slot, on any stack.
+  await page.request.put(`${base}/api/credentials/e2e-install-token`, {
+    headers: { "X-Archie-CSRF": "1", Origin: base },
+    data: { kind: "bearer", scope: "instance", fields: { token: { value: "e2e-install-secret" } } },
+  });
 
   await go("/settings/extensions");
   const installedTitle = (await page.locator("h1").first().innerText()).trim();
   if (installedTitle !== "Installed") fail(`installed page heading is ${JSON.stringify(installedTitle)}`);
-  const demoRow = page.getByRole("listitem").filter({ hasText: "Demo hook" }).first();
-  await demoRow.waitFor({ timeout: 10000 });
-  if (!/Running/.test(await demoRow.innerText())) fail("the installed Demo hook does not read Running");
-  if ((await page.locator("main").innerText()).includes(demo.digest)) fail("the installed page prints the full digest");
+  if (demo) {
+    const demoRow = page.getByRole("listitem").filter({ hasText: "Demo hook" }).first();
+    await demoRow.waitFor({ timeout: 10000 });
+    if (!/Running/.test(await demoRow.innerText())) fail("the installed Demo hook does not read Running");
+    if ((await page.locator("main").innerText()).includes(demo.digest)) fail("the installed page prints the full digest");
+  }
   await shot("installed");
 
   // Marketplace lists the catalogue and filters it.
@@ -73,7 +79,7 @@ module.exports = async ({ page, go, shot, fail, skip, settled }) => {
   await install.getByLabel("Server URL").fill("https://prometheus.polish.test");
   await install.getByLabel("Hosts").fill("prometheus.polish.test");
   await install.getByLabel("bearer_token.token").click();
-  await page.getByRole("option", { name: "e2e-token" }).click();
+  await page.getByRole("option", { name: "e2e-install-token" }).click();
   const submit = install.getByRole("button", { name: "Install", exact: true });
   if (await submit.isDisabled()) fail("Install stays disabled with settings, hosts and credential filled");
   await shot("prometheus-dialog");
@@ -96,4 +102,5 @@ module.exports = async ({ page, go, shot, fail, skip, settled }) => {
   if (await page.getByRole("listitem").filter({ hasText: "prometheus" }).count()) fail("prometheus is still listed after removal");
   const left = await (await page.request.get(`${base}/api/packages`)).json();
   if (left.some((pkg) => pkg.name === "prometheus")) fail("the prometheus package is still accepted after removal");
+  await page.request.delete(`${base}/api/credentials/e2e-install-token`, { headers: { "X-Archie-CSRF": "1", Origin: base } });
 };
