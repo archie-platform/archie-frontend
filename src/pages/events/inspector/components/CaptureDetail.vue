@@ -68,12 +68,10 @@ watch(selected, () => {
     <Card class="flex flex-col" :style="cap ? { maxHeight: cap } : undefined">
       <CardHeader>
         <CardTitle class="flex items-center gap-2 font-mono">
-          {{ selected.source || "Unknown source" }}
-          <Badge v-if="signature" :variant="signature.kind">{{
-            signature.label
-          }}</Badge>
+          <span>{{ selected.source || "Unknown source" }}</span>
+          <Badge v-if="signature" :variant="signature.kind"><span>{{ signature.label }}</span></Badge>
         </CardTitle>
-        <CardDescription><Timestamp :at="selected.received_at" /> · {{ meta }}</CardDescription>
+        <CardDescription><Timestamp :at="selected.received_at" /><span class="mx-1">·</span><span>{{ meta }}</span></CardDescription>
       </CardHeader>
       <!-- Stacked there is no sibling to be bound by, so the panel caps itself
            the way the task log does rather than letting one large payload

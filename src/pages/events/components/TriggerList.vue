@@ -214,7 +214,7 @@ async function runPreview(): Promise<void> {
         <template #cell-name="{ row }"><span class="font-medium">{{ row.name }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.every ? `Every ${interval(row.every)}` : `${row.source} ${row.declared_event_type}` }}</span></template>
         <template #cell-fires="{ row }">
           <template v-if="row.every">Every {{ interval(row.every) }}</template>
-          <template v-else>{{ row.source }} <span class="font-mono text-caption text-fg-muted">{{ row.declared_event_type }}</span></template>
+          <span v-else class="inline-flex items-baseline gap-1"><span>{{ row.source }}</span><span class="font-mono text-caption text-fg-muted">{{ row.declared_event_type }}</span></span>
         </template>
         <template #cell-workflow="{ row }"><RouterLink class="hover:underline" :to="`/workflows/${row.workflow_id}`">{{ row.workflow }}</RouterLink></template>
         <template #cell-filter="{ row }">

@@ -140,7 +140,7 @@ const columns: DataTableColumn<EventRecord>[] = [
         </template>
         <template #cell-type="{ row }">
           <span class="font-mono">{{ row.declared_event_type }}</span>
-          <span class="block text-caption text-fg-muted sm:hidden">{{ row.source || "No source" }}<template v-if="row.source_deleted"> (deleted)</template></span>
+          <span class="flex items-center gap-1 text-caption text-fg-muted sm:hidden"><span>{{ row.source || "No source" }}</span><span v-if="row.source_deleted">(deleted)</span></span>
         </template>
       <template #cell-matched="{ row }">
         <Badge v-if="row.matched" variant="ok">Matched</Badge>

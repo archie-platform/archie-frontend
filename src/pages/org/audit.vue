@@ -184,7 +184,7 @@ function detailRows(row: AuditEvent): { label: string; value: string; mono?: boo
         <template #cell-outcome="{ row }">
           <span class="inline-flex items-center gap-1.5 text-caption">
             <StatusDot :tone="outcomeTone(row.outcome)" />
-            {{ row.outcome }}
+            <span>{{ row.outcome }}</span>
           </span>
         </template>
         <template #detail="{ row }">

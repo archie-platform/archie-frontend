@@ -177,8 +177,8 @@ const tones = {
       <ItemGroup aria-label="Installations">
         <Item v-for="extension in store.extensions" :key="extension.id" as="li" variant="outline">
           <div class="min-w-0 w-full @3xl:w-auto @3xl:flex-1">
-            <p class="truncate text-label font-medium">
-              {{ extension.display_name || extension.name }}
+            <p class="flex min-w-0 items-baseline gap-1.5 text-label font-medium">
+              <span class="truncate">{{ extension.display_name || extension.name }}</span>
               <span class="font-mono text-caption text-fg-subtle">{{ extension.version }}</span>
               <Badge v-if="extension.version_pinned" variant="outline" class="ml-1">Pinned</Badge>
             </p>
