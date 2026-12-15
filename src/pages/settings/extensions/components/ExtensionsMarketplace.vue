@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronDown, Eye, Package, Plus, Search } from "@lucide/vue";
+import { ChevronDown, Eye, Package, Search } from "@lucide/vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,7 @@ const groups = computed(() => {
                 :disabled="!!store.busy"
                 :aria-label="`Install ${entry.name}`"
                 @click="emit('install', entry)"
-                ><Plus data-icon="inline-start" />Install</Button
+                >Install</Button
               >
             </ItemActions>
           </Item>
