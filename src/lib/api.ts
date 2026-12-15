@@ -241,6 +241,16 @@ export const api = {
   /** Proposes a trigger and workflow for a group of unmatched events. */
   proposeForGroup: (groupId: string) =>
     request<Proposal>(`/api/groups/${encodeURIComponent(groupId)}/proposal`, { method: "POST", body: {} }),
+  alerts: (
+    params: { state?: string; severity?: string; source?: string; target_kind?: string; target?: string } = {},
+  ) => request<Alert[]>("/api/alerts" + qs(params)),
+  alert: (id: string) => request<Alert>(`/api/alerts/${encodeURIComponent(id)}`),
+  acknowledgeAlert: (id: string) =>
+    request<Alert>(`/api/alerts/${encodeURIComponent(id)}/acknowledge`, { method: "POST" }),
+  reopenAlert: (id: string) =>
+    request<Alert>(`/api/alerts/${encodeURIComponent(id)}/reopen`, { method: "POST" }),
+  suppressAlert: (id: string, until: string) =>
+    request<Alert>(`/api/alerts/${encodeURIComponent(id)}/suppress`, { method: "POST", body: { until } }),
   approvals: () => request<Approval[]>("/api/approvals"),
   answerApproval: (id: string, approved: boolean, assertion?: ApprovalAssertion) =>
     request<Approval>(`/api/approvals/${encodeURIComponent(id)}/answer`, { method: "POST", body: { approved, assertion } }),
@@ -1290,6 +1300,9 @@ export interface PolicyText {
   created_by?: string;
   versions?: { version: number; created_at: string; created_by?: string }[];
 }
+
+/** An operational alert and its lifecycle state, as the server reports it. */
+export type Alert = components["schemas"]["AlertsAlert"];
 
 /** Guard is the server's own type for a row of the guards list, so a field the
  * contract renames stops this file compiling. */

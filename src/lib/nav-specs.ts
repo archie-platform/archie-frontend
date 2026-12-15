@@ -12,7 +12,7 @@ export const specs: NavSpec[] = [
   {
     kind: "group",
     label: "Operations",
-    sections: [{ paths: ["/", "/runs", "/proposals"] }],
+    sections: [{ paths: ["/", "/runs", "/alerts", "/proposals"] }],
   },
   {
     kind: "group",

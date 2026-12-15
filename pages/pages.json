@@ -15,6 +15,11 @@
     "description": "Theme, density and motion."
   },
   {
+    "path": "/alerts",
+    "label": "Alerts",
+    "description": "Operational alerts by lifecycle state, with the run working each one."
+  },
+  {
     "path": "/controls",
     "label": "Controls",
     "description": "Hard rules, change-request rules, the basic policy, guards and action types."
