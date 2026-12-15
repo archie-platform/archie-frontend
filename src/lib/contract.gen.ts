@@ -1259,60 +1259,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List field mappings with how often each matched */
-        get: operations["list-mappings"];
-        put?: never;
-        /** Create a field mapping */
-        post: operations["create-mapping"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/mappings/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Read a captured payload through candidate fields */
-        post: operations["preview-mapping"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/mappings/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get a field mapping */
-        get: operations["get-mapping"];
-        put?: never;
-        post?: never;
-        /** Delete a field mapping */
-        delete: operations["delete-mapping"];
-        options?: never;
-        head?: never;
-        /** Change a field mapping */
-        patch: operations["update-mapping"];
-        trace?: never;
-    };
     "/api/mcp-servers": {
         parameters: {
             query?: never;
@@ -4262,39 +4208,6 @@ export interface components {
         EventsKeyFieldsSaved: {
             key_fields: string[] | null;
         };
-        EventsMappingBody: {
-            /** Format: uuid */
-            event_type_id: string;
-            fields: components["schemas"]["MappingField"][] | null;
-            name: string;
-            /**
-             * Format: uuid
-             * @description The source the mapping was made for, a hint only
-             */
-            source_id?: string;
-        };
-        EventsMappingView: {
-            /** Format: date-time */
-            created_at: string;
-            event_type_id: string;
-            fields: components["schemas"]["MappingField"][] | null;
-            id: string;
-            /** Format: date-time */
-            last_matched_at?: string;
-            /** Format: int64 */
-            match_count: number;
-            name: string;
-            /** @description The source the mapping was made for, a hint only */
-            source_id?: string;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        EventsPreviewBody: {
-            failures: components["schemas"]["MappingFailure"][] | null;
-            values: {
-                [key: string]: unknown;
-            };
-        };
         EventsProposedTrigger: {
             declared_event_type: string;
             filter: unknown;
@@ -5276,18 +5189,6 @@ export interface components {
             /** @description The lease token the job was leased under */
             token: string;
         };
-        MappingFailure: {
-            field_name: string;
-            path: string;
-            reason: string;
-            value?: unknown;
-        };
-        MappingField: {
-            name: string;
-            path: string;
-            required: boolean;
-            type: string;
-        };
         MemoryNote: {
             class: string;
             /** Format: date-time */
@@ -5337,11 +5238,6 @@ export interface components {
         PolicyInputBody: {
             /** @description The whole policy set, as Cedar */
             body: string;
-        };
-        PreviewInputBody: {
-            /** Format: uuid */
-            capture_id: string;
-            fields: components["schemas"]["MappingField"][] | null;
         };
         PreviewTriggerInputBody: {
             declared_event_type?: string;
@@ -5596,9 +5492,6 @@ export interface components {
             expected_version: number;
             /** @description The new display name */
             name: string;
-        };
-        "ReplyStruct { Mappings ListMappingView \"json:\\\"mappings\\\"\" }Body": {
-            mappings: components["schemas"]["EventsMappingView"][] | null;
         };
         ResultInputBody: {
             result: components["schemas"]["ConnectorsRemoteResult"];
@@ -8981,196 +8874,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorsPackageState"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReplyStruct { Mappings ListMappingView \"json:\\\"mappings\\\"\" }Body"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "create-mapping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EventsMappingBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventsMappingView"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "preview-mapping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PreviewInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventsPreviewBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-mapping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventsMappingView"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-mapping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "update-mapping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EventsMappingBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventsMappingView"];
                 };
             };
             /** @description Error */

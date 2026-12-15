@@ -70,15 +70,4 @@ export const redirects: RouteRecordRaw[] = [
       description: "Webhook sources that receive alerts.",
     },
   },
-  {
-    path: "/org/playbooks",
-    name: "org-playbooks",
-    redirect: "/workflows",
-    meta: {
-      section: "org_config",
-      label: "Playbooks",
-      navPath: "/org",
-      description: "Workflows and the events that start them.",
-    },
-  },
 ];

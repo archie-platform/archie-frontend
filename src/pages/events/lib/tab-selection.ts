@@ -24,7 +24,6 @@ const EVENTS_TABS: EventsTabSpec[] = [
   { id: "sources", label: "Sources", section: "events" },
   { id: "triggers", label: "Triggers", section: "events" },
   { id: "inspector", label: "Inspector", section: "captures" },
-  { id: "mappings", label: "Mappings", section: "mappings" },
 ];
 
 /**

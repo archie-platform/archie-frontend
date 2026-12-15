@@ -558,25 +558,6 @@ export const api = {
       method: "DELETE",
       parse: false,
     }),
-  mappings: <T = unknown>() => request<T>("/api/mappings"),
-  mappingCreate: <T = unknown>(mapping: Payload) =>
-    request<T>("/api/mappings", { method: "POST", body: mapping }),
-  mappingUpdate: <T = unknown>(id: string, mapping: Payload) =>
-    request<T>(`/api/mappings/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      body: mapping,
-    }),
-  // A delete answers 204, so there is no body to parse.
-  mappingDelete: (id: string) =>
-    request<void>(`/api/mappings/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      parse: false,
-    }),
-  mappingPreview: <T = unknown>(captureId: string, fields: unknown) =>
-    request<T>("/api/mappings/preview", {
-      method: "POST",
-      body: { capture_id: captureId, fields },
-    }),
   sourceSigning: (id: string, signed: boolean) =>
     request<EventSource_>(`/api/sources/${encodeURIComponent(id)}/signing`, {
       method: "POST",

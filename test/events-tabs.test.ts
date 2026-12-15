@@ -4,12 +4,12 @@ import { activeTab, availableTabs } from "../src/pages/events/lib/tab-selection.
 
 test("Events hides only capabilities explicitly disabled by the server", () => {
   const cases: Array<[Record<string, boolean> | null | undefined, string[]]> = [
-    [null, ["events", "sources", "triggers", "inspector", "mappings"]],
-    [undefined, ["events", "sources", "triggers", "inspector", "mappings"]],
-    [{ captures: true, events: false }, ["inspector", "mappings"]],
-    [{ events: false, captures: true, mappings: true }, ["inspector", "mappings"]],
-    [{ events: true, captures: false, mappings: false }, ["events", "sources", "triggers"]],
-    [{ events: false, captures: false, mappings: false }, []],
+    [null, ["events", "sources", "triggers", "inspector"]],
+    [undefined, ["events", "sources", "triggers", "inspector"]],
+    [{ captures: true, events: false }, ["inspector"]],
+    [{ events: false, captures: true }, ["inspector"]],
+    [{ events: true, captures: false }, ["events", "sources", "triggers"]],
+    [{ events: false, captures: false }, []],
   ];
   for (const [sections, expected] of cases) {
     assert.deepEqual(availableTabs(sections).map((tab) => tab.id), expected, JSON.stringify(sections));
@@ -18,12 +18,14 @@ test("Events hides only capabilities explicitly disabled by the server", () => {
 
 test("Events bookmarks select an available tab or fall back to the first", () => {
   const cases: Array<[Record<string, boolean> | null, string, string]> = [
-    [null, "mappings", "mappings"],
-    [{ events: false, captures: false, mappings: false }, "inspector", ""],
-    [{ events: false, captures: false, mappings: false }, "", ""],
+    [null, "inspector", "inspector"],
+    [{ events: false, captures: false }, "inspector", ""],
+    [{ events: false, captures: false }, "", ""],
     // A bookmark for a tab this build no longer offers falls back.
-    [{ events: true, captures: false, mappings: false }, "curators", "events"],
-    [{ events: false, captures: false, mappings: false }, "curators", ""],
+    [{ events: true, captures: false }, "curators", "events"],
+    [{ events: false, captures: false }, "curators", ""],
+    // The retired Mappings tab falls back like any other unknown tab.
+    [null, "mappings", "events"],
   ];
   for (const [sections, requested, expected] of cases) {
     assert.equal(activeTab(requested, availableTabs(sections)), expected, `${JSON.stringify(sections)}: ${requested}`);

@@ -126,7 +126,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | 'events'
       | 'events-inspector'
-      | 'events-mappings'
       | 'events-sources'
       | 'events-triggers'
     >,
@@ -140,13 +139,6 @@ declare module 'vue-router/auto-routes' {
     'events-inspector': RouteRecordInfo<
       'events-inspector',
       '/events/inspector',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    'events-mappings': RouteRecordInfo<
-      'events-mappings',
-      '/events/mappings',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -177,7 +169,7 @@ declare module 'vue-router/auto-routes' {
       '/org',
       Record<never, never>,
       Record<never, never>,
-      | 'org-approvals'
+      | '/org/approvals'
       | 'org-audit'
       | 'org-decisions'
       | 'org-instructions'
@@ -193,8 +185,8 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    'org-approvals': RouteRecordInfo<
-      'org-approvals',
+    '/org/approvals': RouteRecordInfo<
+      '/org/approvals',
       '/org/approvals',
       Record<never, never>,
       Record<never, never>,
@@ -480,7 +472,6 @@ declare module 'vue-router/auto-routes' {
         | '/events'
         | 'events'
         | 'events-inspector'
-        | 'events-mappings'
         | 'events-sources'
         | 'events-triggers'
       views:
@@ -499,14 +490,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/events/inspector/index.vue': {
       routes:
         | 'events-inspector'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/events/mappings/index.vue': {
-      routes:
-        | 'events-mappings'
       views:
         | never
       pathParamNames:
@@ -539,7 +522,7 @@ declare module 'vue-router/auto-routes' {
     'src/pages/org.vue': {
       routes:
         | '/org'
-        | 'org-approvals'
+        | '/org/approvals'
         | 'org-audit'
         | 'org-decisions'
         | 'org-instructions'
@@ -562,7 +545,7 @@ declare module 'vue-router/auto-routes' {
     }
     'src/pages/org/approvals.vue': {
       routes:
-        | 'org-approvals'
+        | '/org/approvals'
       views:
         | never
       pathParamNames:

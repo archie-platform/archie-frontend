@@ -45,11 +45,6 @@
     "description": "Captured webhooks and the event types they match."
   },
   {
-    "path": "/events/mappings",
-    "label": "Mappings",
-    "description": "Field mappings and the event types they read."
-  },
-  {
     "path": "/events/sources",
     "label": "Sources",
     "description": "Sources that receive events, with their verification and capture settings."
@@ -113,11 +108,6 @@
     "path": "/org/models",
     "label": "Models",
     "description": "The organisation's agent models and aliases."
-  },
-  {
-    "path": "/org/playbooks",
-    "label": "Playbooks",
-    "description": "Workflows and the events that start them."
   },
   {
     "path": "/org/policies",

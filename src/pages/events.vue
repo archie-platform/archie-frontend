@@ -17,8 +17,8 @@ import { useSessionStore } from "@/stores/session";
 import { activeTab, availableTabs, tabPath } from "@/pages/events/lib/tab-selection";
 
 /**
- * The Events section: what arrived, where it comes from, what runs, the
- * payloads captured for it, and the mappings that name its fields.
+ * The Events section: what arrived, where it comes from, what runs, and the
+ * payloads captured for it.
  *
  * The strip above the route is the section's navigation and wears each page's
  * own name, so the strip, the sidebar and the address agree; the page below
