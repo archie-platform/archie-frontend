@@ -139,11 +139,13 @@ data, not copy.
 
 Every run writes `out/<stamp>/` with the screenshots,
 `results.json` (the manifest: `{check, ok, ms, problems, artifacts[]}`,
-plus `skipped`/`skipReason` for skips) and `report.html`. The report is a
-self-contained test record with the commit, totals and one row per check (status,
-time, message and that check's artifacts, screenshots inline). `attach(name, data)`
-adds a non-image artifact to the current check; a failed check also gets a
-`failure` screenshot.
+plus `skipped`/`skipReason` for skips) and `report.html`. The report is
+`report-template.html` with the run's results injected at its single
+placeholder, so it only references screenshots by relative path: copy or sync
+the whole `out/<stamp>/` directory and the report travels with its images.
+`ARCHIE_E2E_TITLE` sets the report title. `attach(name, data)` adds a
+non-image artifact to the current check; a failed check also gets a `failure`
+screenshot.
 
 Exits: 0 when every check passes or skips, 1 when any check fails,
 2 when the test runner itself errors. `ARCHIE_E2E_URL` points the run at

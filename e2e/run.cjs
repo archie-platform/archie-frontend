@@ -138,46 +138,82 @@ fs.mkdirSync(out, { recursive: true });
   }
   await browser.close();
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
-  const commit = require('child_process').execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: __dirname, encoding: 'utf8' }).trim();
-  fs.writeFileSync(path.join(out, 'report.html'), report(results, { time: new Date().toISOString(), commit }));
+  const api = process.env.ARCHIE_E2E_API || process.env.ARCHIE_DEV_API || '';
+  const report = buildReport(results, {
+    time: new Date().toISOString(),
+    frontend: gitHead(path.join(__dirname, '..')),
+    core: gitHead(path.resolve(__dirname, '../../archie-core')),
+    target: base + (api ? ` -> ${api}` : ''),
+  });
+  const tpl = fs.readFileSync(path.join(__dirname, 'report-template.html'), 'utf8');
+  const html = tpl.replace('window.__REPORT__ = /*__REPORT_JSON__*/;', () =>
+    `window.__REPORT__ = ${JSON.stringify(report).replace(/</g, '\\u003c')};`);
+  fs.writeFileSync(path.join(out, 'report.html'), html);
   if (record) writeRecord(record, results);
   console.log(`evidence: ${out}`);
   process.exit(results.every((r) => r.ok) ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });
-
-function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function gitHead(cwd) {
+  try {
+    return require('child_process').execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd, encoding: 'utf8' }).trim();
+  } catch {
+    return 'unknown';
+  }
 }
 
-// One self-contained page per run: a test plan and verification record. Each
-// case carries the artifacts its own run produced; images are inlined.
-function report(results, meta) {
-  const status = (r) => (r.skipped ? 'SKIP' : r.ok ? 'ok' : 'FAIL');
-  const count = (s) => results.filter((r) => status(r) === s).length;
-  const artifact = (a) => {
-    const data = fs.readFileSync(path.join(out, a.file));
-    if (!a.file.endsWith('.png')) return `<a href="${esc(a.file)}">${esc(a.file)}</a>`;
-    const src = `data:image/png;base64,${data.toString('base64')}`;
-    return `<figure><img src="${src}" alt="${esc(a.file)}" title="${esc(a.file)}"></figure>`;
+// buildReport is the object e2e/report-template.html renders. Screenshot paths
+// stay relative to the output directory so the directory travels as one unit.
+function buildReport(results, meta) {
+  const ok = results.filter((r) => !r.skipped && r.ok).length;
+  const failed = results.filter((r) => !r.skipped && !r.ok).length;
+  const skipped = results.filter((r) => r.skipped);
+  const checks = results.filter((r) => !r.skipped).map((r) => {
+    const images = {};
+    for (const artifact of r.artifacts) {
+      if (!artifact.file.endsWith('.png')) continue;
+      images[artifact.file.slice(r.check.length + 1, -4).replace(/-\d+$/, '')] = artifact.file;
+    }
+    return {
+      id: r.check,
+      mode: 'live',
+      status: r.ok ? 'pass' : 'fail',
+      duration_ms: r.ms,
+      diff_pct: 0,
+      ...(r.problems.length ? { error: { message: r.problems.join('\n') } } : {}),
+      console_errors: [],
+      failed_requests: [],
+      rerun: `node e2e/run.cjs ${r.check}`,
+      images,
+    };
+  });
+  return {
+    title: process.env.ARCHIE_E2E_TITLE || 'Archie dashboard browser checks',
+    verdict: failed ? 'fail' : 'pass',
+    timestamp: meta.time,
+    repos: { frontend: meta.frontend, core: meta.core },
+    target: meta.target,
+    skips: skipped.map((r) => `${r.check}: ${r.skipReason}`),
+    gates: [{
+      name: 'Browser E2E',
+      cmd: `node e2e/run.cjs ${names.length === available.length ? 'all' : names.join(' ')}`,
+      status: failed ? 'fail' : 'pass',
+      scope: `${ok} pass, ${failed} fail, ${skipped.length} skip`,
+      duration_ms: results.reduce((sum, r) => sum + r.ms, 0),
+    }],
+    changes: {
+      surface: [
+        { label: 'Target', value: meta.target },
+        { label: 'Frontend', value: meta.frontend },
+        { label: 'Core', value: meta.core },
+        { label: 'Checks', value: `${results.length} run` },
+      ],
+      deltas: [
+        { label: 'Screenshots', value: `${results.reduce((n, r) => n + r.artifacts.filter((a) => a.file.endsWith('.png')).length, 0)} captured` },
+        { label: 'Baseline', value: 'No before/after comparison in this run' },
+      ],
+    },
+    checks,
   };
-  const rows = results.map((r) => {
-    const s = status(r);
-    const msg = r.skipped ? [r.skipReason] : r.problems;
-    return `<tr class="${s}"><td>${esc(r.check)}</td><td class="st">${s}</td><td>${r.ms}ms</td>`
-      + `<td>${msg.map((m) => `<pre>${esc(m)}</pre>`).join('')}</td>`
-      + `<td class="art">${r.artifacts.map(artifact).join('')}</td></tr>`;
-  }).join('\n');
-  return `<!doctype html>
-<html><head><meta charset="utf-8"><title>e2e ${esc(meta.time)}</title>
-<style>body{font:14px system-ui,sans-serif;margin:1em}table{border-collapse:collapse;width:100%}td,th{border-top:1px solid #ccc;padding:.4em;vertical-align:top;text-align:left}pre{margin:0 0 .3em;white-space:pre-wrap;font-size:12px}.st{font-weight:600}.ok .st{color:#060}.FAIL .st{color:#a00}.SKIP .st{color:#668}.FAIL{background:#fff3f3}.art{display:flex;flex-wrap:wrap;gap:.5em;border:0}figure{margin:0}.art img{width:150px;border:1px solid #ccc;cursor:zoom-in}.art img.big{position:fixed;inset:2vh 2vw;width:96vw;height:96vh;object-fit:contain;background:#fff;z-index:9;cursor:zoom-out}</style>
-</head><body><h1>e2e ${esc(meta.time)}</h1>
-<p>commit ${esc(meta.commit)} against ${esc(base)}: ${results.length} cases, ${count('ok')} ok, ${count('FAIL')} FAIL, ${count('SKIP')} SKIP</p>
-<table><tr><th>Case</th><th>Status</th><th>Time</th><th>Message</th><th>Artifacts</th></tr>
-${rows}
-</table>
-<script>document.addEventListener('click',e=>{if(e.target.matches('.art img'))e.target.classList.toggle('big')})</script>
-</body></html>
-`;
 }
 
 function writeRecord(version, results) {
