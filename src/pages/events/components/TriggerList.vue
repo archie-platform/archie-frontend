@@ -24,7 +24,7 @@ import type { components } from "@/lib/contract.gen";
 import { fromLines, toLines } from "@/lib/lines";
 import { useRead } from "@/lib/use-read";
 import { interval } from "@/workflows/use-workflow-list";
-import { triggerInput } from "@/pages/events/lib/trigger";
+import { triggerInput, draftFields } from "@/pages/events/lib/trigger";
 
 /** With `workflow`, a workflow's id, only the triggers that run it, and new
  * ones run it. */
@@ -71,8 +71,10 @@ async function save(id: string, input: TriggerInput): Promise<boolean> {
 
 const editing = ref(false);
 const isNew = ref(true);
-const form = ref({ id: "", name: "", owner: "", purpose: "", mode: "event", source_id: "", declared_event_type: "", every: "", workflow: "", filter: "", when: "", inputs: "", pending: false, disabled: false });
+const form = ref({ id: "", name: "", owner: "", purpose: "", mode: "event", source_id: "", declared_event_type: "", every: "", workflow: "", filter: "", when: "", inputs: "", within: "", pending: false, disabled: false });
 const original = ref<Trigger>();
+const draftRevision = ref(0);
+let openGeneration = 0;
 const eventTypes = computed(() => {
   const source = sources.data.value?.find((s) => s.id === form.value.source_id);
   return connectors.data.value?.find((c) => c.name === source?.connector)?.capabilities?.events ?? [];
@@ -86,25 +88,47 @@ const previewError = ref("");
 const previewBusy = ref(false);
 let previewGeneration = 0;
 watch([form, editing], () => { previewGeneration++; preview.value = undefined; previewError.value = ""; previewBusy.value = false; }, { deep: true, flush: "sync" });
-function open(trigger?: Trigger): void {
+async function open(trigger?: Trigger): Promise<void> {
+  const generation = ++openGeneration;
   original.value = trigger;
   isNew.value = !trigger;
   actionError.value = "";
-  form.value = {
-    id: trigger?.id ?? "",
+  draftRevision.value = 0;
+  const fields = {
     name: trigger?.name ?? "",
-    owner: trigger?.owner ?? "",
-    purpose: trigger?.purpose ?? "",
-    mode: trigger?.every ? "schedule" : "event",
     source_id: trigger?.every ? "" : (trigger?.source_id ?? ""),
     declared_event_type: trigger?.every ? "" : (trigger?.declared_event_type ?? ""),
-    every: trigger?.every ?? "",
     workflow: trigger?.workflow_id ?? props.workflow ?? "",
     filter: trigger?.every ? "" : toLines(trigger?.filter ?? {}),
     when: trigger?.when ?? "",
     inputs: toLines(trigger?.inputs ?? {}),
+    within: trigger?.within ?? "",
+  };
+  // An unsaved draft is somebody's work: show it as it was left, and publish
+  // over the revision that was read rather than silently on top of a newer one.
+  if (trigger && !trigger.every) {
+    try {
+      const draft = await api.triggerDraft(trigger.id);
+      if (generation !== openGeneration) return;
+      if (draft) {
+        draftRevision.value = draft.revision;
+        Object.assign(fields, draftFields(draft));
+      }
+    } catch (cause) {
+      if (generation !== openGeneration) return;
+      actionError.value = describeError(cause, errors.common.unknown);
+      return;
+    }
+  }
+  form.value = {
+    id: trigger?.id ?? "",
+    owner: trigger?.owner ?? "",
+    purpose: trigger?.purpose ?? "",
+    mode: trigger?.every ? "schedule" : "event",
+    every: trigger?.every ?? "",
     pending: false,
     disabled: trigger ? !trigger.enabled : false,
+    ...fields,
   };
   editing.value = true;
 }
@@ -114,10 +138,10 @@ defineExpose({ open });
 
 function formInput(): TriggerInput {
   const f = form.value;
-  const existing = original.value ? triggerInput(original.value) : undefined;
+  const existing = original.value ? triggerInput(original.value, draftRevision.value || undefined) : undefined;
   return f.mode === "schedule"
     ? { ...existing, name: f.name.trim(), every: f.every.trim(), workflow_id: f.workflow, disabled: f.disabled }
-    : { ...existing, name: f.name.trim(), owner: f.owner.trim(), purpose: f.purpose.trim(), source_id: f.source_id, declared_event_type: f.declared_event_type.trim(), filter: fromLines(f.filter), when: f.when.trim(), inputs: fromLines(f.inputs), workflow_id: f.workflow, disabled: f.disabled, ...(!f.id && f.pending ? { pending: true } : {}) };
+    : { ...existing, name: f.name.trim(), owner: f.owner.trim(), purpose: f.purpose.trim(), source_id: f.source_id, declared_event_type: f.declared_event_type.trim(), filter: fromLines(f.filter), when: f.when.trim(), inputs: fromLines(f.inputs), within: f.within.trim(), workflow_id: f.workflow, disabled: f.disabled, ...(!f.id && f.pending ? { pending: true } : {}) };
 }
 
 async function submit(): Promise<void> {
@@ -133,6 +157,19 @@ async function toggle(trigger: Trigger, enabled: boolean): Promise<void> {
   actionError.value = "";
   try {
     await (enabled ? api.resumeTrigger(trigger.id) : api.pauseTrigger(trigger.id));
+    await reload();
+  } catch (cause) {
+    actionError.value = describeError(cause, errors.common.unknown);
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function approve(trigger: Trigger): Promise<void> {
+  busy.value = true;
+  actionError.value = "";
+  try {
+    await api.approveTrigger(trigger.id);
     await reload();
   } catch (cause) {
     actionError.value = describeError(cause, errors.common.unknown);
@@ -174,7 +211,7 @@ async function runPreview(): Promise<void> {
         </EmptyContent>
       </Empty>
       <DataTable v-else :columns="columns" :rows="rows" :row-key="(t) => t.id" :storage-key="workflow ? 'workflow-triggers' : 'triggers'">
-        <template #cell-name="{ row }"><span class="font-medium">{{ row.name }}</span><span v-if="row.status === 'pending_approval'" class="block text-caption text-fg-muted">Approval unavailable until draft protection is fixed</span><span v-else-if="!row.every" class="block text-caption text-fg-muted">Editing and resume unavailable until draft protection is fixed</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.every ? `Every ${interval(row.every)}` : `${row.source} ${row.declared_event_type}` }}</span></template>
+        <template #cell-name="{ row }"><span class="font-medium">{{ row.name }}</span><span class="block text-caption text-fg-muted sm:hidden">{{ row.every ? `Every ${interval(row.every)}` : `${row.source} ${row.declared_event_type}` }}</span></template>
         <template #cell-fires="{ row }">
           <template v-if="row.every">Every {{ interval(row.every) }}</template>
           <template v-else>{{ row.source }} <span class="font-mono text-caption text-fg-muted">{{ row.declared_event_type }}</span></template>
@@ -184,11 +221,12 @@ async function runPreview(): Promise<void> {
           <span v-if="!row.every" class="font-mono text-caption">{{ Object.entries(row.filter ?? {}).map(([k, v]) => `${k}=${v}`).join(", ") }}</span>
         </template>
         <template #cell-enabled="{ row }">
-          <Switch size="sm" :model-value="row.enabled" :disabled="busy || (!row.every && row.status !== 'armed')" :aria-label="`${row.name} on`" @click.stop @update:model-value="toggle(row, $event)" />
+          <Switch size="sm" :model-value="row.enabled" :disabled="busy || (!row.every && row.status === 'pending_approval')" :aria-label="`${row.name} on`" @click.stop @update:model-value="toggle(row, $event)" />
         </template>
         <template #actions="{ row }">
           <MoreMenu :label="`${row.name} actions`">
-            <DropdownMenuItem :disabled="!row.every || row.status === 'pending_approval'" @select="open(row)">Edit</DropdownMenuItem>
+            <DropdownMenuItem v-if="row.status === 'pending_approval'" :disabled="busy" @select="approve(row)">Approve</DropdownMenuItem>
+            <DropdownMenuItem :disabled="busy" @select="open(row)">Edit</DropdownMenuItem>
           </MoreMenu>
         </template>
       </DataTable>
@@ -253,7 +291,6 @@ async function runPreview(): Promise<void> {
               <Switch id="trigger-pending" v-model="form.pending" />
               <label for="trigger-pending">Require approval</label>
             </div>
-            <p v-if="form.pending" class="text-caption text-fg-muted">Approval is unavailable here until draft protection is fixed.</p>
           </div>
           <p v-if="actionError" role="alert" class="text-caption text-danger">{{ actionError }}</p>
         </form>

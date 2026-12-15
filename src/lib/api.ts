@@ -263,6 +263,15 @@ export const api = {
     request<TriggerRun[]>(`/api/triggers/${encodeURIComponent(id)}/dispatches`),
   approveTrigger: (id: string) =>
     request<Trigger>(`/api/triggers/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+  /** A trigger's unsaved draft, or null when it has none. */
+  triggerDraft: async (id: string) => {
+    try {
+      return await request<TriggerDraft>(`/api/triggers/${encodeURIComponent(id)}/draft`);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return null;
+      throw cause;
+    }
+  },
   pauseTrigger: (id: string) =>
     request<Trigger>(`/api/triggers/${encodeURIComponent(id)}/pause`, { method: "POST" }),
   /** A resumed trigger waits for approval again. */
@@ -1092,9 +1101,14 @@ export interface TriggerInput {
   review_at?: string | null;
   end_condition?: unknown;
   expected_version?: number;
+  /** Publish over the trigger's draft only while it is still at this revision. */
+  draft_revision?: number;
   /** Save waiting for approval. */
   pending?: boolean;
 }
+
+/** A trigger's unsaved draft and the revision publishing over it must name. */
+export type TriggerDraft = components["schemas"]["EventsTriggerDraftView"];
 
 /** A workflow apart from its versions. */
 export interface WorkflowIdentity {
