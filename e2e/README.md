@@ -6,8 +6,8 @@ database, the Vite dev server and Chromium.
 
 | File | What it does |
 | --- | --- |
-| `seed.sh` | Seeds the backend through the dashboard API; safe to rerun |
-| `webhook-send.sh` | Sends sample webhook deliveries; `seed.sh` uses it |
+| `seed.sh` | Seeds the backend through the dashboard API (`seed.cjs` holds the steps); safe to rerun |
+| `webhook-send.sh` | Sends sample webhook deliveries by hand |
 | `run.cjs` | Runs `checks/*.cjs` in Chromium; screenshots, manifest and `report.html` to `out/<stamp>/` |
 | `checks/` | One module per behaviour |
 | `results/` | One committed report per release |
@@ -21,10 +21,31 @@ it:
 ARCHIE_DEV_API=http://127.0.0.1:8484 pnpm dev
 ARCHIE_E2E_API=http://127.0.0.1:8484 bash e2e/seed.sh
 node e2e/run.cjs                             # list available checks
-node e2e/run.cjs audit-redirect              # one check
+node e2e/run.cjs audit                       # one check
 node e2e/run.cjs all                         # all checks
 node e2e/run.cjs --headed accessibility      # watch a check in Chromium
 ```
+
+The seed installs a scripted demo connector (manifest and script in `seed.cjs`)
+and arms a trigger on the shipped investigate workflow, so a delivery runs it.
+Without the seed the `seeded` and `events-inspector` checks skip.
+
+Against a stack whose account password is not to hand, pass a session cookie
+value instead of signing in: `ARCHIE_E2E_SESSION_TOKEN=<archie_session value>`.
+The checks that assert the seed's fixture skip there.
+
+| Check | What it guards |
+| --- | --- |
+| `routes` | Every static route loads, renders an h1, fits 1440 and has no stray whitespace |
+| `phone-overflow` | Every static route fits 390 with no clipped control |
+| `seeded` | The seed's source, event type, mapping, trigger, capture and run are listed |
+| `events-inspector` | A capture keeps its deleted source's label; the detail shows the payload |
+| `workflow-editor` | The editor renders the workflow script and the run dialog opens |
+| `proposal-change` | A proposal's Change section renders the workflow source, not escaped JSON |
+| `decisions-width` | The access decisions table fits 1440 and nothing scrolls sideways |
+| `audit` | The audit log lists the events the API recorded |
+| `accessibility` | Controls are named, headers scoped, dialogs named and Escape closes them |
+| `chat-dock` | The dock opens in a pinned split, hides and reopens, and fits 390 |
 
 Headless is the default. `--headed` opens visible Chromium and slows browser
 actions to 150ms so you can follow them; assertions and saved evidence are the

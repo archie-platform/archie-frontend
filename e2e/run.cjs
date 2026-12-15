@@ -52,14 +52,21 @@ fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ headless: !headed, slowMo: headed ? 150 : 0 });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const login = await context.request.post(base + '/api/auth/login', {
-    headers: { 'X-Archie-CSRF': '1', Origin: base },
-    data: { email: process.env.ARCHIE_E2E_EMAIL || 'operator@example.test', password: process.env.ARCHIE_E2E_PASSWORD || 'archie-local-e2e-password' },
-  });
-  if (!login.ok()) {
-    const error = `Test account sign-in failed (${login.status()}): ${await login.text()}`;
-    await browser.close();
-    throw new Error(error);
+  // A stack whose account password is not to hand takes a session token the
+  // caller already holds (staging runs): no password sign-in, same cookie.
+  const sessionToken = process.env.ARCHIE_E2E_SESSION_TOKEN || '';
+  if (sessionToken) {
+    await context.addCookies([{ name: 'archie_session', value: sessionToken, url: base }]);
+  } else {
+    const login = await context.request.post(base + '/api/auth/login', {
+      headers: { 'X-Archie-CSRF': '1', Origin: base },
+      data: { email: process.env.ARCHIE_E2E_EMAIL || 'operator@example.test', password: process.env.ARCHIE_E2E_PASSWORD || 'archie-local-e2e-password' },
+    });
+    if (!login.ok()) {
+      const error = `Test account sign-in failed (${login.status()}): ${await login.text()}`;
+      await browser.close();
+      throw new Error(error);
+    }
   }
   const storageState = await context.storageState();
   await context.close();
