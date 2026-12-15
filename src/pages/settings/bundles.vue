@@ -265,15 +265,9 @@ const resultRows = computed(() => {
       </SettingRow>
 
       <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-        <Button type="button" variant="outline" :disabled="actionBusy || !bundleYaml.trim()" @click="runDiff">
-          Diff
-        </Button>
-        <Button type="button" variant="outline" :disabled="actionBusy || !bundleYaml.trim()" @click="runApply(true)">
-          Dry run
-        </Button>
-        <Button type="button" :disabled="actionBusy || !bundleYaml.trim()" @click="confirmOpen = true">
-          Apply bundle
-        </Button>
+        <Button type="button" variant="outline" :disabled="actionBusy || !bundleYaml.trim()" @click="runDiff">Diff</Button>
+        <Button type="button" variant="outline" :disabled="actionBusy || !bundleYaml.trim()" @click="runApply(true)">Dry run</Button>
+        <Button type="button" :disabled="actionBusy || !bundleYaml.trim()" @click="confirmOpen = true">Apply bundle</Button>
       </div>
 
       <p v-if="actionError" role="alert" class="mt-3 text-caption text-danger">{{ actionError }}</p>

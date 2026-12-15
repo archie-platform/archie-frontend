@@ -59,9 +59,7 @@ const saveError = computed(() => store.pageErrorFor(KIND));
         :aria-invalid="store.issuesFor(KIND).length > 0"
         :disabled="store.savingDrafts"
       />
-      <p class="mt-1.5 text-caption text-fg-subtle">
-        {{ chars.toLocaleString() }} chars · ~{{ Math.round(chars / 4).toLocaleString() }} tokens
-      </p>
+      <p class="mt-1.5 text-caption text-fg-subtle">{{ chars.toLocaleString() }} chars · ~{{ Math.round(chars / 4).toLocaleString() }} tokens</p>
     </Section>
   </div>
 </template>
