@@ -9,17 +9,19 @@ import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api } from "@/lib/api";
-import { waitsOnPerson } from "@/lib/needs-attention";
+import { proposalWaits, waitsOnPerson } from "@/lib/needs-attention";
 import { useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 
-/** What waits on a person: approval requests, and runs a step parked. Each
- * links to the run that needs the answer. */
+/** What waits on a person: approval requests, runs a step parked, and
+ * proposals to approve or reject. Each links to where the answer is given. */
 const approvals = useRead(() => api.approvals());
 const runs = useRead(() => api.runs(50));
+const proposals = useRead(() => api.proposals("pending"));
 function reload(): void {
   void approvals.reload();
   void runs.reload();
+  void proposals.reload();
 }
 onMounted(reload);
 useLiveResource("work", reload);
@@ -29,7 +31,7 @@ interface Waiting {
   badge: string;
   title: string;
   caption: string;
-  run: string;
+  to: string;
   at?: string;
 }
 
@@ -41,7 +43,7 @@ const waiting = computed<Waiting[]>(() => [
       badge: "Approval",
       title: a.summary || a.action,
       caption: [a.action, a.target].filter(Boolean).join(" on "),
-      run: a.run_id,
+      to: `/runs/${a.run_id}`,
       at: a.requested_at,
     })),
   ...(runs.data.value ?? [])
@@ -51,14 +53,24 @@ const waiting = computed<Waiting[]>(() => [
       badge: "Parked",
       title: r.workflow,
       caption: r.detail || r.error || "",
-      run: r.id,
+      to: `/runs/${r.id}`,
       at: r.created_at,
+    })),
+  ...(proposals.data.value ?? [])
+    .filter((p) => proposalWaits(p))
+    .map((p) => ({
+      key: `proposal:${p.id}`,
+      badge: "Proposal",
+      title: p.title,
+      caption: p.summary,
+      to: `/proposals/${p.id}`,
+      at: p.created_at,
     })),
 ]);
 
 // Each row is cheap, but the full list is one click away on the runs page.
 const shown = computed(() => waiting.value.slice(0, 5));
-const error = computed(() => approvals.error.value || runs.error.value);
+const error = computed(() => approvals.error.value || runs.error.value || proposals.error.value);
 </script>
 
 <template>
@@ -71,12 +83,12 @@ const error = computed(() => approvals.error.value || runs.error.value);
       <Item v-for="item in shown" :key="item.key" as="li" variant="outline" size="xs">
         <Badge variant="warn">{{ item.badge }}</Badge>
         <div class="min-w-0 flex-1">
-          <RouterLink :to="`/runs/${item.run}`" class="block truncate font-medium hover:underline">{{ item.title }}</RouterLink>
+          <RouterLink :to="item.to" class="block truncate font-medium hover:underline">{{ item.title }}</RouterLink>
           <p class="truncate text-caption text-fg-muted">
             {{ item.caption }}<template v-if="item.at"> · <Timestamp :at="item.at" /></template>
           </p>
         </div>
-        <Button as-child size="sm"><RouterLink :to="`/runs/${item.run}`">Review</RouterLink></Button>
+        <Button as-child size="sm"><RouterLink :to="item.to">Review</RouterLink></Button>
       </Item>
     </ItemGroup>
   </Section>
