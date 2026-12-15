@@ -63,9 +63,13 @@ const groups = computed(() => {
               <ItemDescription class="text-caption" :title="entry.description">{{ entry.description }}</ItemDescription>
             </ItemContent>
             <ItemActions class="self-center">
-              <Button variant="ghost" size="sm" :aria-label="`Details for ${entry.display_name || entry.name}`" @click="emit('preview', entry)">
-                <Eye data-icon="inline-start" />Details
-              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :aria-label="`Details for ${entry.display_name || entry.name}`"
+                :title="`Details for ${entry.display_name || entry.name}`"
+                @click="emit('preview', entry)"
+              ><Eye /></Button>
               <DropdownMenu v-if="entry.installed">
                 <DropdownMenuTrigger as-child>
                   <Button variant="outline" size="sm" class="w-28" :aria-label="`Installed actions for ${entry.display_name || entry.name}`">

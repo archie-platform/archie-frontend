@@ -563,7 +563,7 @@ function stageDuration(ms?: number): string {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction :disabled="archieWorking" @click="applyRestore(pendingRestore!)">Replace</AlertDialogAction>
+          <Button :disabled="archieWorking" @click="pendingRestore && applyRestore(pendingRestore)">Replace</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

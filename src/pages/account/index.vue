@@ -8,7 +8,7 @@ definePage({
 });
 
 import { Item, ItemActions, ItemContent, ItemGroup } from "@/components/ui/item";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { computed, onMounted, ref } from "vue";
 import PageHeader from "@/base/PageHeader.vue";
@@ -71,7 +71,7 @@ const change=()=>run(async()=>{await api.changePassword(current.value,next.value
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <AlertDialogAction @click="if (pending) { const k = pending; pending = null; remove(k.id); }">Remove passkey</AlertDialogAction>
+      <Button @click="if (pending) { const k = pending; pending = null; remove(k.id); }">Remove passkey</Button>
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>

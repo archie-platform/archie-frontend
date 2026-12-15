@@ -32,7 +32,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { ReadError } from "@/components/ui/read-error";
 import { Spinner } from "@/components/ui/spinner";
@@ -102,6 +102,7 @@ const deleting = ref<WorkflowRow | null>(null);
 async function remove(row: WorkflowRow): Promise<void> {
   try {
     await api.deleteWorkflow(row.id);
+    deleting.value = null;
   } catch (cause) {
     toast.error(describeError(cause, errors.common.unknown));
   }
@@ -247,7 +248,7 @@ async function create(): Promise<void> {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" @click="deleting && remove(deleting)">{{ deleting?.version ? "Delete" : "Discard" }}</AlertDialogAction>
+          <Button variant="destructive" @click="deleting && remove(deleting)">{{ deleting?.version ? "Delete" : "Discard" }}</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

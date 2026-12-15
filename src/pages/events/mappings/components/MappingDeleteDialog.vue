@@ -3,7 +3,6 @@ import { Trash2 } from "@lucide/vue";
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -12,6 +11,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { cancelDelete, confirmDelete, pendingDelete } from "@/pages/events/mappings/lib/state";
 
 /**
@@ -37,9 +37,7 @@ function onOpenChange(open: boolean) {
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel @click="cancelDelete">Cancel</AlertDialogCancel>
-        <AlertDialogAction variant="destructive" @click="confirmDelete"
-          >Delete</AlertDialogAction
-        >
+        <Button variant="destructive" @click="confirmDelete">Delete</Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

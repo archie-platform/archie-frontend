@@ -52,17 +52,21 @@ export const useExtensionsStore = defineStore("extensions", () => {
   const catalogueError = ref("");
   const catalogueLoaded = ref(false);
   const installedError = ref("");
+  const installedLoading = ref(true);
   const packagesError = ref("");
   // A failed write, shown in the dialog that made it rather than where a list
   // is read.
   const actionError = ref("");
   const busy = ref("");
   async function loadInstalled(): Promise<void> {
+    installedLoading.value = true;
     try {
       extensions.value = await api.allExtensions();
       installedError.value = "";
     } catch (cause) {
       installedError.value = describeError(cause, errors.common.unknown);
+    } finally {
+      installedLoading.value = false;
     }
   }
 
@@ -104,7 +108,8 @@ export const useExtensionsStore = defineStore("extensions", () => {
     actionError.value = "";
     try {
       await action();
-      await load();
+      // The catalogue is remote: a page that never showed it doesn't pay for it.
+      await Promise.all([loadInstalled(), loadPackages(), loadSource(), catalogueLoaded.value ? loadCatalogue() : Promise.resolve()]);
       return true;
     } catch (cause) {
       actionError.value = describeError(cause, errors.common.unknown);
@@ -122,6 +127,7 @@ export const useExtensionsStore = defineStore("extensions", () => {
     catalogueLoaded,
     catalogueError,
     installedError,
+    installedLoading,
     packagesError,
     actionError,
     busy,

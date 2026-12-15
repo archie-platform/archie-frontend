@@ -12,7 +12,6 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -174,9 +173,7 @@ function fieldCount(schema: Record<string, string> | null | undefined): number {
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction variant="destructive" @click="confirmDelete"
-          >Delete</AlertDialogAction
-        >
+        <Button variant="destructive" @click="confirmDelete">Delete</Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

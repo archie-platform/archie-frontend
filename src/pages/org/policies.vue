@@ -11,7 +11,7 @@ definePage({
 
 import { Spinner } from "@/components/ui/spinner";
 import { ReadError } from "@/components/ui/read-error";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import PageHeader from "@/base/PageHeader.vue";
 import { computed, onMounted, ref } from "vue";
@@ -277,7 +277,7 @@ onMounted(load);
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <AlertDialogAction @click="if (pending) { const p = pending; pending = null; void remove(p); }">Delete policy</AlertDialogAction>
+      <Button @click="if (pending) { const p = pending; pending = null; void remove(p); }">Delete policy</Button>
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>

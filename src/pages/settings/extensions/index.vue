@@ -6,7 +6,6 @@ import { ChevronRight, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
 import PageHeader from "@/base/PageHeader.vue";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -62,11 +61,8 @@ definePage({
 const route = useRoute();
 const store = useExtensionsStore();
 const org = useOrgStore();
-const loading = ref(true);
-
 onMounted(async () => {
-  await Promise.all([store.load(), org.loadOrg()]);
-  loading.value = false;
+  await Promise.all([store.loadInstalled(), org.loadOrg()]);
   const configureId = String(route.query.configure ?? "");
   if (configureId) {
     const target = store.extensions.find((ext) => ext.id === configureId);
@@ -90,6 +86,8 @@ const versionsOpen = ref(false);
 function openVersions(name: string): void {
   versionsOf.value = name;
   versionsOpen.value = true;
+  void store.loadPackages();
+  void store.loadCatalogue();
 }
 // Versions belong to the package, which only an instance administrator
 // changes.
@@ -100,9 +98,10 @@ const installationOpen = ref(false);
 function openInstallation(extension: Extension | null = null): void {
   installation.value = extension;
   installationOpen.value = true;
+  void store.loadPackages();
 }
 async function reload(): Promise<void> {
-  await store.load();
+  await store.loadInstalled();
 }
 
 async function overrideInstallation(extension: Extension, scope: "org" | "person", off: boolean): Promise<void> {
@@ -154,10 +153,14 @@ function askRemove(extension: Extension): void {
   // removes the package too. A narrower installation is its own configuration.
   removePackage.value = extension.scope === "instance";
 }
+// The dialog outlives the click: Reka closes an AlertDialogAction before its
+// click handler runs, so the confirm is a plain button that closes on success.
 async function remove(): Promise<void> {
-  if (!removing.value) return;
-  if (removePackage.value) await store.remove(removing.value.name);
-  else await store.removeInstallation(removing.value.id);
+  const target = removing.value;
+  if (!target) return;
+  if (removePackage.value) await store.remove(target.name);
+  else await store.removeInstallation(target.id);
+  removing.value = null;
 }
 
 const tones = {
@@ -276,7 +279,7 @@ const tones = {
             <TooltipContent>Remove</TooltipContent>
           </Tooltip>
         </Item>
-        <li v-if="loading" class="py-3 text-label text-fg-muted" role="status">Loading installations…</li>
+        <li v-if="store.installedLoading && !store.extensions.length" class="py-3 text-label text-fg-muted" role="status">Loading installations…</li>
         <li v-else-if="!store.extensions.length && !store.installedError">
           <Empty class="py-6">
             <EmptyHeader>
@@ -323,9 +326,10 @@ const tones = {
           <AlertDialogDescription v-if="removePackage">Its process stops and the package is no longer accepted.</AlertDialogDescription>
           <AlertDialogDescription v-else>Its process stops and its configuration is deleted. The package stays accepted.</AlertDialogDescription>
         </AlertDialogHeader>
+        <p v-if="store.actionError" role="alert" class="text-caption text-danger">{{ store.actionError }}</p>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction @click="remove">Remove</AlertDialogAction>
+          <Button variant="destructive" :disabled="!!store.busy" @click="remove">Remove</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

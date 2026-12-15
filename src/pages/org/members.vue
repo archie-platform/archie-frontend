@@ -9,7 +9,7 @@ definePage({
   },
 });
 
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import PageHeader from "@/base/PageHeader.vue";
 import CreateAccount from "@/accounts/CreateAccount.vue";
@@ -300,7 +300,7 @@ const remove = (member: Member) =>
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <AlertDialogAction @click="if (pending) { const m = pending; pending = null; remove(m); }">Remove member</AlertDialogAction>
+      <Button @click="if (pending) { const m = pending; pending = null; remove(m); }">Remove member</Button>
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>

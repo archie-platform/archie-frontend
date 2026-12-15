@@ -2,7 +2,7 @@
 import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -178,7 +178,7 @@ async function remove(): Promise<void> {
         <AlertDialogHeader><AlertDialogTitle>Remove {{ removing?.name }}?</AlertDialogTitle></AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction :disabled="busy" @click="remove">Remove</AlertDialogAction>
+          <Button variant="destructive" :disabled="busy" @click="remove">Remove</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
