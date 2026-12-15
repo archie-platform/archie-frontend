@@ -18,7 +18,7 @@ import { computed, onMounted, ref } from "vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Section } from "@/components/ui/section";
 import { Input } from "@/components/ui/input";
 import {
@@ -216,7 +216,6 @@ onMounted(load);
       <DialogContent class="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{{ draft.id || "New policy" }}</DialogTitle>
-          <DialogDescription>Set the policy scope and Cedar expression.</DialogDescription>
         </DialogHeader>
         <form id="policy-editor" class="min-h-0 flex-1 space-y-3 overflow-y-auto p-1" @submit.prevent="save">
           <div class="flex flex-wrap gap-2">

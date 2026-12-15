@@ -6,7 +6,7 @@ definePage({
     settings: true,
     label: "Secret engines",
     section: "secret_engines",
-    description: "Where secrets are read from: engines, their keys and health.",
+    description: "Installed secret engines.",
   },
 });
 

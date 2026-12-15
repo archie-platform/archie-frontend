@@ -348,7 +348,7 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
 
     <p v-if="!hasModels && !models.error.value" class="flex items-center gap-2 text-label text-fg-muted" role="status"><Spinner />Loading models…</p>
 
-    <Section v-else-if="hasModels" title="Aliases" description="Workflows and chat ask for a model by alias, so repointing an alias changes what they run.">
+    <Section v-else-if="hasModels" title="Aliases">
       <template #action>
         <Button size="sm" variant="outline" :disabled="!hasModels" @click="addingAlias = true"><Plus data-icon="inline-start" />Add alias</Button>
       </template>
@@ -409,7 +409,7 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
             <SettingRow label="Name" :for="`prov-${provider.id}-name`">
               <Input :id="`prov-${provider.id}-name`" :model-value="providerField(provider.id).name" :disabled="store.savingDrafts || !!providerBusy" @update:model-value="(value) => editProvider(provider.id, 'name', String(value))" />
             </SettingRow>
-            <SettingRow label="Class" :for="`prov-${provider.id}-class`" hint="Which API the provider speaks. It decides whether its own model list is read.">
+            <SettingRow label="Class" :for="`prov-${provider.id}-class`" hint="Sets how the provider is called and whether its models are listed.">
               <Select :model-value="providerField(provider.id).class" :disabled="store.savingDrafts || !!providerBusy" @update:model-value="(value) => editProvider(provider.id, 'class', String(value ?? ''))">
                 <SelectTrigger :id="`prov-${provider.id}-class`" class="w-56 font-mono" :aria-label="`Class for ${storedProviderName(provider)}`"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem v-for="classId in classNames" :key="classId" :value="classId">{{ classId }}</SelectItem></SelectContent>
@@ -436,7 +436,7 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
       </Accordion>
     </Section>
 
-    <Section v-if="policyFields" title="Policy" description="Which aliases workflows and chat may use.">
+    <Section v-if="policyFields" title="Policy">
       <SettingRow label="Workflows">
         <ToggleGroup
           type="multiple"
@@ -471,7 +471,7 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
       <DialogContent class="sm:max-w-md">
         <DialogHeader><DialogTitle>Add alias</DialogTitle></DialogHeader>
         <form id="alias-form" @submit.prevent="addAlias">
-          <SettingRow label="Name" for="alias-name" hint="Workflows and chat call the model by this name.">
+          <SettingRow label="Name" for="alias-name" hint="The name workflows and chat use.">
             <Input id="alias-name" v-model="newAlias" class="font-mono" placeholder="alias" required />
           </SettingRow>
         </form>

@@ -3,7 +3,7 @@ definePage({
   name: "proposals",
   meta: {
     label: "Proposals",
-    description: "Changes Archie proposes, with their evidence and the actions they take.",
+    description: "Proposed changes waiting for approval, with their evidence and actions.",
     section: "proposals",
   },
 });

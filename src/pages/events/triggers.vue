@@ -3,7 +3,7 @@ definePage({
   name: "events-triggers",
   meta: {
     label: "Triggers",
-    description: "Triggers that start workflows from events and schedules.",
+    description: "Event and schedule triggers, their status and approval.",
     navPath: "/events",
     section: "events",
   },

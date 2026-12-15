@@ -5,7 +5,7 @@ definePage({
     navPath: "/settings",
     settings: true,
     label: "Status",
-    description: "Module, connector and runner health, and the running version.",
+    description: "Module and connector health, and the running version.",
     section: "system_status",
   },
 });

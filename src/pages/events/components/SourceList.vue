@@ -231,7 +231,7 @@ const connectorPlaceholder = computed(() => {
               </Select>
             </Field>
             <p v-if="!connectorNames.length && !connectors.loading.value && !connectors.error.value" class="col-span-2 text-caption text-fg-muted">
-              <RouterLink class="underline" :to="{ path: '/settings/extensions/marketplace', query: { kind: 'connectors' } }">Install a connector</RouterLink> first, then return here to add your source.
+              <RouterLink class="underline" :to="{ path: '/settings/extensions/marketplace', query: { kind: 'connectors' } }">Install a connector</RouterLink> before adding a source.
             </p>
             <Field>
               <FieldLabel for="source-verification">Verification</FieldLabel>

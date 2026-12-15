@@ -19,7 +19,7 @@ definePage({
   name: "controls-guards",
   meta: {
     label: "Guards",
-    description: "Guards that inspect actions before they run.",
+    description: "Guards, their trust status and latest verdicts.",
     navPath: "/controls/guards",
     section: "controls",
   },

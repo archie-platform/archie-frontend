@@ -181,7 +181,7 @@ async function reject(): Promise<void> {
       <Section v-if="evidenceLine || evidenceUnknown" title="Evidence">
         <p v-if="evidenceLine" class="text-label">{{ evidenceLine }}</p>
         <template v-else>
-          <p class="mb-2 text-caption text-fg-muted">This page does not read this proposal's evidence.</p>
+          <p class="mb-2 text-caption text-fg-muted">Unrecognised evidence.</p>
           <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" @click="rawEvidence = !rawEvidence">{{ rawEvidence ? "Hide" : "Show" }} evidence</Button>
           <CodeView v-if="rawEvidence" class="mt-2" :code="rawEvidenceCode" />
         </template>
@@ -219,7 +219,7 @@ async function reject(): Promise<void> {
         <MetadataList v-if="changeFields.length" :rows="changeFields" class="mb-3" />
         <CodeView v-if="changeCode" :code="changeCode" :lang="changeIsScript ? 'typescript' : 'text'" />
         <template v-if="changeUnknown">
-          <p class="mb-2 text-caption text-fg-muted">This page does not read this kind of change.</p>
+          <p class="mb-2 text-caption text-fg-muted">Unrecognised change kind.</p>
           <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" @click="rawChange = !rawChange">{{ rawChange ? "Hide" : "Show" }} change</Button>
           <CodeView v-if="rawChange" class="mt-2" :code="rawChangeCode" />
         </template>
@@ -245,7 +245,7 @@ async function reject(): Promise<void> {
           </li>
         </ol>
       </Section>
-      <p v-if="data.run_id" class="text-caption"><RouterLink class="underline" :to="`/runs/${data.run_id}`">Run that takes the actions</RouterLink></p>
+      <p v-if="data.run_id" class="text-caption"><RouterLink class="underline" :to="`/runs/${data.run_id}`">View run</RouterLink></p>
     </template>
 
     <Dialog v-model:open="rejecting">

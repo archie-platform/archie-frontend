@@ -11,7 +11,7 @@ definePage({
   },
   meta: {
     label: "Workflows",
-    description: "Workflows and run history.",
+    description: "Workflows, their triggers and last run.",
     section: "workflows",
   },
 });

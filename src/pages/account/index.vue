@@ -38,18 +38,18 @@ const change=()=>run(async()=>{await api.changePassword(current.value,next.value
   <PageHeader title="Your account"><span class="text-label text-fg-muted">{{accounts.status?.user?.display_name}}</span></PageHeader>
   <Alert v-if="$route.query.welcome" class="mb-4">
    <AlertDescription>
-    <p>Your organisation and admin account are ready. Add a passkey below, <RouterLink class="underline" to="/org/members">add members</RouterLink>, or <RouterLink class="underline" to="/settings/authentication">configure OIDC</RouterLink>.</p>
+    <p>Your organisation and admin account are ready. Add a passkey, <RouterLink class="underline" to="/org/members">add members</RouterLink>, or <RouterLink class="underline" to="/settings/authentication">configure OIDC</RouterLink>.</p>
    </AlertDescription>
   </Alert>
   <Alert v-if="error" variant="destructive" class="mb-4"><AlertDescription>{{error}}<a v-if="sessionExpired" class="underline" href="/?reauth=1"> Sign in again</a></AlertDescription></Alert>
   <LinkedChannels :welcome="Boolean($route.query.welcome)" />
-  <Section title="Passkeys" description="Sign in without a password using a hardware key or device biometrics.">
+  <Section title="Passkeys">
    <ItemGroup v-if="keys.length" class="mb-3"><Item v-for="key in keys" :key="key.id" as="li" variant="outline" size="xs"><ItemContent class="min-w-0 truncate"><span class="truncate">{{key.name}}</span></ItemContent><ItemActions><Button variant="ghost" size="sm" class="text-danger" :disabled="busy" @click="pending = key">Remove</Button></ItemActions></Item></ItemGroup>
    <form v-if="eligible" class="flex flex-wrap items-center gap-2" @submit.prevent="enroll"><Input v-model="keyName" aria-label="Passkey name" placeholder="Passkey name (optional)" maxlength="200" class="min-w-40 flex-1"/><Button type="submit" size="sm" :disabled="busy">Add passkey</Button></form>
    <p v-else class="text-label text-fg-muted">Passkeys need an HTTPS domain or localhost. Set the instance URL in <RouterLink class="underline" to="/settings/authentication">Authentication settings</RouterLink>.</p>
   </Section>
   <PersonalTokensCard />
-  <Section title="Recovery code" description="Shown once. Use it to reset your password if you lose access. A new code replaces the old one.">
+  <Section title="Recovery code" description="Shown once. A new code replaces the old one.">
    <template #action><Button variant="outline" size="sm" :disabled="busy" @click="makeRecovery">Generate</Button></template>
    <Card v-if="recovery" size="sm"><p class="break-all font-mono" role="status">{{recovery}}</p></Card>
   </Section>

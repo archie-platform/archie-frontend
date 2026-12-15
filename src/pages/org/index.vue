@@ -4,7 +4,7 @@ definePage({
   meta: {
     label: "Overview",
     navPath: "/org",
-    description: "What this organisation holds and how work is going.",
+    description: "Organisation name, who may rename it and the record of past names.",
   },
 });
 
@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
@@ -129,7 +129,6 @@ function describeChange(event: OrgEvent): string {
       <Empty v-else-if="!history.length" class="items-start text-left">
         <EmptyHeader class="items-start">
           <EmptyTitle>No name changes yet</EmptyTitle>
-          <EmptyDescription>Renaming the organisation or a workspace is recorded here.</EmptyDescription>
         </EmptyHeader>
       </Empty>
       <ul v-else class="divide-y">

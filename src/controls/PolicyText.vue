@@ -90,7 +90,7 @@ function discard(): void {
       <p v-if="latest.data.value.version" class="mb-2 text-caption text-fg-muted">
         <Timestamp :at="latest.data.value.created_at" /><template v-if="latest.data.value.created_by"> by <UserReference :id="latest.data.value.created_by" /></template>
       </p>
-      <p v-if="prose" class="mb-2 text-caption text-fg-muted">One rule per line. The policy guard judges every action against these.</p>
+      <p v-if="prose" class="mb-2 text-caption text-fg-muted">One rule per line.</p>
       <CodeTextarea v-model="text" class="min-h-60" :spellcheck="prose" :aria-label="title" />
       <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
         <p v-if="publishError" role="alert" class="mr-auto text-caption text-danger">{{ publishError }}</p>

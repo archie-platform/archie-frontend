@@ -3,7 +3,7 @@ definePage({
   name: "events-sources",
   meta: {
     label: "Sources",
-    description: "Webhook and connector sources that deliver events.",
+    description: "Sources that receive events, with their verification and capture settings.",
     navPath: "/events",
     section: "events",
   },

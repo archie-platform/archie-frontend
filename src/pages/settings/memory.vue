@@ -5,7 +5,7 @@ definePage({
     navPath: "/settings",
     settings: true,
     label: "Shared memory",
-    description: "Notes shared with everyone, the proposals waiting for review, and their published versions.",
+    description: "Published notes, proposals waiting for review and note versions.",
     section: "memory_admin",
   },
 });

@@ -216,7 +216,6 @@ const resultRows = computed(() => {
       <SettingRow
         label="Bundle YAML"
         for="bundle-yaml"
-        hint="Paste an exported bundle YAML or load a bundle file."
       >
         <div class="space-y-2">
           <div class="flex items-center gap-2">
@@ -245,7 +244,7 @@ const resultRows = computed(() => {
       <SettingRow
         label="Bindings YAML (optional)"
         for="bindings-yaml"
-        hint="Stage constraints checked before applying workflows and action types."
+        hint="Stage constraints, checked before apply."
       >
         <Textarea
           id="bindings-yaml"

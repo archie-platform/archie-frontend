@@ -22,12 +22,12 @@
   {
     "path": "/controls/action-types",
     "label": "Action types",
-    "description": "Approval levels each action type has earned."
+    "description": "Approval level for each action type."
   },
   {
     "path": "/controls/guards",
     "label": "Guards",
-    "description": "Guards that inspect actions before they run."
+    "description": "Guards, their trust status and latest verdicts."
   },
   {
     "path": "/events",
@@ -42,27 +42,27 @@
   {
     "path": "/events/mappings",
     "label": "Mappings",
-    "description": "Field mappings that name an event's fields."
+    "description": "Field mappings and the event types they read."
   },
   {
     "path": "/events/sources",
     "label": "Sources",
-    "description": "Webhook and connector sources that deliver events."
+    "description": "Sources that receive events, with their verification and capture settings."
   },
   {
     "path": "/events/triggers",
     "label": "Triggers",
-    "description": "Triggers that start workflows from events and schedules."
+    "description": "Event and schedule triggers, their status and approval."
   },
   {
     "path": "/memory",
     "label": "Personal memory",
-    "description": "What Archie remembers for you, and the notes shared with the organisation."
+    "description": "Your notes and the notes shared with the organisation."
   },
   {
     "path": "/org",
     "label": "Organisation",
-    "description": "Members, identities, connections, models and automation."
+    "description": "People, access, policies and agent instructions."
   },
   {
     "path": "/org/alerts",
@@ -72,7 +72,7 @@
   {
     "path": "/org/approvals",
     "label": "Approvals",
-    "description": "Default owner, escalation path, approval deadline and the approvals that earn an autonomy proposal."
+    "description": "Default owner, escalation path, approval deadline and autonomy proposals."
   },
   {
     "path": "/org/audit",
@@ -132,7 +132,7 @@
   {
     "path": "/proposals",
     "label": "Proposals",
-    "description": "Changes Archie proposes, with their evidence and the actions they take."
+    "description": "Proposed changes waiting for approval, with their evidence and actions."
   },
   {
     "path": "/runs",
@@ -177,7 +177,7 @@
   {
     "path": "/settings/memory",
     "label": "Shared memory",
-    "description": "Notes shared with everyone, the proposals waiting for review, and their published versions."
+    "description": "Published notes, proposals waiting for review and note versions."
   },
   {
     "path": "/settings/models",
@@ -192,16 +192,16 @@
   {
     "path": "/settings/secret-engines",
     "label": "Secret engines",
-    "description": "Where secrets are read from: engines, their keys and health."
+    "description": "Installed secret engines."
   },
   {
     "path": "/settings/status",
     "label": "Status",
-    "description": "Module, connector and runner health, and the running version."
+    "description": "Module and connector health, and the running version."
   },
   {
     "path": "/workflows",
     "label": "Workflows",
-    "description": "Workflows and run history."
+    "description": "Workflows, their triggers and last run."
   }
 ]

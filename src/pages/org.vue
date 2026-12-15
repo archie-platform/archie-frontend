@@ -2,7 +2,7 @@
 definePage({
   meta: {
     label: "Organisation",
-    description: "Members, identities, connections, models and automation.",
+    description: "People, access, policies and agent instructions.",
     navPath: "/org",
     section: "org",
     org: true,

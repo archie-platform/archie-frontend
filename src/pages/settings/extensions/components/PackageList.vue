@@ -141,14 +141,14 @@ async function remove(): Promise<void> {
           <SettingRow label="Name" for="package-name"><Input id="package-name" v-model="form.name" pattern="[a-z0-9][a-z0-9-]*" required /></SettingRow>
           <SettingRow label="URL" for="package-url"><Input id="package-url" v-model="form.url" type="url" required /></SettingRow>
           <SettingRow label="Tools" for="package-tools" hint="The tools it may offer, as JSON: name, kind, read_only, reversibility, summary."><Textarea id="package-tools" v-model="form.tools" class="font-mono" rows="5" /></SettingRow>
-          <SettingRow label="Effects" for="package-effects" hint="Chat offers a server only once this says its tools change no privileges and access no secrets.">
+          <SettingRow label="Effects" for="package-effects" hint="Chat only offers a server declared to change no privileges and access no secrets.">
             <Select v-model="form.effects">
               <SelectTrigger id="package-effects" class="w-full"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem v-for="option in EFFECT_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</SelectItem></SelectContent>
             </Select>
           </SettingRow>
           <SettingRow label="Credentials" for="package-credentials" hint="slot=credential, one per line."><Textarea id="package-credentials" v-model="form.credentials" class="font-mono" rows="2" /></SettingRow>
-          <SettingRow label="Egress" for="package-egress" hint="Hosts it may reach, one per line."><Textarea id="package-egress" v-model="form.egress" class="font-mono" rows="2" /></SettingRow>
+          <SettingRow label="Egress" for="package-egress" hint="One host per line."><Textarea id="package-egress" v-model="form.egress" class="font-mono" rows="2" /></SettingRow>
           <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
         </form>
         <DialogFooter><Button type="submit" :form="`package-${kind}`" :disabled="busy">Accept and start</Button></DialogFooter>

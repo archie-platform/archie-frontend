@@ -3,7 +3,7 @@ definePage({
   name: "memory",
   meta: {
     label: "Personal memory",
-    description: "What Archie remembers for you, and the notes shared with the organisation.",
+    description: "Your notes and the notes shared with the organisation.",
     section: "memory",
   },
 });
@@ -119,7 +119,7 @@ onMounted(load);
 
     <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="load" />
 
-    <Section title="What Archie remembers for you">
+    <Section title="Your notes">
       <template #action>
         <form class="flex w-full items-center gap-2 sm:w-auto" @submit.prevent="remember">
           <Input v-model="draft" class="min-w-0 flex-1 sm:w-64" maxlength="2000" aria-label="New note" placeholder="Something to remember" />
@@ -168,7 +168,7 @@ onMounted(load);
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Forget this note?</AlertDialogTitle>
-          <AlertDialogDescription>Archie stops using "{{ forgetting?.text }}" in your conversations, and the deletion is kept across a restore.</AlertDialogDescription>
+          <AlertDialogDescription>Removed from your conversations. The deletion survives a restore.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

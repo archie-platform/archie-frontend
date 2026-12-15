@@ -3,7 +3,7 @@ definePage({
   name: "events-mappings",
   meta: {
     label: "Mappings",
-    description: "Field mappings that name an event's fields.",
+    description: "Field mappings and the event types they read.",
     navPath: "/events",
     section: "mappings",
   },

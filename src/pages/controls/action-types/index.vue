@@ -21,7 +21,7 @@ definePage({
   name: "controls-action-types",
   meta: {
     label: "Action types",
-    description: "Approval levels each action type has earned.",
+    description: "Approval level for each action type.",
     navPath: "/controls/action-types",
     section: "controls",
   },

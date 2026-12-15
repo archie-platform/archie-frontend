@@ -178,7 +178,7 @@ async function save(): Promise<void> {
         <SettingRow
           label="Public address"
           for="instance-url"
-          hint="Passkeys require HTTPS and a domain name, or localhost. Once passkeys are enrolled, their domain is fixed."
+          hint="Requires HTTPS (or localhost). Fixed once a passkey is enrolled."
         >
           <Input id="instance-url" v-model="value.public_url" type="url" required />
         </SettingRow>
@@ -188,7 +188,7 @@ async function save(): Promise<void> {
         <SettingRow
           label="Trusted proxies"
           for="trusted-proxies"
-          hint="One address or CIDR range per line. Webhook deliveries from these proxies are checked against the client address in X-Forwarded-For."
+          hint="One address or CIDR range per line."
         >
           <Textarea id="trusted-proxies" v-model="proxyText" rows="3" class="max-w-xl font-mono" placeholder="10.0.0.0/8" />
         </SettingRow>
@@ -221,10 +221,10 @@ async function save(): Promise<void> {
         <SettingRow label="Access token audience" for="oidc-audience">
           <Input id="oidc-audience" v-model="value.oidc_audience" />
         </SettingRow>
-        <SettingRow label="Groups claim" for="oidc-groups-claim" hint="ID token claim containing group names (defaults to groups).">
+        <SettingRow label="Groups claim" for="oidc-groups-claim" hint="The claim holding group names. Defaults to groups.">
           <Input id="oidc-groups-claim" v-model="value.oidc_groups_claim" placeholder="groups" />
         </SettingRow>
-        <SettingRow label="Group role mappings" hint="Map identity provider groups to an organisation role on sign-in.">
+        <SettingRow label="Group role mappings">
           <div class="space-y-2">
             <div v-for="(row, index) in roleMapRows" :key="index" class="flex flex-wrap items-center gap-2">
               <Input
@@ -269,7 +269,7 @@ async function save(): Promise<void> {
         <SettingRow
           label="Require single sign-on"
           for="sso-only"
-          hint="Disable password and passkey sign-in when an identity provider is configured."
+          hint="Requires an identity provider. Blocks password and passkey sign-in."
         >
           <Switch
             id="sso-only"

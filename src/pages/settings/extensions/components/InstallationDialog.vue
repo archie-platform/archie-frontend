@@ -171,7 +171,7 @@ async function submit(): Promise<void> {
             </SelectContent>
           </Select>
         </SettingRow>
-        <SettingRow v-if="creating" label="Scope" for="installation-scope" hint="Who owns the installation and its configuration.">
+        <SettingRow v-if="creating" label="Scope" for="installation-scope" hint="Who can use it.">
           <Select v-model="scope">
             <SelectTrigger id="installation-scope" class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -179,7 +179,7 @@ async function submit(): Promise<void> {
             </SelectContent>
           </Select>
         </SettingRow>
-        <SettingRow v-if="creating" label="Name" for="installation-name" hint="What a binding calls it. Default: the package's name.">
+        <SettingRow v-if="creating" label="Name" for="installation-name" hint="Default: the package's name.">
           <Input id="installation-name" v-model="name" pattern="[a-z0-9][a-z0-9-]*" :placeholder="selected?.name" />
         </SettingRow>
         <template v-if="isMCP">
@@ -204,7 +204,7 @@ async function submit(): Promise<void> {
         <SettingRow label="Credentials" for="installation-credentials" hint="slot=credential, one per line.">
           <Textarea id="installation-credentials" v-model="credentialSlots" class="font-mono" rows="2" :placeholder="credentialNames.join('\n')" />
         </SettingRow>
-        <SettingRow label="Egress" for="installation-egress" hint="Hosts it may reach, one per line."><Textarea id="installation-egress" v-model="egress" class="font-mono" rows="2" /></SettingRow>
+        <SettingRow label="Egress" for="installation-egress" hint="One host per line."><Textarea id="installation-egress" v-model="egress" class="font-mono" rows="2" /></SettingRow>
         <SettingRow label="Run" for="installation-enabled" hint="Start it when it is saved."><Switch id="installation-enabled" v-model="enabled" /></SettingRow>
         <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
       </form>

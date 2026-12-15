@@ -5,7 +5,7 @@ definePage({
     section: "org_config",
     label: "Approvals",
     navPath: "/org",
-    description: "Default owner, escalation path, approval deadline and the approvals that earn an autonomy proposal.",
+    description: "Default owner, escalation path, approval deadline and autonomy proposals.",
   },
 });
 
