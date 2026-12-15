@@ -33,9 +33,6 @@ const problems = computed<Problem[]>(() => {
     ...(h.runner.healthy ? [] : [{ key: "runner", label: "runner", cause: h.runner.error ?? "", at: h.runner.error_at }]),
   ];
 });
-// What setup still wants, so the card can say what to do about it rather than
-// only that it is unfinished.
-const pendingSetup = computed(() => (props.health?.setup ?? []).filter((step) => !step.done));
 </script>
 
 <template>
@@ -48,7 +45,7 @@ const pendingSetup = computed(() => (props.health?.setup ?? []).filter((step) =>
       <StatusDot tone="ok" /><span>Service running</span>
       <span class="font-mono text-caption text-fg-muted">{{ health.version }}</span>
     </p>
-    <ItemGroup v-if="problems.length || pendingSetup.length" class="mt-2">
+    <ItemGroup v-if="problems.length" class="mt-2">
       <Item v-for="problem in problems" :key="problem.key" as="li" variant="outline" size="xs">
         <Badge variant="danger">unhealthy</Badge>
         <div class="min-w-0 flex-1">
@@ -57,14 +54,6 @@ const pendingSetup = computed(() => (props.health?.setup ?? []).filter((step) =>
             {{ problem.cause.split("\n")[0] }}<template v-if="problem.at"><span class="mx-1">·</span><Timestamp :at="problem.at" /></template>
           </p>
         </div>
-      </Item>
-      <Item v-for="step in pendingSetup" :key="step.title" as="li" variant="outline" size="xs">
-        <Badge variant="warn">Setup</Badge>
-        <div class="min-w-0 flex-1">
-          <p class="truncate font-medium">{{ step.title }}</p>
-          <p v-if="step.detail" class="break-words text-caption text-fg-muted">{{ step.detail }}</p>
-        </div>
-        <Button v-if="step.path" size="xs" variant="outline" as-child><RouterLink :to="step.path">Finish</RouterLink></Button>
       </Item>
     </ItemGroup>
   </Section>
