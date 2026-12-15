@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { ChevronRight, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
@@ -318,7 +319,7 @@ const tones = {
               Manage <RouterLink to="/settings/secret-engines" class="underline">secret engines</RouterLink> or <RouterLink to="/settings/credentials" class="underline">credentials</RouterLink>.
             </p>
           </SettingRow>
-          <p v-if="saveError" role="alert" class="pt-2 text-caption text-danger">{{ saveError }}</p>
+          <ActionError v-if="saveError" :message="saveError" class="pt-2 text-caption text-danger" />
         </form>
         <DialogFooter class="shrink-0"><Button type="submit" form="extension-settings" :disabled="!!store.busy || hasInvalidSettings || hasMissingRequiredSettings">Save and restart</Button></DialogFooter>
       </DialogContent>
@@ -331,7 +332,7 @@ const tones = {
           <AlertDialogDescription v-if="removePackage">Its process stops and the package is no longer accepted.</AlertDialogDescription>
           <AlertDialogDescription v-else>Its process stops and its configuration is deleted. The package stays accepted.</AlertDialogDescription>
         </AlertDialogHeader>
-        <p v-if="store.actionError" role="alert" class="text-caption text-danger">{{ store.actionError }}</p>
+        <ActionError v-if="store.actionError" :message="store.actionError" class="text-caption text-danger" />
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <Button variant="destructive" :disabled="!!store.busy" @click="remove">Remove</Button>

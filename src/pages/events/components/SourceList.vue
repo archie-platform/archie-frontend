@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
@@ -173,7 +174,7 @@ const connectorPlaceholder = computed(() => {
       <SettingRow v-if="webhook.secret" label="Signing secret"><CodeView :code="webhook.secret" /></SettingRow>
       <div class="flex justify-end"><Button size="sm" variant="outline" @click="webhook = null">Done</Button></div>
     </Section>
-    <p v-if="actionError && !adding && !fieldEdit" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
+    <ActionError v-if="actionError && !adding && !fieldEdit" :message="actionError" class="mb-2 text-caption text-danger" />
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading sources" class="space-y-2"><Skeleton class="h-8 w-full" /></div>
     <Empty v-else-if="!data.length">
@@ -294,7 +295,7 @@ const connectorPlaceholder = computed(() => {
                 <Input id="source-signing-secret" v-model="draft.hmac_secret" type="password" autocomplete="off" />
               </Field>
             </template>
-            <p v-if="actionError" role="alert" class="col-span-2 text-caption text-danger">{{ actionError }}</p>
+            <ActionError v-if="actionError" :message="actionError" class="col-span-2 text-caption text-danger" />
           </FieldGroup>
         </form>
         <ReadError v-if="connectors.error.value" :message="connectors.error.value" retry-label="Retry" @retry="connectors.reload" />
@@ -314,7 +315,7 @@ const connectorPlaceholder = computed(() => {
             <Input id="source-field" v-model="fieldEdit.value" :required="sourceFields[fieldEdit.key].required" />
           </Field>
           <p v-if="fieldEdit.key === 'key_fields'" class="text-caption text-fg-muted">Comma-separated field paths. Leave empty for the connector's default. Applies to events that arrive after you save.</p>
-          <p v-if="actionError" role="alert" class="text-caption text-danger">{{ actionError }}</p>
+          <ActionError v-if="actionError" :message="actionError" class="text-caption text-danger" />
         </form>
         <DialogFooter class="flex-row justify-end">
           <Button type="button" variant="outline" @click="fieldEdit = null">Cancel</Button>

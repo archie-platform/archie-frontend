@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "alerts",
   meta: {
@@ -123,7 +124,7 @@ async function suppress(): Promise<void> {
       <Skeleton class="h-8 w-full" />
     </div>
     <template v-else>
-      <p v-if="actionError && !suppressing" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
+      <ActionError v-if="actionError && !suppressing" :message="actionError" class="mb-2 text-caption text-danger" />
       <form class="mb-3 flex flex-wrap items-center gap-2" @submit.prevent="reload">
         <Select v-model="filters.state">
           <SelectTrigger size="sm" class="w-40" aria-label="State"><SelectValue /></SelectTrigger>
@@ -199,7 +200,7 @@ async function suppress(): Promise<void> {
         <form id="suppress-alert" @submit.prevent="suppress">
           <label for="suppress-until" class="mb-1 block text-label">Until</label>
           <Input id="suppress-until" v-model="suppressUntil" type="datetime-local" required />
-          <p v-if="actionError" role="alert" class="mt-2 text-caption text-danger">{{ actionError }}</p>
+          <ActionError v-if="actionError" :message="actionError" class="mt-2 text-caption text-danger" />
         </form>
         <DialogFooter>
           <Button type="button" variant="ghost" @click="suppressing = null">Cancel</Button>

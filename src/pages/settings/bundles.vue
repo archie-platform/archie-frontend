@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "settings-bundles",
   meta: {
@@ -267,7 +268,7 @@ const resultRows = computed(() => {
         <Button type="button" :disabled="actionBusy || !bundleYaml.trim()" @click="confirmOpen = true">Apply bundle</Button>
       </div>
 
-      <p v-if="actionError" role="alert" class="mt-3 text-caption text-danger">{{ actionError }}</p>
+      <ActionError v-if="actionError" :message="actionError" class="mt-3 text-caption text-danger" />
 
       <div v-if="activeResult" class="mt-4 space-y-3 border-t border-border pt-4">
         <div class="flex items-center gap-2">

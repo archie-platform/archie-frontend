@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "proposal",
   meta: {
@@ -166,8 +167,8 @@ async function reject(): Promise<void> {
     <ReadError v-if="error && !data" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading proposal" class="space-y-2"><Skeleton class="h-24 w-full" /><Skeleton class="h-48 w-full" /></div>
     <template v-else>
-      <p v-if="error" role="alert" class="mb-2 text-caption text-danger">{{ error }}</p>
-      <p v-if="actionError" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
+      <ActionError v-if="error" :message="error" class="mb-2 text-caption text-danger" />
+      <ActionError v-if="actionError" :message="actionError" class="mb-2 text-caption text-danger" />
       <Section title="Summary">
         <p class="mb-3 text-label whitespace-pre-wrap">{{ data.summary }}</p>
         <MetadataList :rows="details">
@@ -252,7 +253,7 @@ async function reject(): Promise<void> {
       <DialogContent>
         <DialogHeader><DialogTitle>Reject this proposal</DialogTitle></DialogHeader>
         <Textarea v-model="reason" rows="3" aria-label="Reason" placeholder="Why" />
-        <p v-if="actionError" role="alert" class="text-caption text-danger">{{ actionError }}</p>
+        <ActionError v-if="actionError" :message="actionError" class="text-caption text-danger" />
         <DialogFooter>
           <Button variant="ghost" :disabled="busy" @click="rejecting = false">Cancel</Button>
           <Button variant="destructive" :disabled="busy || !reason.trim()" @click="reject">Reject</Button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 
@@ -77,7 +78,7 @@ async function reset(): Promise<void> {
       </template>
     </PageHeader>
 
-    <p v-if="resetError" role="alert" class="mb-3 text-caption text-danger">{{ resetError }}</p>
+    <ActionError v-if="resetError" :message="resetError" class="mb-3 text-caption text-danger" />
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <Skeleton v-else-if="!data" class="h-32 w-full" />
     <div v-else class="space-y-4">

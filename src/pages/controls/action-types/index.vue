@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { ref } from "vue";
 
 import ListFilter from "@/base/ListFilter.vue";
@@ -57,7 +58,7 @@ async function reset(c: ActionType): Promise<void> {
     <PageHeader title="Action types">
       <ListFilter label="Filter action types" fields="connector, action, target_kind, environment, level, default, decisions, count" example="connector=mistral" />
     </PageHeader>
-    <p v-if="resetError" role="alert" class="mb-2 text-caption text-danger">{{ resetError }}</p>
+    <ActionError v-if="resetError" :message="resetError" class="mb-2 text-caption text-danger" />
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <Skeleton v-else-if="!data" class="h-16 w-full" />
     <DataTable

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "system-models",
   meta: {
@@ -388,7 +389,7 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
         </FieldGroup>
         <p v-if="tested[alias]" role="status" class="pt-1.5 text-caption text-ok">{{ tested[alias] }}</p>
         <p v-if="foundError(alias)" role="alert" class="pt-1.5 text-caption text-warn">{{ foundError(alias) }}</p>
-        <p v-if="aliasError[alias]" role="alert" class="pt-1.5 text-caption text-danger">{{ aliasError[alias] }}</p>
+        <ActionError v-if="aliasError[alias]" :message="aliasError[alias]" class="pt-1.5 text-caption text-danger" />
       </div>
     </Section>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { onMounted, ref } from "vue";
 
 import CodeView from "@/base/CodeView.vue";
@@ -58,7 +59,7 @@ async function rotate(): Promise<void> {
         <Button variant="outline" size="sm" :disabled="busy || !data.admin_token_set" @click="confirming = true">Rotate admin token</Button>
         <Badge v-if="data.admin_token_source === 'control_plane'" variant="outline">Rotated here</Badge>
       </div>
-      <p v-if="rotateError" role="alert" class="mt-2 text-caption text-danger">{{ rotateError }}</p>
+      <ActionError v-if="rotateError" :message="rotateError" class="mt-2 text-caption text-danger" />
       <div v-if="rotated" class="mt-3">
         <p class="mb-1 text-label">New admin token <Badge variant="warn">Shown once</Badge></p>
         <p class="mb-2 text-caption text-fg-muted">The previous token stops working now.</p>

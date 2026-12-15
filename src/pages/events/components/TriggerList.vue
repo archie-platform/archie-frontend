@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
@@ -197,7 +198,7 @@ async function runPreview(): Promise<void> {
 
 <template>
   <div>
-    <p v-if="actionError && !editing" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
+    <ActionError v-if="actionError && !editing" :message="actionError" class="mb-2 text-caption text-danger" />
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading triggers" class="space-y-2"><Skeleton class="h-8 w-full" /></div>
     <template v-else>
@@ -277,7 +278,7 @@ async function runPreview(): Promise<void> {
           <ReadError v-if="workflows.error.value" :message="workflows.error.value" retry-label="Retry workflows" @retry="workflows.reload" />
           <template v-if="form.mode === 'event'">
             <Button type="button" variant="outline" size="sm" :disabled="previewBusy || !form.source_id || !form.declared_event_type || !form.workflow" @click="runPreview">Preview</Button>
-            <p v-if="previewError" role="alert" class="text-caption text-danger">{{ previewError }}</p>
+            <ActionError v-if="previewError" :message="previewError" class="text-caption text-danger" />
             <template v-if="preview">
               <p class="text-caption">{{ preview.matched }} matched of {{ preview.evaluated }} events</p>
               <div v-for="event in preview.events ?? []" :key="event.event_id">
@@ -292,7 +293,7 @@ async function runPreview(): Promise<void> {
               <label for="trigger-pending">Require approval</label>
             </div>
           </div>
-          <p v-if="actionError" role="alert" class="text-caption text-danger">{{ actionError }}</p>
+          <ActionError v-if="actionError" :message="actionError" class="text-caption text-danger" />
         </form>
         <DialogFooter><Button type="submit" form="trigger-form" :disabled="busy">{{ isNew && form.mode === 'event' && form.pending ? 'Save for approval' : 'Publish' }}</Button></DialogFooter>
       </DialogContent>

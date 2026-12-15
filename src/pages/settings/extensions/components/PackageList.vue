@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 
@@ -114,7 +115,7 @@ async function remove(): Promise<void> {
 
 <template>
   <div>
-    <p v-if="actionError" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
+    <ActionError v-if="actionError" :message="actionError" class="mb-2 text-caption text-danger" />
     <ReadError v-if="error" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" :aria-label="`Loading ${noun}s`" class="space-y-2"><Skeleton class="h-8 w-full" /></div>
     <template v-else>
@@ -167,7 +168,7 @@ async function remove(): Promise<void> {
           </SettingRow>
           <SettingRow label="Credentials" for="package-credentials" hint="slot=credential, one per line."><Textarea id="package-credentials" v-model="form.credentials" class="font-mono" rows="2" /></SettingRow>
           <SettingRow label="Egress" for="package-egress" hint="One host per line."><Textarea id="package-egress" v-model="form.egress" class="font-mono" rows="2" /></SettingRow>
-          <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
+          <ActionError v-if="actionError" :message="actionError" class="pt-2 text-caption text-danger" />
         </form>
         <DialogFooter><Button type="submit" :form="`package-${kind}`" :disabled="busy">Accept and start</Button></DialogFooter>
       </DialogContent>

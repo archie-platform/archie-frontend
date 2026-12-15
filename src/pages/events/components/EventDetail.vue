@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 
@@ -70,7 +71,7 @@ async function propose(): Promise<void> {
         {{ proposing ? "Proposing…" : "Propose workflow" }}
       </Button>
     </div>
-    <p v-if="proposeError" role="alert" class="text-caption text-danger">{{ proposeError }}</p>
+    <ActionError v-if="proposeError" :message="proposeError" class="text-caption text-danger" />
     <CodeView v-if="body" :code="body" lang="json" />
     <Empty v-else><EmptyHeader><EmptyTitle>No payload</EmptyTitle></EmptyHeader></Empty>
   </div>

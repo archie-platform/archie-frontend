@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 
@@ -57,7 +58,7 @@ async function answer(id: string, approved: boolean): Promise<void> {
 <template>
   <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="reload" />
   <Section v-else-if="waiting.length" title="Waiting for approval">
-    <p v-if="answerError" role="alert" class="mb-2 text-caption text-danger">{{ answerError }}</p>
+    <ActionError v-if="answerError" :message="answerError" class="mb-2 text-caption text-danger" />
     <ul class="divide-y divide-border">
       <li v-for="approval in waiting" :key="approval.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
         <div class="min-w-0 flex-1">

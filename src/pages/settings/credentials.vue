@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "settings-credentials",
   meta: {
@@ -191,7 +192,7 @@ async function submit(): Promise<void> {
               <Input v-else :id="`cred-${field}`" v-model="fields[field].value" :type="field === 'username' ? 'text' : 'password'" autocomplete="off" :required="!optional(field)" />
             </div>
           </SettingRow>
-          <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
+          <ActionError v-if="actionError" :message="actionError" class="pt-2 text-caption text-danger" />
         </form>
         <DialogFooter><Button type="submit" form="credential-form" :disabled="busy || !kind">Save</Button></DialogFooter>
       </DialogContent>

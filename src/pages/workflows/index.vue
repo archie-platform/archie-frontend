@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "workflows",
   // Links written as /workflows?workflow=<id> open that workflow's page.
@@ -235,7 +236,7 @@ async function create(): Promise<void> {
         <DialogHeader><DialogTitle>New workflow</DialogTitle></DialogHeader>
         <form id="new-workflow" class="flex min-h-0 flex-col gap-3" @submit.prevent="create">
           <Input v-model="name" aria-label="Name" placeholder="Name" pattern="[a-z0-9]+([.\-][a-z0-9]+)*" required />
-          <p v-if="createError" role="alert" class="text-caption text-danger">{{ createError }}</p>
+          <ActionError v-if="createError" :message="createError" class="text-caption text-danger" />
         </form>
         <DialogFooter><Button type="submit" form="new-workflow" :disabled="!name">Create</Button></DialogFooter>
       </DialogContent>

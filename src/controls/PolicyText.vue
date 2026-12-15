@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref, watch } from "vue";
 
 import { Badge } from "@/components/ui/badge";
@@ -93,7 +94,7 @@ function discard(): void {
       <p v-if="prose" class="mb-2 text-caption text-fg-muted">One rule per line.</p>
       <CodeTextarea v-model="text" class="min-h-60" :spellcheck="prose" :aria-label="title" />
       <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
-        <p v-if="publishError" role="alert" class="mr-auto text-caption text-danger">{{ publishError }}</p>
+        <ActionError v-if="publishError" :message="publishError" class="mr-auto text-caption text-danger" />
         <Button size="sm" variant="outline" :disabled="!edited || busy" :aria-label="`Discard ${title}`" @click="discard">Discard</Button>
         <Button size="sm" :disabled="!edited || busy" :aria-label="`Publish ${title}`" @click="publish">Publish</Button>
       </div>

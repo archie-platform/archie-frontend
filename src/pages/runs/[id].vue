@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "run",
   meta: {
@@ -199,9 +200,9 @@ const alone = computed(() => {
     <ReadError v-if="error && !data" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading run" class="space-y-2"><Skeleton class="h-24 w-full" /><Skeleton class="h-48 w-full" /></div>
     <template v-else>
-      <p v-if="error" role="alert" class="mb-2 text-caption text-danger">{{ error }}</p>
-      <p v-if="retryError" role="alert" class="mb-2 text-caption text-danger">{{ retryError }}</p>
-      <p v-if="cancelError" role="alert" class="mb-2 text-caption text-danger">{{ cancelError }}</p>
+      <ActionError v-if="error" :message="error" class="mb-2 text-caption text-danger" />
+      <ActionError v-if="retryError" :message="retryError" class="mb-2 text-caption text-danger" />
+      <ActionError v-if="cancelError" :message="cancelError" class="mb-2 text-caption text-danger" />
       <ApprovalsSection :run="id" @answered="reload" />
       <Section title="Details">
         <MetadataList :rows="details">

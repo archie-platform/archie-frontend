@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, watch } from "vue";
 
 import {
@@ -49,7 +50,7 @@ async function uninstall(): Promise<void> {
           <li v-for="dependent in dependents" :key="`${dependent.kind}-${dependent.label}`">{{ dependent.kind }}: {{ dependent.label }}</li>
         </ul>
       </div>
-      <p v-if="store.actionError" role="alert" class="text-caption text-danger">{{ store.actionError }}</p>
+      <ActionError v-if="store.actionError" :message="store.actionError" class="text-caption text-danger" />
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
         <Button variant="destructive" :disabled="!!store.busy || dependents.length > 0" @click="uninstall">Uninstall</Button>

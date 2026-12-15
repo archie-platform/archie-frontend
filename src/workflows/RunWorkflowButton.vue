@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, ref, watch } from "vue";
 import { FlaskConical, Play } from "@lucide/vue";
 
@@ -133,7 +134,7 @@ async function click(): Promise<void> {
       <component :is="test ? FlaskConical : Play" v-else :data-icon="icon ? undefined : 'inline-start'" />
       <span v-if="!icon">{{ test ? "Test" : "Run" }}</span>
     </Button>
-    <p v-if="failure && !open" role="alert" class="mt-1 max-w-64 text-caption text-danger">{{ failure }}</p>
+    <ActionError v-if="failure && !open" :message="failure" class="mt-1 max-w-64 text-caption text-danger" />
   </span>
   <Dialog v-model:open="open">
     <DialogContent class="sm:max-w-[560px]">
@@ -174,7 +175,7 @@ async function click(): Promise<void> {
             />
           </div>
         </template>
-        <p v-if="failure" role="alert" class="text-caption text-danger">{{ failure }}</p>
+        <ActionError v-if="failure" :message="failure" class="text-caption text-danger" />
       </form>
       <DialogFooter>
         <Button type="submit" form="run-workflow" :disabled="busy">

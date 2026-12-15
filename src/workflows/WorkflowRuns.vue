@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -46,7 +47,7 @@ const totals = computed(() => {
     </div>
     <Empty v-else-if="!runs.length"><EmptyHeader><EmptyTitle>No runs yet</EmptyTitle></EmptyHeader></Empty>
     <template v-else>
-      <p v-if="error" role="alert" class="mb-2 text-label text-danger">{{ error }}</p>
+      <ActionError v-if="error" :message="error" class="mb-2 text-label text-danger" />
       <DataTable
         :columns="columns"
         :rows="runs"

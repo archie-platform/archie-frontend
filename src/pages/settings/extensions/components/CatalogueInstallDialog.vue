@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -146,7 +147,7 @@ async function install(): Promise<void> {
         <SettingRow label="Run" for="install-enabled"><Switch id="install-enabled" v-model="enabled" /></SettingRow>
       </form>
       <DialogFooter class="shrink-0 sm:items-center sm:justify-between">
-        <p v-if="installError" role="alert" class="text-caption text-danger sm:mr-auto">{{ installError }}</p>
+        <ActionError v-if="installError" :message="installError" class="text-caption text-danger sm:mr-auto" />
         <Button type="submit" form="catalogue-install" :disabled="!!store.busy || hasInvalidSettings || !version || missing || (anyHost && !hosts.length)">Install</Button>
       </DialogFooter>
     </DialogContent>

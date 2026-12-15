@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
@@ -119,7 +120,7 @@ const columns: DataTableColumn<EventRecord>[] = [
       </form>
     </div>
     <ReadError v-if="error && !events.length" :message="error" retry-label="Retry" @retry="load()" />
-    <p v-if="error && events.length" role="alert" class="mb-2 text-caption text-danger">{{ error }}</p>
+    <ActionError v-if="error && events.length" :message="error" class="mb-2 text-caption text-danger" />
     <div v-if="!events.length && loading" role="status" aria-label="Loading events" class="space-y-2"><Skeleton class="h-8 w-full" /><Skeleton class="h-8 w-full" /></div>
     <template v-else>
       <p v-if="events.length" class="mb-2 text-caption text-fg-muted">{{ shown }}</p>

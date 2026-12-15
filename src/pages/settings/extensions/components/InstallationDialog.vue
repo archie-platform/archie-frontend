@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, onMounted, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -224,7 +225,7 @@ async function submit(): Promise<void> {
         </SettingRow>
         <SettingRow label="Egress" for="installation-egress" hint="One host per line."><Textarea id="installation-egress" v-model="egress" class="font-mono" rows="2" /></SettingRow>
         <SettingRow label="Run" for="installation-enabled"><Switch id="installation-enabled" v-model="enabled" /></SettingRow>
-        <p v-if="actionError" role="alert" class="pt-2 text-caption text-danger">{{ actionError }}</p>
+        <ActionError v-if="actionError" :message="actionError" class="pt-2 text-caption text-danger" />
       </form>
       <DialogFooter class="shrink-0"><Button type="submit" form="installation-form" :disabled="busy || hasInvalidSettings || hasMissingRequiredSettings || (creating && !packageName)">{{ creating ? "Install" : "Save and restart" }}</Button></DialogFooter>
     </DialogContent>

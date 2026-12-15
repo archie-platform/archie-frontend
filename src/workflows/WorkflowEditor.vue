@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -572,7 +573,7 @@ function stageDuration(ms?: number): string {
         <DialogHeader><DialogTitle>Rename {{ name }}</DialogTitle></DialogHeader>
         <form id="rename-workflow" class="flex flex-col gap-3" @submit.prevent="rename">
           <Input v-model="newName" aria-label="Name" placeholder="Name" pattern="[a-z0-9]+([.\-][a-z0-9]+)*" required />
-          <p v-if="renameError" role="alert" class="text-caption text-danger">{{ renameError }}</p>
+          <ActionError v-if="renameError" :message="renameError" class="text-caption text-danger" />
         </form>
         <DialogFooter>
           <Button type="submit" form="rename-workflow" :disabled="!newName.trim() || newName.trim() === name">Rename</Button>

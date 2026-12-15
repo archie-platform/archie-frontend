@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 definePage({
   name: "alert",
   meta: {
@@ -131,8 +132,8 @@ async function suppress(): Promise<void> {
     <ReadError v-if="error && !data" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading alert" class="space-y-2"><Skeleton class="h-24 w-full" /><Skeleton class="h-48 w-full" /></div>
     <template v-else>
-      <p v-if="error" role="alert" class="mb-2 text-caption text-danger">{{ error }}</p>
-      <p v-if="actionError && !suppressing" role="alert" class="mb-2 text-caption text-danger">{{ actionError }}</p>
+      <ActionError v-if="error" :message="error" class="mb-2 text-caption text-danger" />
+      <ActionError v-if="actionError && !suppressing" :message="actionError" class="mb-2 text-caption text-danger" />
       <Section v-if="data.summary" title="Summary">
         <p class="text-label whitespace-pre-wrap">{{ data.summary }}</p>
       </Section>
@@ -159,7 +160,7 @@ async function suppress(): Promise<void> {
         <form id="suppress-alert" @submit.prevent="suppress">
           <label for="suppress-until" class="mb-1 block text-label">Until</label>
           <Input id="suppress-until" v-model="suppressUntil" type="datetime-local" required />
-          <p v-if="actionError" role="alert" class="mt-2 text-caption text-danger">{{ actionError }}</p>
+          <ActionError v-if="actionError" :message="actionError" class="mt-2 text-caption text-danger" />
         </form>
         <DialogFooter>
           <Button type="button" variant="ghost" @click="suppressing = false">Cancel</Button>

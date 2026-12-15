@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { computed, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -85,13 +86,13 @@ const options = computed(() => (props.spec.options ?? []).map((value) => ({ valu
         <Button type="button" size="sm" @click="applyRepair">Apply repaired value</Button>
         <Button type="button" size="sm" variant="ghost" @click="cancelRepair">Cancel</Button>
       </div>
-      <p v-if="repairError" role="alert" class="text-caption text-danger">{{ repairError }}</p>
+      <ActionError v-if="repairError" :message="repairError" class="text-caption text-danger" />
     </template>
     <Button v-else type="button" size="sm" variant="outline" @click="startRepair">Repair value</Button>
   </div>
   <div v-else-if="structured" class="space-y-2">
     <SettingValueEditor :id="id" :spec="spec" :model-value="structuredValue" @update:model-value="setStructured" />
-    <p v-if="requiredIssue" role="alert" class="text-caption text-danger">{{ requiredIssue }}</p>
+    <ActionError v-if="requiredIssue" :message="requiredIssue" class="text-caption text-danger" />
   </div>
   <NumberField v-else-if="spec.type === 'number'" :id="id" :model-value="number" class="w-40" @update:model-value="setNumber">
     <NumberFieldContent>
