@@ -39,15 +39,16 @@ const shown = computed(() =>
     : `Showing all ${decisions.value.length} matching decisions.`,
 );
 
+// The widths sum under the 1136px card at 1440, so no column scrolls away.
 const columns: DataTableColumn<AccessDecision>[] = [
-  { id: "at", label: "When", fixed: true, width: "9rem", sort: (d) => d.at },
+  { id: "at", label: "When", fixed: true, width: "8rem", sort: (d) => d.at },
   { id: "principal", label: "Principal", fixed: true, width: "auto", class: "whitespace-normal" },
-  { id: "outcome", label: "Outcome", width: "7rem" },
-  { id: "action", label: "Action", width: "12rem" },
-  { id: "resource", label: "Resource", width: "14rem", class: "whitespace-normal" },
-  { id: "level", label: "Level", width: "6rem" },
-  { id: "policies", label: "Deciding policies", hide: "md", width: "14rem", class: "whitespace-normal" },
-  { id: "count", label: "Count", width: "6rem", sort: (d) => d.count },
+  { id: "outcome", label: "Outcome", width: "6.5rem" },
+  { id: "action", label: "Action", width: "9rem" },
+  { id: "resource", label: "Resource", width: "11rem", class: "whitespace-normal" },
+  { id: "level", label: "Level", width: "5rem" },
+  { id: "policies", label: "Deciding policies", hide: "md", width: "11rem", class: "whitespace-normal" },
+  { id: "count", label: "Count", width: "5rem", sort: (d) => d.count },
 ];
 
 onMounted(() => void store.load());

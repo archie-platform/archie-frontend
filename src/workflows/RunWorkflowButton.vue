@@ -14,6 +14,8 @@ import { api, describeError, type WorkflowInputSpec } from "@/lib/api";
 
 const props = defineProps<{
   workflow: string;
+  /** The workflow's name, for the button, tooltip and dialog title. */
+  name: string;
   /** Declared inputs from the published workflow specification. */
   inputs?: Record<string, WorkflowInputSpec>;
   /** True when the open script has unpublished edits not yet parsed by the server. */
@@ -122,9 +124,9 @@ async function click(): Promise<void> {
       type="button"
       :size="icon ? 'icon-sm' : 'sm'"
       :variant="icon ? 'ghost' : 'outline'"
-      :aria-label="`${test ? 'Test' : 'Run'} ${workflow}`"
+      :aria-label="`${test ? 'Test' : 'Run'} ${name}`"
       :disabled="disabled || busy"
-      :title="disabled ? disabledReason : test ? 'Runs this draft once; nothing that changes something runs' : `Run ${workflow}`"
+      :title="disabled ? disabledReason : test ? 'Runs this draft once; nothing that changes something runs' : `Run ${name}`"
       @click="click"
     >
       <Spinner v-if="busy && !open" data-icon="inline-start" />
@@ -136,7 +138,7 @@ async function click(): Promise<void> {
   <Dialog v-model:open="open">
     <DialogContent class="sm:max-w-[560px]">
       <DialogHeader>
-        <DialogTitle>{{ test ? "Test" : "Run" }} {{ workflow }}</DialogTitle>
+        <DialogTitle>{{ test ? "Test" : "Run" }} {{ name }}</DialogTitle>
       </DialogHeader>
       <form id="run-workflow" class="flex min-h-0 flex-col gap-3 overflow-y-auto" @submit.prevent="start">
         <div v-if="dirty" class="space-y-1.5">

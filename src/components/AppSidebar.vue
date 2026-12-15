@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/components/ui/sidebar/utils";
 import { activeNavPath, currentNavPath, navTree, pageNavPath, settingsNav } from "@/lib/nav";
@@ -23,6 +22,20 @@ const currentSetting = computed(() => currentNavPath(route.path, settings.value.
 const activePath = computed(() =>
   typeof route.meta.navPath === "string" ? route.meta.navPath : activeNavPath(route.path),
 );
+// The settings group expands inline under its parent like an accordion. It
+// opens on arrival inside the section, and a collapsed rail expands the
+// sidebar first so the children have somewhere to show.
+const settingsOpen = ref(false);
+const inSettings = computed(() => route.path.startsWith("/settings"));
+watch(inSettings, (inside) => { if (inside) settingsOpen.value = true; }, { immediate: true });
+function toggleSettings(): void {
+  if (!open.value) {
+    toggleSidebar();
+    settingsOpen.value = true;
+    return;
+  }
+  settingsOpen.value = !settingsOpen.value;
+}
 // The page itself, for aria-current. A section keeps its highlight on every
 // page inside it, but only a link that is that page says it is: the group a
 // page belongs to never claims to be the page.
@@ -73,27 +86,30 @@ const currentPath = computed(() =>
           </p>
           <ul class="flex flex-col gap-0.5">
             <li v-for="entry in node.items" :key="entry.path">
-              <DropdownMenu v-if="entry.path === '/settings' && settings.length">
-                <DropdownMenuTrigger as-child>
-                  <button
-                    type="button"
-                    :aria-label="open ? undefined : entry.label"
-                    :title="open ? undefined : entry.label"
-                    :class="cn('flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', !open && 'justify-center px-0', entry.path === activePath && 'bg-secondary font-medium text-foreground')"
-                  >
-                    <component :is="navIcons[entry.path]" class="size-4 shrink-0" aria-hidden="true" />
-                    <span v-if="open" class="truncate">{{ entry.label }}</span>
-                    <ChevronDown v-if="open" class="ml-auto size-4" aria-hidden="true" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="right" align="start" class="min-w-52">
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem v-for="item in settings" :key="item.path" as-child :class="item.path === currentSetting && 'bg-accent font-medium'">
-                      <RouterLink :to="item.path" :aria-current="item.path === currentSetting ? 'page' : undefined">{{ item.label }}</RouterLink>
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <template v-if="entry.path === '/settings' && settings.length">
+                <button
+                  type="button"
+                  :aria-expanded="open && settingsOpen"
+                  aria-controls="sidebar-settings"
+                  :aria-label="open ? undefined : entry.label"
+                  :title="open ? undefined : entry.label"
+                  :class="cn('flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', !open && 'justify-center px-0', inSettings && 'bg-secondary font-medium text-foreground')"
+                  @click="toggleSettings"
+                >
+                  <component :is="navIcons[entry.path]" class="size-4 shrink-0" aria-hidden="true" />
+                  <span v-if="open" class="truncate">{{ entry.label }}</span>
+                  <ChevronDown v-if="open" class="ml-auto size-4 transition-transform motion-reduce:transition-none" :class="settingsOpen && 'rotate-180'" aria-hidden="true" />
+                </button>
+                <ul v-show="open && settingsOpen" id="sidebar-settings" class="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-border pl-2">
+                  <li v-for="item in settings" :key="item.path">
+                    <RouterLink
+                      :to="item.path"
+                      :aria-current="item.path === currentSetting ? 'page' : undefined"
+                      :class="cn('flex h-8 items-center rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', item.path === currentSetting && 'bg-secondary font-medium text-foreground')"
+                    >{{ item.label }}</RouterLink>
+                  </li>
+                </ul>
+              </template>
               <Tooltip v-else :disabled="open">
                 <TooltipTrigger as-child>
                   <RouterLink

@@ -25,6 +25,7 @@ const router = useRouter();
       v-if="props.published"
       icon
       :workflow="id"
+      :name="name"
       :inputs="inputs"
       :disabled="!enabled"
       disabled-reason="Disabled"

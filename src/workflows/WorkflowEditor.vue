@@ -362,6 +362,7 @@ function stageDuration(ms?: number): string {
             <RunWorkflowButton
               v-model:open="runOpen"
               :workflow="selected"
+              :name="storedEntry?.name ?? selected"
               :inputs="storedEntry?.inputs"
               :dirty="dirty || stored === undefined"
               :test="dirty || stored === undefined"
