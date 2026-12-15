@@ -11,6 +11,7 @@ import CommandPalette from "@/components/command-palette/CommandPalette.vue";
 import AccountMenu from "@/components/topbar/AccountMenu.vue";
 import OrgCrumb from "@/components/topbar/OrgCrumb.vue";
 import ChatTopbarButton from "@/chat/ChatTopbarButton.vue";
+import ComposerInbox from "@/composer/ComposerInbox.vue";
 import AppSidebar from "@/components/AppSidebar.vue";
 import SectionCrumb from "@/components/topbar/SectionCrumb.vue";
 import Brand from "@/components/topbar/Brand.vue";
@@ -142,6 +143,7 @@ watch(() => accounts.status?.user, (user) => {
           <div class="ml-auto flex shrink-0 items-center gap-4 max-sm:gap-1">
             <ConnectionPill />
             <CommandPalette :hidden="hidden" />
+            <ComposerInbox />
             <ChatTopbarButton v-if="session.sections?.chat !== false" />
             <span><AccountMenu /></span>
           </div>

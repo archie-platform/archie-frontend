@@ -520,6 +520,8 @@ export const api = {
   capabilities: <T = unknown>() => request<T>("/api/capabilities"),
   captures: <T = unknown>(limit?: number) =>
     request<T>("/api/captures" + qs({ limit })),
+  composerMessages: (after?: number) =>
+    request<ComposerMessage[]>("/api/composer/messages" + qs({ after })),
   eventTypes: <T = unknown>() => request<T>("/api/event-types"),
   eventTypeCreate: <T = unknown>(eventType: Payload) =>
     request<T>("/api/event-types", { method: "POST", body: eventType }),
@@ -616,6 +618,10 @@ export type MemoryNotes = components["schemas"]["MemoryNotes"];
 export type MemoryNoteVersion = components["schemas"]["MemoryVersion"];
 
 export type MemoryVersions = components["schemas"]["MemoryVersions"];
+
+/** One message the server sent to the composer channel: a notification, an
+ * approval request or its answer. */
+export type ComposerMessage = components["schemas"]["DeliveriesMessage"];
 
 /** GET /api/chat/sessions: the conversations and the model that answers. */
 export interface ChatSessions {
