@@ -82,7 +82,7 @@ onBeforeUnmount(stopComposer);
               <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-fg-muted">
                 <Badge v-if="message.kind !== 'notification'" variant="outline">{{ kindLabel(message.kind) }}</Badge>
                 <Timestamp :at="message.created_at" />
-                <template v-if="message.expires_at">· due <Timestamp :at="message.expires_at" /></template>
+                <template v-if="message.expires_at"><span>· due</span><Timestamp :at="message.expires_at" /></template>
               </p>
             </ItemContent>
             <ItemActions v-if="message.run_id">

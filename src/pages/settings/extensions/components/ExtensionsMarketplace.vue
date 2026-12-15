@@ -51,7 +51,7 @@ const groups = computed(() => {
       </h2>
       <ul class="grid gap-2 @3xl:grid-cols-2">
         <li v-for="entry in group.entries" :key="entry.name" class="flex">
-          <Item variant="outline" class="h-full flex-nowrap items-start bg-card">
+          <Item variant="outline" class="h-full flex-wrap items-start bg-card sm:flex-nowrap">
             <ItemMedia class="mt-0.5 size-8 rounded-md bg-muted">
               <component :is="group.icon" class="size-4 text-fg-muted" aria-hidden="true" />
             </ItemMedia>
