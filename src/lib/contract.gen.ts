@@ -3840,6 +3840,7 @@ export interface components {
             secret_access: boolean;
         };
         ConnectorsSetting: {
+            default?: string;
             description?: string;
             example?: string;
             fields?: components["schemas"]["ConnectorsSetting"][] | null;
@@ -5029,7 +5030,7 @@ export interface components {
             };
             /** @description The SSH targets granted to this installation */
             dial?: components["schemas"]["PkghostDialTarget"][] | null;
-            /** @description Every host the extension may reach. Omitted: the hosts the version declares */
+            /** @description Every host the extension may reach. Omitted: the concrete hosts the version declares, so a package that asks for any host needs them named */
             egress?: string[] | null;
             enabled: boolean;
             /** @description Host environment variables the extension may see. Omitted: those the version declares */

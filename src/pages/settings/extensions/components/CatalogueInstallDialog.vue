@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { api, type ExtensionScope, type SettingField } from "@/lib/api";
+import { api, type ExtensionScope } from "@/lib/api";
 import { scopeLabel } from "@/lib/scope";
 import { useRead } from "@/lib/use-read";
 import { grants, useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
@@ -49,13 +49,11 @@ const egressHint = computed(() => {
   if (concreteHosts.value.length) return `One host per line. The package declares ${concreteHosts.value.join(", ")}.`;
   return "One host per line.";
 });
-// The contract carries default on a declared setting once archie-core #269 merges.
-const defaultOf = (spec: SettingField & { default?: string }): string => spec.default ?? "";
 function withDefaults(current: Record<string, string>): Record<string, string> {
   const filled: Record<string, string> = {};
   for (const spec of selected.value?.settings ?? []) {
     const held = current[spec.key];
-    const value = held && held.trim() !== "" ? held : defaultOf(spec);
+    const value = held && held.trim() !== "" ? held : (spec.default ?? "");
     if (value !== "") filled[spec.key] = value;
   }
   return filled;
