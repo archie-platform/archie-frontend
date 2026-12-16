@@ -878,7 +878,7 @@ interface Decision {
   change_request?: boolean;
   change_request_rule?: string;
   at: string;
-  action: { connector: string; name: string; target?: { Kind?: string; ID?: string; Environment?: string } };
+  action: { connector: string; name: string; target?: { Kind?: string; ID?: string; Environment?: string }; installation?: { id: string; scope: string } };
   verdicts?: { guard: string; advisory: boolean; ceiling?: string; findings?: { text: string; evidence?: string; strength?: string }[]; failed?: string }[];
 }
 

@@ -30,6 +30,7 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { errors } from "@/copy/errors";
 import { api, describeError, type Approval, type RunAction, type RunEntry, type RunStage } from "@/lib/api";
 import { duration, emptyValue } from "@/lib/format";
+import { scopeLabel } from "@/lib/scope";
 import AgentTranscript from "@/workflows/AgentTranscript.vue";
 import UserReference from "@/org/UserReference.vue";
 import { usePoll, useRead } from "@/lib/use-read";
@@ -240,6 +241,7 @@ const alone = computed(() => {
                 <span class="min-w-4 shrink-0 text-caption text-fg-muted">{{ step.position }}</span>
                 <span class="font-mono text-label">{{ step.action }}</span>
                 <span v-if="step.target" class="font-mono text-caption text-fg-muted">{{ step.target }}</span>
+                <span v-if="step.installation" class="text-caption text-fg-muted">{{ scopeLabel(step.installation.scope) }} · <span class="font-mono">{{ step.installation.id }}</span></span>
                 <Badge variant="outline">{{ stateLabel(step.level) }}</Badge>
                 <Badge v-if="step.state" :variant="stateTone(step.state)">{{ step.state }}</Badge>
                 <span v-if="step.detail" class="text-caption text-fg-muted">{{ step.detail }}</span>
@@ -250,6 +252,7 @@ const alone = computed(() => {
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-mono text-label">{{ action.decision.action.connector }}.{{ action.decision.action.name }}</span>
               <span v-if="target(action)" class="text-caption text-fg-muted">{{ target(action) }}</span>
+              <span v-if="action.decision.action.installation" class="text-caption text-fg-muted">{{ scopeLabel(action.decision.action.installation.scope) }} · <span class="font-mono">{{ action.decision.action.installation.id }}</span></span>
               <Badge variant="outline">{{ stateLabel(action.decision.level) }}</Badge>
               <Badge v-if="action.decision.dry" variant="secondary">Dry run</Badge>
               <Badge v-if="action.decision.refused_by" variant="danger">Refused by {{ action.decision.refused_by }}</Badge>

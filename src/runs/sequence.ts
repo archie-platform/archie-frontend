@@ -19,6 +19,8 @@ export interface CoveredStep {
   state: string;
   /** Why it didn't run, when the run recorded a reason for this action. */
   detail: string;
+  /** The installation that acted, when the server resolved one. */
+  installation?: { id: string; scope: string };
 }
 
 /** coveredSteps orders a request's actions and says what became of each. An
@@ -40,7 +42,16 @@ export function coveredSteps(request: Approval, actions: RunAction[], ended: boo
       state = action.rejudged.level === "never" ? "refused" : "not run";
       detail = action.rejudged.reason ?? action.stop ?? "";
     }
-    return { decisionId: step.decision_id, position: index + 1, action: step.action, target: step.target, level: step.level, state, detail };
+    return {
+      decisionId: step.decision_id,
+      position: index + 1,
+      action: step.action,
+      target: step.target,
+      level: step.level,
+      state,
+      detail,
+      installation: action?.decision.action.installation,
+    };
   });
   // A request nobody approved runs none of its actions.
   let stopped = request.state === "denied" || request.state === "expired";
