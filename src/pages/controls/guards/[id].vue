@@ -13,6 +13,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api } from "@/lib/api";
+import { scopeLabel } from "@/lib/scope";
 import { statusKindOf } from "@/lib/status";
 import { useRead } from "@/lib/use-read";
 
@@ -57,7 +58,7 @@ const details = computed(() => {
     { label: "Status", value: statusLabel.value },
     ...(g.package ? [{ label: "Package", value: g.package, mono: true }] : []),
     ...(g.version ? [{ label: "Version", value: g.version, mono: true }] : []),
-    ...(g.scope ? [{ label: "Scope", value: g.scope }] : []),
+    ...(g.scope ? [{ label: "Scope", value: scopeLabel(g.scope) }] : []),
     ...(g.installation_id ? [{ label: "Installation", value: g.installation_id, mono: true }] : []),
     ...(g.digest ? [{ label: "Digest", value: g.digest, mono: true }] : []),
   ];
@@ -98,7 +99,7 @@ const settingsEntries = computed(() => {
         <Badge :variant="guard.advisory ? 'idle' : 'ok'" :title="guard.latest?.advisory_reason || undefined">{{ guard.advisory ? "Advisory" : "Enforcing" }}</Badge>
         <Badge :variant="statusVariant">{{ statusLabel }}</Badge>
         <Badge v-if="guard.built_in" variant="outline">Built-in</Badge>
-        <Badge v-if="guard.scope" variant="outline">{{ guard.scope }}</Badge>
+        <Badge v-if="guard.scope" variant="outline">{{ scopeLabel(guard.scope) }}</Badge>
       </div>
 
       <Alert v-if="guard.error" variant="destructive">
