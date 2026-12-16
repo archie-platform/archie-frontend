@@ -697,30 +697,16 @@ export interface Run {
 }
 
 /** A channel account linked to the signed-in account. */
-export interface ChannelLink {
-  connector: string;
-  subject: string;
-  name: string;
-  linked_at: string;
-}
+export type ChannelLink = components["schemas"]["GovernanceChannelLink"];
 
 /** The connectors that can link, and the channel accounts already linked. */
-export interface ChannelLinks {
-  connectors: string[];
-  linked: ChannelLink[];
-}
+export type ChannelLinks = components["schemas"]["GovernanceChannelsBody"];
 
 /** A link code ready to open in a channel. */
-export interface ChannelLinkStart {
-  url: string;
-  expires_at: string;
-}
+export type ChannelLinkStart = components["schemas"]["GovernanceLinkStart"];
 
 /** A passkey assertion made for one approval request. */
-export interface ApprovalAssertion {
-  token: string;
-  credential: unknown;
-}
+export type ApprovalAssertion = components["schemas"]["ApprovalsAssertion"];
 
 /** One module's readiness. */
 export type HealthCheck = components["schemas"]["SystemCheck"];
@@ -795,6 +781,7 @@ export interface Proposal {
   published_at?: string;
 }
 
+/** Narrows the contract's unknown options to the passkey request getAssertion reads. */
 export interface ApprovalConfirmation {
   token: string;
   options: { publicKey: Record<string, unknown> };
@@ -802,14 +789,7 @@ export interface ApprovalConfirmation {
 
 /** One action an approval request covers, in the order the request covers
  * them: the first action, or the whole sequence one request asks about. */
-export interface ApprovalStep {
-  decision_id: string;
-  /** The connector and action, as "connector action". */
-  action: string;
-  /** "kind:id". */
-  target: string;
-  level: string;
-}
+export type ApprovalStep = components["schemas"]["ApprovalsStepView"];
 
 export interface Approval {
   id: string;

@@ -28,7 +28,7 @@ const error = ref("");
 const busy = ref(false);
 
 const label = (connector: string) => connector.charAt(0).toUpperCase() + connector.slice(1);
-const linkedOn = (connector: string): ChannelLink[] => links.value?.linked.filter((l) => l.connector === connector) ?? [];
+const linkedOn = (connector: string): ChannelLink[] => (links.value?.linked ?? []).filter((l) => l.connector === connector);
 const waiting = computed(() => Object.keys(pending.value).length > 0);
 
 async function load(): Promise<void> {
@@ -94,11 +94,11 @@ onMounted(load);
 </script>
 
 <template>
-  <Section v-if="links?.connectors.length || loadError || error" :title="props.welcome ? 'Link your channels' : 'Linked accounts'">
+  <Section v-if="links?.connectors?.length || loadError || error" :title="props.welcome ? 'Link your channels' : 'Linked accounts'">
     <ReadError v-if="loadError" :message="loadError" retry-label="Retry" class="mb-3" @retry="load" />
     <ActionError v-if="error" :message="error" class="mb-3" />
     <ItemGroup v-if="links" class="gap-3">
-      <div v-for="connector in links.connectors" :key="connector" class="space-y-2">
+      <div v-for="connector in links.connectors ?? []" :key="connector" class="space-y-2">
         <Item v-for="link in linkedOn(connector)" :key="link.subject" as="li" variant="outline" size="xs">
           <ItemContent class="min-w-0 truncate">{{ label(connector) }}: Linked as {{ link.name || link.subject }}</ItemContent>
           <ItemActions>
