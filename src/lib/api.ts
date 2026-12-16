@@ -588,6 +588,9 @@ export const api = {
     request<ChatTurnRecord>(`/api/chat/sessions/${encodeURIComponent(id)}/turns`, { method: "POST", body }),
   chatCancelTurn: (id: string) =>
     request<ChatTurnRecord>(`/api/chat/turns/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
+  chatTools: () => request<ChatTools>("/api/chat/tools"),
+  setChatTool: (name: string, disabled: boolean) =>
+    request<ChatTool>(`/api/chat/tools/${encodeURIComponent(name)}`, { method: "PUT", body: { disabled } }),
   // A server-sent event stream cannot be parsed as JSON and outlives a normal
   // request, so the caller owns the abort controller and the timeout, and
   // reads the body itself. `after` is the last event seq already read.
@@ -596,6 +599,7 @@ export const api = {
       headers: { Accept: "text/event-stream" },
       signal: opts.signal,
     }),
+  auditVocabulary: () => request<AuditVocabulary>("/api/audit/vocabulary"),
   auditEvents: (params: QueryParams = {}) =>
     request<AuditEventsResponse>("/api/audit/events" + qs(params)),
   auditExportUrl: (params: QueryParams = {}) =>
@@ -798,6 +802,11 @@ export interface Approval {
   answered_by_id?: string;
   answered_via?: string;
 }
+
+export type ChatTool = components["schemas"]["ChatChatTool"];
+export type ChatTools = components["schemas"]["ChatChatToolsBody"];
+export type AuditCategoryActions = components["schemas"]["AuditCategoryActions"];
+export type AuditVocabulary = components["schemas"]["AuditVocabularyBody"];
 
 export interface AuditEvent {
   id: string;

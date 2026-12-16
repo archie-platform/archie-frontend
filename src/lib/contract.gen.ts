@@ -466,6 +466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audit/vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the categories and actions recorded in the audit log, for building filters */
+        get: operations["list-audit-vocabulary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -753,6 +770,40 @@ export interface paths {
         put?: never;
         /** Send a message; it is stored, then answered after the turns before it */
         post: operations["send-chat-turn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the tools chat can offer, with whether each is switched off */
+        get: operations["list-chat-tools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/tools/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch a tool off for chat, or offer it again */
+        put: operations["set-chat-tool"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3423,6 +3474,10 @@ export interface components {
             owner?: string;
             ref: string;
         };
+        AuditCategoryActions: {
+            actions: string[] | null;
+            category: string;
+        };
         AuditEvent: {
             action: string;
             actor_id: string;
@@ -3442,6 +3497,9 @@ export interface components {
             events: components["schemas"]["AuditEvent"][] | null;
             /** @description Whether older events match beyond this page */
             more: boolean;
+        };
+        AuditVocabularyBody: {
+            categories: components["schemas"]["AuditCategoryActions"][] | null;
         };
         AuditjsonPayload: {
             json?: unknown;
@@ -3512,6 +3570,18 @@ export interface components {
             level: string;
             request_id: string;
             summary: string;
+        };
+        ChatChatTool: {
+            description?: string;
+            disabled: boolean;
+            /** Format: date-time */
+            disabled_at?: string | null;
+            disabled_by?: string;
+            editable: boolean;
+            name: string;
+        };
+        ChatChatToolsBody: {
+            tools: components["schemas"]["ChatChatTool"][] | null;
         };
         ChatNavigation: {
             label: string;
@@ -5959,6 +6029,10 @@ export interface components {
             page_label?: string;
             text: string;
         };
+        SetChatToolInputBody: {
+            /** @description True switches the tool off for chat; false offers it again */
+            disabled: boolean;
+        };
         SetEnabledInputBody: {
             enabled: boolean;
         };
@@ -7115,6 +7189,35 @@ export interface operations {
             };
         };
     };
+    "list-audit-vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditVocabularyBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "sign-in": {
         parameters: {
             query?: never;
@@ -7772,6 +7875,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatTurn"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-chat-tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatChatToolsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-chat-tool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetChatToolInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatChatTool"];
                 };
             };
             /** @description Error */

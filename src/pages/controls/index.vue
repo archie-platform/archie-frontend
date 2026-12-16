@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { storeToRefs } from "pinia";
+
 import PageHeader from "@/base/PageHeader.vue";
+import ChatTools from "@/controls/ChatTools.vue";
 import PolicyText from "@/controls/PolicyText.vue";
+import { useSessionStore } from "@/stores/session";
 
 definePage({
   name: "controls",
@@ -18,6 +23,10 @@ definePage({
     section: "controls",
   },
 });
+
+const session = useSessionStore();
+const { sections } = storeToRefs(session);
+const chatAvailable = computed(() => sections.value?.chat !== false);
 </script>
 
 <template>
@@ -26,5 +35,6 @@ definePage({
     <PolicyText kind="hard-rules" title="Hard rules" />
     <PolicyText kind="change-request" title="Change-request rules" />
     <PolicyText kind="basic" title="Basic policy" />
+    <ChatTools v-if="chatAvailable" />
   </div>
 </template>

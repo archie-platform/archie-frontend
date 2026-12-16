@@ -22,18 +22,38 @@ import { Input } from "@/components/ui/input";
 import { MetadataList } from "@/components/ui/metadata-list";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Timestamp } from "@/components/ui/timestamp";
-import type { AuditEvent } from "@/lib/api";
+import { api, type AuditEvent } from "@/lib/api";
+import { useRead } from "@/lib/use-read";
 import UserReference from "@/org/UserReference.vue";
 import { useAuditStore } from "@/stores/audit";
 
 const store = useAuditStore();
+const ANY = "__any__";
+const vocab = useRead(() => api.auditVocabulary());
 
 onMounted(() => {
   void store.load(true);
+  void vocab.reload();
 });
+
+const categories = computed(() => (vocab.data.value?.categories ?? []).map((entry) => entry.category));
+function actionsOf(category: string): string[] {
+  const entries = vocab.data.value?.categories ?? [];
+  return [...new Set(entries.filter((entry) => !category || entry.category === category).flatMap((entry) => entry.actions ?? []))].sort();
+}
+const actionChoices = computed(() => actionsOf(store.filters.category));
+function pickCategory(value: unknown): void {
+  const category = String(value) === ANY ? "" : String(value);
+  store.filters.category = category;
+  if (store.filters.action && !actionsOf(category).includes(store.filters.action)) store.filters.action = "";
+}
+function pickAction(value: unknown): void {
+  store.filters.action = String(value) === ANY ? "" : String(value);
+}
 
 const hasActiveFilters = computed(() =>
   Boolean(
@@ -45,11 +65,32 @@ const hasActiveFilters = computed(() =>
   ),
 );
 
+function detailOf(row: AuditEvent): Record<string, unknown> {
+  return row.detail && typeof row.detail === "object" ? row.detail : {};
+}
+
+const correlation = (row: AuditEvent): string => {
+  const detail = detailOf(row);
+  const session = typeof detail.session_id === "string" ? detail.session_id : "";
+  const turn = typeof detail.turn_id === "string" ? detail.turn_id : "";
+  return [session, turn].filter(Boolean).map((id) => id.slice(0, 8)).join(" · ");
+};
+
+const correlationTitle = (row: AuditEvent): string => {
+  const detail = detailOf(row);
+  const parts = [
+    typeof detail.session_id === "string" ? `Session ${detail.session_id}` : "",
+    typeof detail.turn_id === "string" ? `turn ${detail.turn_id}` : "",
+  ].filter(Boolean);
+  return parts.join(", ");
+};
+
 const columns: DataTableColumn<AuditEvent>[] = [
   { id: "at", label: "Time", fixed: true, width: "11rem", sort: (row) => row.at },
   { id: "category", label: "Category", width: "8rem", sort: (row) => row.category },
   { id: "action", label: "Action", width: "12rem", sort: (row) => row.action },
   { id: "actor_id", label: "Actor", width: "auto" },
+  { id: "correlation", label: "Session · turn", hide: "md", width: "10rem", sort: (row) => correlation(row) },
   { id: "resource", label: "Resource", hide: "sm", width: "12rem" },
   { id: "outcome", label: "Outcome", width: "7.5rem", sort: (row) => row.outcome },
 ];
@@ -78,6 +119,15 @@ function detailRows(row: AuditEvent): { label: string; value: string; mono?: boo
   ];
   if (row.actor_kind) rows.push({ label: "Actor kind", value: row.actor_kind });
   if (row.trace_id) rows.push({ label: "Trace ID", value: row.trace_id, mono: true });
+  const detail = detailOf(row);
+  const field = (label: string, key: string) => {
+    const value = detail[key];
+    if (typeof value === "string" && value) rows.push({ label, value, mono: true });
+  };
+  field("Session", "session_id");
+  field("Turn", "turn_id");
+  field("Tool", "tool");
+  field("Approval request", "request_id");
   return rows;
 }
 </script>
@@ -101,11 +151,25 @@ function detailRows(row: AuditEvent): { label: string; value: string; mono?: boo
       <form class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" @submit.prevent="store.load(true)">
         <div>
           <label for="audit-category" class="mb-1 block text-caption text-fg-muted">Category</label>
-          <Input id="audit-category" v-model="store.filters.category" placeholder="identity, access…" />
+          <Select v-if="vocab.data.value" :model-value="store.filters.category || ANY" @update:model-value="pickCategory">
+            <SelectTrigger id="audit-category" class="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="ANY">Any category</SelectItem>
+              <SelectItem v-for="category in categories" :key="category" :value="category">{{ category }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Input v-else id="audit-category" v-model="store.filters.category" placeholder="identity, access…" />
         </div>
         <div>
           <label for="audit-action" class="mb-1 block text-caption text-fg-muted">Action</label>
-          <Input id="audit-action" v-model="store.filters.action" placeholder="login, bundle.apply…" />
+          <Select v-if="vocab.data.value" :model-value="store.filters.action || ANY" @update:model-value="pickAction">
+            <SelectTrigger id="audit-action" class="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="ANY">Any action</SelectItem>
+              <SelectItem v-for="action in actionChoices" :key="action" :value="action">{{ action }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Input v-else id="audit-action" v-model="store.filters.action" placeholder="login, bundle.apply…" />
         </div>
         <div>
           <label for="audit-actor" class="mb-1 block text-caption text-fg-muted">Actor</label>
@@ -174,6 +238,10 @@ function detailRows(row: AuditEvent): { label: string; value: string; mono?: boo
         </template>
         <template #cell-actor_id="{ row }">
           <UserReference :id="row.actor_id" :kind="row.actor_kind" fallback="system" class="text-caption" />
+        </template>
+        <template #cell-correlation="{ row }">
+          <span v-if="correlation(row)" class="font-mono text-caption text-fg-muted" :title="correlationTitle(row)">{{ correlation(row) }}</span>
+          <span v-else class="text-caption text-fg-muted">–</span>
         </template>
         <template #cell-resource="{ row }">
           <span v-if="row.resource_kind || row.resource_id" class="font-mono text-caption text-fg-muted">
