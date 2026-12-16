@@ -4874,6 +4874,13 @@ export interface components {
             /** Format: int64 */
             sandbox_agents_per_run: number;
             timing: components["schemas"]["GovernanceTiming"];
+            /**
+             * Format: date-time
+             * @description When the settings were last changed
+             */
+            updated_at?: string;
+            /** @description The identity that last changed the settings. Empty until someone does */
+            updated_by?: string;
         };
         GovernanceStepRequest: {
             account: string;

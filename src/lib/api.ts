@@ -1247,6 +1247,8 @@ export interface OrgSettings {
   approval_deadline: string;
   default_owner: string;
   escalation: EscalationStep[];
+  updated_at?: string;
+  updated_by?: string;
   [other: string]: unknown;
 }
 
