@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { api, type ExtensionScope } from "@/lib/api";
+import { api, type ExtensionScope, type SettingField } from "@/lib/api";
 import { scopeLabel } from "@/lib/scope";
 import { useRead } from "@/lib/use-read";
 import { grants, useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
@@ -37,13 +37,29 @@ const NO_CREDENTIAL = "none";
 
 const selected = computed(() => props.entry?.versions?.find((v) => v.version === version.value));
 const declaredEgress = computed(() => selected.value?.grants.egress ?? []);
+// The server defaults an omitted host list to the concrete declared hosts, and
+// refuses only when the package asks for any host without naming one.
+const concreteHosts = computed(() => declaredEgress.value.filter((host) => host && !host.includes("*")));
 const anyHost = computed(() => declaredEgress.value.includes("*"));
+const hostsRequired = computed(() => anyHost.value && !concreteHosts.value.length);
 const hosts = computed(() => egress.value.split("\n").map((line) => line.trim()).filter(Boolean));
+const egressChanged = computed(() => hosts.value.join("\n") !== concreteHosts.value.join("\n"));
 const egressHint = computed(() => {
-  if (anyHost.value) return "The package asks for any host; name each host it may reach, one per line.";
-  if (declaredEgress.value.length) return `One host per line. Leave empty to grant the hosts it declares: ${declaredEgress.value.join(", ")}.`;
+  if (hostsRequired.value) return "The package asks for any host; name each host it may reach, one per line.";
+  if (concreteHosts.value.length) return `One host per line. The package declares ${concreteHosts.value.join(", ")}.`;
   return "One host per line.";
 });
+// The contract carries default on a declared setting once archie-core #269 merges.
+const defaultOf = (spec: SettingField & { default?: string }): string => spec.default ?? "";
+function withDefaults(current: Record<string, string>): Record<string, string> {
+  const filled: Record<string, string> = {};
+  for (const spec of selected.value?.settings ?? []) {
+    const held = current[spec.key];
+    const value = held && held.trim() !== "" ? held : defaultOf(spec);
+    if (value !== "") filled[spec.key] = value;
+  }
+  return filled;
+}
 const selectedSettingKeys = computed(() => new Set((selected.value?.settings ?? []).map((spec) => spec.key)));
 const credentialNames = computed(() =>
   (credentials.data.value ?? []).filter((c) => c.scope === "instance" || c.scope === scope.value).map((c) => c.name),
@@ -58,18 +74,19 @@ watch(open, (value) => {
   version.value = props.entry.latest;
   scope.value = props.scopes[0] ?? "person";
   installation.value = "";
-  settings.value = {};
   invalidSettings.value = {};
   slots.value = {};
-  egress.value = "";
   enabled.value = true;
   installError.value = "";
+  settings.value = withDefaults({});
+  egress.value = concreteHosts.value.join("\n");
 });
 
 watch(version, () => {
   const currentKeys = selectedSettingKeys.value;
-  settings.value = Object.fromEntries(Object.entries(settings.value).filter(([key]) => currentKeys.has(key)));
+  settings.value = withDefaults(Object.fromEntries(Object.entries(settings.value).filter(([key]) => currentKeys.has(key))));
   invalidSettings.value = Object.fromEntries(Object.entries(invalidSettings.value).filter(([key]) => currentKeys.has(key)));
+  egress.value = concreteHosts.value.join("\n");
 }, { flush: "sync" });
 
 async function install(): Promise<void> {
@@ -82,7 +99,7 @@ async function install(): Promise<void> {
     installation: installation.value.trim() || undefined,
     settings: Object.fromEntries(Object.entries(settings.value).filter(([key, value]) => selectedSettingKeys.value.has(key) && value.trim() !== "")),
     credentials: Object.fromEntries(Object.entries(slots.value).filter(([, value]) => value !== "")),
-    egress: hosts.value.length ? hosts.value : undefined,
+    egress: egressChanged.value ? hosts.value : undefined,
     enabled: enabled.value,
   });
   if (ok) open.value = false;
@@ -133,7 +150,7 @@ async function install(): Promise<void> {
           />
         </SettingRow>
         <SettingRow label="Hosts" for="install-egress" :hint="egressHint">
-          <Textarea id="install-egress" v-model="egress" class="font-mono" rows="2" :required="anyHost" />
+          <Textarea id="install-egress" v-model="egress" class="font-mono" rows="2" :required="hostsRequired" />
         </SettingRow>
         <SettingRow v-for="slot in selected?.grants.credentials ?? []" :key="slot" :label="slot" :for="`install-cred-${slot}`">
           <Select :model-value="slots[slot] || NO_CREDENTIAL" @update:model-value="(value) => (slots = { ...slots, [slot]: value === NO_CREDENTIAL ? '' : String(value) })">
@@ -148,7 +165,7 @@ async function install(): Promise<void> {
       </form>
       <DialogFooter class="shrink-0 sm:items-center sm:justify-between">
         <ActionError v-if="installError" :message="installError" class="text-caption text-danger sm:mr-auto" />
-        <Button type="submit" form="catalogue-install" :disabled="!!store.busy || hasInvalidSettings || !version || missing || (anyHost && !hosts.length)">Install</Button>
+        <Button type="submit" form="catalogue-install" :disabled="!!store.busy || hasInvalidSettings || !version || missing || (hostsRequired && !hosts.length)">Install</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
