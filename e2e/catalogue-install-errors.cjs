@@ -29,7 +29,7 @@ const github = {
   latest: '0.1.1',
   versions: [{
     version: '0.1.1', digest: 'sha256:test', registered: true,
-    grants: { egress: ['api.github.com', '*'], env: [], credentials: [] },
+    grants: { egress: ['*', 'api.github.com', 'codeload.github.com', 'github.com'], env: [], credentials: [] },
     settings: [{ key: 'api_url', label: 'API URL', required: true, default: 'https://api.github.com' }],
     changes: [], compatible: true,
     added_grants: { egress: [], env: [], credentials: [] }, added_settings: [],
@@ -113,7 +113,7 @@ test('a declared setting default and concrete hosts prefill the install form', a
   await page.getByRole('button', { name: 'Install github' }).click();
   const dialog = page.getByRole('dialog', { name: 'Install GitHub' });
   assert.equal(await dialog.getByLabel('API URL').inputValue(), 'https://api.github.com');
-  assert.equal(await dialog.getByLabel('Hosts').inputValue(), 'api.github.com');
+  assert.equal(await dialog.getByLabel('Hosts').inputValue(), 'api.github.com\ncodeload.github.com\ngithub.com');
   await dialog.getByRole('button', { name: 'Install', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
   assert.deepEqual(installBodies[0], {
