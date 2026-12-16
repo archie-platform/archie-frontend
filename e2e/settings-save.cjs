@@ -71,12 +71,11 @@ test('Models reviews only staged edits and retries only the unfinished writes', 
   const alias = page.locator('#model-default');
   await alias.fill('new-model');
   await page.getByRole('button', { name: /Example/ }).click();
-  await page.getByLabel('Name for Example').fill('Renamed');
-  await page.getByLabel('Aliases workflows may use').fill('default');
-  await page.getByLabel('Aliases chat may use').fill('default');
-  const nav = page.getByRole('navigation', { name: 'Instance', exact: true });
-  await nav.getByRole('link', { name: 'Authentication', exact: true }).click();
-  await nav.getByRole('link', { name: 'Models', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Renamed');
+  await page.getByRole('group', { name: 'Workflows' }).getByRole('button', { name: 'default', exact: true }).click();
+  await page.getByRole('group', { name: 'Chat' }).getByRole('button', { name: 'default', exact: true }).click();
+  await page.getByRole('link', { name: 'Authentication', exact: true }).click();
+  await page.getByRole('link', { name: 'Models', exact: true }).click();
   assert.equal(await alias.inputValue(), 'new-model');
   const dialog = await review(page);
   await dialog.getByText('new-model', { exact: false }).waitFor();
