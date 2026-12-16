@@ -22,23 +22,32 @@ const entry = {
   }],
 };
 
-test('marketplace install failures stay visible in the dialog without losing the form', async (t) => {
+const github = {
+  ...entry,
+  name: 'github',
+  display_name: 'GitHub',
+  latest: '0.1.1',
+  versions: [{
+    version: '0.1.1', digest: 'sha256:test', registered: true,
+    grants: { egress: ['api.github.com', '*'], env: [], credentials: [] },
+    settings: [{ key: 'api_url', label: 'API URL', required: true, default: 'https://api.github.com' }],
+    changes: [], compatible: true,
+    added_grants: { egress: [], env: [], credentials: [] }, added_settings: [],
+  }],
+};
+
+/** Opens the marketplace with every API request intercepted. onInstall handles
+ * the install POST; with none, it answers success. */
+async function openMarketplace(t, catalogue, onInstall) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
   t.after(() => browser.close());
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
-  let failures = 1;
-  const installBodies = [];
-
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (request.method() === 'POST' && path === '/api/extensions/catalogue/incus/install') {
-      installBodies.push(request.postDataJSON());
-      if (failures-- > 0) {
-        return route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ detail: 'The extension is not compatible with this instance.' }) });
-      }
-      return route.fulfill({ json: {} });
+    if (request.method() === 'POST' && path.startsWith('/api/extensions/catalogue/')) {
+      return onInstall ? onInstall(route, request.postDataJSON()) : route.fulfill({ json: {} });
     }
     if (request.method() !== 'GET') return route.fulfill({ status: 404 });
     const data = {
@@ -52,13 +61,26 @@ test('marketplace install failures stay visible in the dialog without losing the
       '/api/credentials': [],
       '/api/extensions': [],
       '/api/packages': [],
-      '/api/extensions/catalogue': [entry],
+      '/api/extensions/catalogue': catalogue,
       '/api/extensions/catalogue-source': { configured: true },
     };
     return route.fulfill({ json: data[path] ?? {} });
   });
-
   await page.goto(new URL('/settings/extensions/marketplace', base).href);
+  return page;
+}
+
+test('marketplace install failures stay visible in the dialog without losing the form', async (t) => {
+  let failures = 1;
+  const installBodies = [];
+  const page = await openMarketplace(t, [entry], (route, body) => {
+    installBodies.push(body);
+    if (failures-- > 0) {
+      return route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ detail: 'The extension is not compatible with this instance.' }) });
+    }
+    return route.fulfill({ json: {} });
+  });
+
   await page.getByRole('button', { name: 'Install incus' }).click();
   const dialog = page.getByRole('dialog', { name: 'Install Incus' });
   await dialog.getByLabel('Name').fill('kept-install-name');
@@ -79,4 +101,23 @@ test('marketplace install failures stay visible in the dialog without losing the
   await dialog.waitFor({ state: 'detached' });
   assert.equal(installBodies.length, 2);
   assert.deepEqual(installBodies[1], installBodies[0]);
+});
+
+test('a declared setting default and concrete hosts prefill the install form', async (t) => {
+  const installBodies = [];
+  const page = await openMarketplace(t, [github], (route, body) => {
+    installBodies.push(body);
+    return route.fulfill({ json: {} });
+  });
+
+  await page.getByRole('button', { name: 'Install github' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Install GitHub' });
+  assert.equal(await dialog.getByLabel('API URL').inputValue(), 'https://api.github.com');
+  assert.equal(await dialog.getByLabel('Hosts').inputValue(), 'api.github.com');
+  await dialog.getByRole('button', { name: 'Install', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  assert.deepEqual(installBodies[0], {
+    version: '0.1.1', scope: 'instance',
+    settings: { api_url: 'https://api.github.com' }, credentials: {}, enabled: true,
+  });
 });
