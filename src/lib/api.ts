@@ -677,24 +677,7 @@ export interface ChatActionRecord {
   result?: string;
 }
 
-export interface Run {
-  id: string;
-  /** Empty for a test run of a document that isn't a workflow yet. */
-  workflow_id?: string;
-  /** The workflow's current name. */
-  workflow: string;
-  workflow_version: number;
-  state: string;
-  attempts: number;
-  error?: string;
-  /** What the run's ending says: a finish step's detail, or why a step parked it. */
-  detail?: string;
-  created_at: string;
-  finished_at?: string;
-  result?: unknown;
-  /** A test run of a draft, which changes nothing. */
-  dry?: boolean;
-}
+export type Run = components["schemas"]["RunsRunView"];
 
 /** A channel account linked to the signed-in account. */
 export type ChannelLink = components["schemas"]["GovernanceChannelLink"];
