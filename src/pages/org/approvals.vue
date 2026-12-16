@@ -24,9 +24,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SettingRow } from "@/components/ui/setting-row";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Timestamp } from "@/components/ui/timestamp";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import UserReference from "@/org/UserReference.vue";
+import ChangedBy from "@/components/ChangedBy.vue";
 import { errors } from "@/copy/errors";
 import {
   ATTEMPTS_RANGE,
@@ -292,9 +291,7 @@ onMounted(load);
 
       <ActionError v-if="saveError" :message="saveError" class="mb-4" />
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p v-if="saved?.updated_at" class="text-caption text-fg-muted">
-          Changed <Timestamp :at="saved.updated_at" /><template v-if="saved.updated_by"> by <UserReference :id="saved.updated_by" /></template>
-        </p>
+        <ChangedBy :at="saved?.updated_at" :by="saved?.updated_by" />
         <div class="ml-auto flex gap-2">
           <Button type="button" variant="ghost" :disabled="busy || !dirty" @click="draft = toDraft(saved!)">Discard</Button>
           <Button type="submit" :disabled="busy || !dirty">Save</Button>

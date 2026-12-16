@@ -383,9 +383,9 @@ export const api = {
   orgSettings: () => request<OrgSettings>("/api/settings"),
   putOrgSettings: (settings: OrgSettings) =>
     request<OrgSettings>("/api/settings", { method: "PUT", body: settings }),
-  instructions: () => request<{ text: string }>("/api/settings/instructions"),
+  instructions: () => request<OrgInstructions>("/api/settings/instructions"),
   saveInstructions: (text: string) =>
-    request<{ text: string }>("/api/settings/instructions", { method: "PUT", body: { text } }),
+    request<OrgInstructions>("/api/settings/instructions", { method: "PUT", body: { text } }),
   modelProviders: () => request<ModelProvider[]>("/api/settings/model-providers"),
   createModelProvider: (provider: ModelProviderInput) =>
     request<ModelProvider>("/api/settings/model-providers", { method: "POST", body: provider }),
@@ -1243,6 +1243,8 @@ export interface EscalationStep {
  * The organisation settings. The server replaces all of them on save, so a page
  * that edits some sends back the rest as it read them.
  */
+export type OrgInstructions = components["schemas"]["GovernanceInstructionsBody"];
+
 export interface OrgSettings {
   approval_deadline: string;
   default_owner: string;

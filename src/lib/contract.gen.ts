@@ -4567,6 +4567,13 @@ export interface components {
             session_max_lifetime_s: number;
             sso_only: boolean;
             trusted_proxies: string[] | null;
+            /**
+             * Format: date-time
+             * @description When the settings were last changed
+             */
+            updated_at?: string;
+            /** @description The identity that last changed the settings. Empty until someone does */
+            updated_by?: string;
         };
         GovernanceBlackout: {
             /** Format: date-time */
@@ -4632,6 +4639,13 @@ export interface components {
         GovernanceInstructionsBody: {
             /** @description Standing instructions given to every agent in the organisation */
             text: string;
+            /**
+             * Format: date-time
+             * @description When the instructions were last changed
+             */
+            updated_at?: string;
+            /** @description The identity that last changed the instructions. Empty until someone does */
+            updated_by?: string;
         };
         GovernanceLinkStart: {
             /** Format: date-time */
@@ -4713,6 +4727,13 @@ export interface components {
         GovernanceModelPolicy: {
             /** @description Aliases chat may use; null lets it use any */
             chat_aliases: string[] | null;
+            /**
+             * Format: date-time
+             * @description When the policy was last changed
+             */
+            updated_at?: string;
+            /** @description The identity that last changed the policy. Empty until someone does */
+            updated_by?: string;
             /** @description Aliases workflows may name; null lets them use any */
             workflow_aliases: string[] | null;
         };

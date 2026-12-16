@@ -16,6 +16,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { Plus, Trash2 } from "@lucide/vue";
 
 import PageHeader from "@/base/PageHeader.vue";
+import ChangedBy from "@/components/ChangedBy.vue";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -313,13 +314,19 @@ function aliasList(text: string): string[] | null {
   const list = text.split(",").map((alias) => alias.trim()).filter(Boolean);
   return list.length ? list : null;
 }
+const policyChanged = ref<{ at?: string; by?: string }>({});
 watch(policy.data, (current) => {
   if (!current) return;
+  policyChanged.value = { at: current.updated_at, by: current.updated_by };
   store.trackModuleSetting(POLICY, {
     title: "Model policy",
     saved: policyForm(current),
     read: async () => policyForm(await api.modelPolicy()),
-    write: async ({ workflows, chat }) => policyForm(await api.putModelPolicy({ workflow_aliases: aliasList(workflows), chat_aliases: aliasList(chat) })),
+    write: async ({ workflows, chat }) => {
+      const written = await api.putModelPolicy({ workflow_aliases: aliasList(workflows), chat_aliases: aliasList(chat) });
+      policyChanged.value = { at: written.updated_at, by: written.updated_by };
+      return policyForm(written);
+    },
   });
 });
 const policyFields = computed(() => (store.draftValue(POLICY) as ReturnType<typeof policyForm> | undefined));
@@ -466,6 +473,7 @@ function choosePolicyAliases(field: keyof ReturnType<typeof policyForm>, values:
           <ToggleGroupItem v-for="alias in policyChoices(policyFields.chat)" :key="alias" :value="alias">{{ alias }}</ToggleGroupItem>
         </ToggleGroup>
       </SettingRow>
+      <ChangedBy :at="policyChanged.at" :by="policyChanged.by" class="mt-2" />
     </Section>
 
     <Dialog v-model:open="addingAlias">

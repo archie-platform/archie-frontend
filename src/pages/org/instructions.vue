@@ -9,8 +9,9 @@ definePage({
   },
 });
 
-import { computed, onMounted, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import ActionError from "@/components/ui/action-error/ActionError.vue";
+import ChangedBy from "@/components/ChangedBy.vue";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,13 +24,22 @@ const KIND = "org-instructions";
 const MAX_BYTES = 8192;
 const store = useSettingsStore();
 const { data, error, reload } = useRead(api.instructions);
+const changed = ref<{ at?: string; by?: string }>({});
+const noteChanged = (saved: { updated_at?: string; updated_by?: string }) => {
+  changed.value = { at: saved.updated_at, by: saved.updated_by };
+};
 watch(data, (saved) => {
   if (saved === undefined) return;
+  noteChanged(saved);
   store.trackModuleSetting(KIND, {
     title: "Instructions",
-    saved,
-    read: api.instructions,
-    write: ({ text }) => api.saveInstructions(text),
+    saved: { text: saved.text },
+    read: async () => ({ text: (await api.instructions()).text }),
+    write: async ({ text }) => {
+      const written = await api.saveInstructions(text);
+      noteChanged(written);
+      return { text: written.text };
+    },
     validate: ({ text }) => new TextEncoder().encode(text).length <= MAX_BYTES ? [] : [
       { path: "text", label: "Instructions", message: "Must be at most 8 KiB." },
     ],
@@ -61,7 +71,10 @@ const saveError = computed(() => store.pageErrorFor(KIND));
         :aria-invalid="store.issuesFor(KIND).length > 0"
         :disabled="store.savingDrafts"
       />
-      <p class="mt-1.5 text-caption text-fg-subtle">{{ chars.toLocaleString() }} chars · ~{{ Math.round(chars / 4).toLocaleString() }} tokens</p>
+      <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-caption text-fg-subtle">{{ chars.toLocaleString() }} chars · ~{{ Math.round(chars / 4).toLocaleString() }} tokens</p>
+        <ChangedBy :at="changed.at" :by="changed.by" />
+      </div>
     </Section>
   </div>
 </template>

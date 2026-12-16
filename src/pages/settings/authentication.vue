@@ -15,6 +15,7 @@ import { computed, onMounted, ref } from "vue";
 
 import CodeView from "@/base/CodeView.vue";
 import PageHeader from "@/base/PageHeader.vue";
+import ChangedBy from "@/components/ChangedBy.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +42,8 @@ interface Settings {
   session_idle_timeout_s: number;
   session_max_lifetime_s: number;
   trusted_proxies: string[];
+  updated_at?: string;
+  updated_by?: string;
 }
 
 interface RoleMappingRow {
@@ -68,6 +71,7 @@ const error = ref("");
 const sessionExpired = ref(false);
 const busy = ref(false);
 const saved = ref(false);
+const changed = ref<{ at?: string; by?: string }>({});
 
 let loadAttempt = 0;
 
@@ -93,6 +97,7 @@ async function load(): Promise<void> {
       group,
       role,
     }));
+    changed.value = { at: data.updated_at, by: data.updated_by };
     error.value = "";
     sessionExpired.value = false;
   } catch (cause) {
@@ -305,9 +310,12 @@ async function save(): Promise<void> {
             class="max-w-xs"
           />
         </SettingRow>
-        <div class="flex items-center justify-end gap-2 border-t border-border pt-3">
-          <Check v-if="saved" role="status" aria-label="Saved" class="size-4 text-fg-muted" />
-          <Button type="submit" :disabled="busy">Save</Button>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <ChangedBy :at="changed.at" :by="changed.by" />
+          <div class="ml-auto flex items-center gap-2">
+            <Check v-if="saved" role="status" aria-label="Saved" class="size-4 text-fg-muted" />
+            <Button type="submit" :disabled="busy">Save</Button>
+          </div>
         </div>
       </Section>
     </form>
