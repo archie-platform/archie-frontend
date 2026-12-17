@@ -137,6 +137,7 @@ const loadedVersion = ref(0);
 let removed = false;
 
 function load(value: string): void {
+  if (workflows.loadedId !== value) return;
   removed = false;
   const entry = collection.value.definitions.find((candidate) => candidate.id === value);
   id.value = entry?.id ?? value;
@@ -199,7 +200,7 @@ watch(script, (value) => {
   workflows.clearErrors();
   clearTimeout(pending);
   if (unsaved && unsaved.target !== selected.value) void persistDraft(unsaved.target, unsaved.value);
-  const edit = (unsaved = { target: selected.value, value });
+  const edit = (unsaved = { target: id.value, value });
   pending = setTimeout(() => {
     unsaved = undefined;
     void persistDraft(edit.target, edit.value);
@@ -209,7 +210,7 @@ onMounted(() => setTurnHooks({ before: flushDraft, after: () => void takeProposa
 onBeforeUnmount(() => {
   setTurnHooks({});
   clearTimeout(pending);
-  void persistDraft(selected.value, script.value);
+  void persistDraft(id.value, script.value);
 });
 
 async function dropDraft(target: string): Promise<boolean> {
@@ -280,7 +281,7 @@ function startRename(): void {
 async function rename(): Promise<void> {
   try {
     await api.renameWorkflow(selected.value, newName.value.trim());
-    await Promise.all([workflows.load(), workflows.reloadDrafts()]);
+    await workflows.load(selected.value);
     renaming.value = false;
   } catch (cause) {
     renameError.value = describeError(cause, errors.common.unknown);

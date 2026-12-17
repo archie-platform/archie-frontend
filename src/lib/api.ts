@@ -300,7 +300,17 @@ export const api = {
     request<Trigger>(`/api/triggers/${encodeURIComponent(id)}`, { method: "PUT", body: trigger }),
   previewTrigger: (trigger: components["schemas"]["PreviewTriggerInputBody"]) =>
     request<components["schemas"]["EventsDryRunPreview"]>("/api/triggers/preview", { method: "POST", body: trigger }),
-  workflowList: (sysQuery?: string) => request<WorkflowVersion[]>("/api/workflows" + qs({ sys_query: sysQuery })),
+  workflowList: (params: { sys_query?: string; limit?: number; offset?: number } = {}) =>
+    request<WorkflowList>("/api/workflows" + qs(params)),
+  /** Every workflow summary, read a page at a time. */
+  workflowSummaries: async (sysQuery?: string) => {
+    const all: WorkflowSummary[] = [];
+    for (;;) {
+      const page = await api.workflowList({ sys_query: sysQuery, limit: 200, offset: all.length });
+      all.push(...(page.workflows ?? []));
+      if (!page.more) return all;
+    }
+  },
   /** Creates a workflow, publishing body as its first version when given. */
   createWorkflow: (name: string, body?: string) =>
     request<WorkflowIdentity>("/api/workflows", { method: "POST", body: body === undefined ? { name } : { name, body } }),
@@ -1096,11 +1106,10 @@ export type WorkflowUses = components["schemas"]["RunsUses"];
 export type WorkflowPrimitive = components["schemas"]["RunsWorkflowPrimitive"];
 export type WorkflowPrimitivesView = components["schemas"]["RunsWorkflowPrimitivesView"];
 
-export interface WorkflowVersion {
+export interface WorkflowSummary {
   id: string;
   name: string;
   version: number;
-  body: string;
   description?: string;
   inputs?: Record<string, WorkflowInputSpec>;
   outputs?: Record<string, WorkflowOutputSpec>;
@@ -1111,6 +1120,17 @@ export interface WorkflowVersion {
   created_by?: string;
   /** False for a workflow nothing may start. */
   enabled: boolean;
+}
+
+/** One workflow's current version, with the document a single read returns. */
+export interface WorkflowVersion extends WorkflowSummary {
+  body: string;
+}
+
+/** A page of workflow summaries and whether more follow. */
+export interface WorkflowList {
+  workflows: WorkflowSummary[];
+  more: boolean;
 }
 
 /** The unpublished edit of a workflow. */

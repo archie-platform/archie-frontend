@@ -60,6 +60,7 @@ export const useWorkflowsStore = defineStore("workflows", () => {
   const primitives = ref<WorkflowPrimitive[]>([]);
   const declarations = ref("");
   const loaded = ref(false);
+  const loadedId = ref("");
   const error = ref("");
   const validationErrors = ref<ApiErrorDetail[]>([]);
   const saving = ref(false);
@@ -73,29 +74,43 @@ export const useWorkflowsStore = defineStore("workflows", () => {
     validationErrors: validationErrors.value,
   }));
 
-  async function load(): Promise<void> {
+  let loadGeneration = 0;
+
+  async function load(id: string): Promise<void> {
+    const current = ++loadGeneration;
     try {
-      const [published, held, vocab] = await Promise.all([
-        api.workflowList(),
-        api.workflowDrafts(),
+      const [published, draft, vocab] = await Promise.all([
+        api.workflow(id).catch((cause) => {
+          if (cause instanceof ApiError && cause.status === 404) return undefined;
+          throw cause;
+        }),
+        api.workflowDraft(id),
         api.workflowPrimitives(),
       ]);
-      definitions.value = published.map(definitionEntry);
-      drafts.value = held.map(draftEntry);
+      if (current !== loadGeneration) return;
+      definitions.value = published ? [definitionEntry(published)] : [];
+      drafts.value = draft ? [draftEntry(draft)] : [];
       primitives.value = vocab.primitives ?? [];
       declarations.value = vocab.declarations ?? "";
+      loadedId.value = id;
       loaded.value = true;
       error.value = "";
       validationErrors.value = [];
     } catch (cause) {
+      if (current !== loadGeneration) return;
       error.value = describeError(cause, errors.common.unknown);
     }
   }
 
   async function reloadDrafts(): Promise<void> {
+    const id = loadedId.value;
+    if (!id) return;
     try {
-      drafts.value = (await api.workflowDrafts()).map(draftEntry);
+      const draft = await api.workflowDraft(id);
+      if (loadedId.value !== id) return;
+      drafts.value = draft ? [draftEntry(draft)] : [];
     } catch (cause) {
+      if (loadedId.value !== id) return;
       draftState.error = describeError(cause, errors.common.unknown);
     }
   }
@@ -118,14 +133,15 @@ export const useWorkflowsStore = defineStore("workflows", () => {
     draftState.error = "";
     draftState.conflict = false;
     try {
-      const held = drafts.value.find((draft) => draft.id === id);
+      const active = id === loadedId.value;
+      const held = active ? drafts.value.find((draft) => draft.id === id) : undefined;
       if (body === undefined) {
         if (held) await api.discardWorkflowDraft(id);
-        drafts.value = drafts.value.filter((draft) => draft.id !== id);
+        if (active) drafts.value = drafts.value.filter((draft) => draft.id !== id);
         return true;
       }
       const saved = draftEntry(await api.putWorkflowDraft(id, body, held?.revision ?? 0));
-      drafts.value = [...drafts.value.filter((draft) => draft.id !== id), saved];
+      if (active) drafts.value = [...drafts.value.filter((draft) => draft.id !== id), saved];
       return true;
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) draftState.conflict = true;
@@ -197,6 +213,7 @@ export const useWorkflowsStore = defineStore("workflows", () => {
 
   return {
     state,
+    loadedId,
     drafts,
     draftState,
     putDraft,

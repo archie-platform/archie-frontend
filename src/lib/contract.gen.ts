@@ -5895,7 +5895,7 @@ export interface components {
             workflow_id: string;
         };
         RunsWorkflowView: {
-            body: string;
+            body?: string;
             /** Format: date-time */
             created_at: string;
             created_by: string;
@@ -5916,6 +5916,10 @@ export interface components {
             uses?: components["schemas"]["RunsUses"];
             /** Format: int64 */
             version: number;
+        };
+        RunsWorkflowsBody: {
+            more: boolean;
+            workflows: components["schemas"]["RunsWorkflowView"][] | null;
         };
         SandboxActiveSandbox: {
             action_class?: string;
@@ -13624,6 +13628,10 @@ export interface operations {
             query?: {
                 /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns */
                 sys_query?: string;
+                /** @description How many workflows to return */
+                limit?: number;
+                /** @description How many workflows to skip */
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -13637,7 +13645,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunsWorkflowView"][] | null;
+                    "application/json": components["schemas"]["RunsWorkflowsBody"];
                 };
             };
             /** @description Error */

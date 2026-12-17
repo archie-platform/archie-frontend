@@ -1,6 +1,7 @@
-import { computed, onMounted, watch, type Ref } from "vue";
+import { computed, onMounted, ref, watch, type Ref } from "vue";
 
-import { api, type Trigger, type WorkflowInputSpec } from "@/lib/api";
+import { errors } from "@/copy/errors";
+import { api, describeError, type Trigger, type WorkflowInputSpec, type WorkflowSummary } from "@/lib/api";
 import { usePoll, useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 
@@ -9,8 +10,6 @@ export interface WorkflowRow {
   name: string;
   /** The published version; 0 for a workflow with only a draft. */
   version: number;
-  /** The published document, which says what a run is asked for. */
-  body: string;
   inputs?: Record<string, WorkflowInputSpec>;
   steps: number;
   published: string;
@@ -45,20 +44,57 @@ export function byActivity(a: WorkflowRow, b: WorkflowRow): number {
   return time(b.last?.created_at) - time(a.last?.created_at) || a.name.localeCompare(b.name);
 }
 
+const PAGE = 50;
+
 /** The workflows, published or only drafted, with what starts each and how its
  * runs went. The counts come from the server, which counts every run. The
  * server filters the published list, so a filter narrows that. */
 export function useWorkflowList(sysQuery: Ref<string> | string = "") {
   const filter = computed(() => (typeof sysQuery === "string" ? sysQuery : sysQuery.value));
-  const workflows = useRead(() => api.workflowList(filter.value));
-  watch(filter, () => void workflows.reload());
+  const published = ref<WorkflowSummary[]>([]);
+  const more = ref(false);
+  const busy = ref(false);
+  const loadError = ref("");
+  // A page the operator has since replaced is dropped when it lands.
+  let attempt = 0;
+  // Walking further into the list leaves the live refresh on the first page alone.
+  const walked = ref(false);
+
+  async function load(next = false): Promise<void> {
+    const mine = ++attempt;
+    busy.value = true;
+    try {
+      const body = await api.workflowList({
+        sys_query: filter.value,
+        limit: PAGE,
+        offset: next ? published.value.length : 0,
+      });
+      if (mine !== attempt) return;
+      published.value = next ? [...published.value, ...(body.workflows ?? [])] : (body.workflows ?? []);
+      more.value = body.more;
+      walked.value = next;
+      loadError.value = "";
+    } catch (cause) {
+      if (mine !== attempt) return;
+      loadError.value = describeError(cause, errors.common.unknown);
+    } finally {
+      if (mine === attempt) busy.value = false;
+    }
+  }
+
   const drafts = useRead(() => api.workflowDrafts());
   const triggers = useRead(() => api.triggers());
   const stats = useRead(() => api.workflowStats());
-  const reload = () => Promise.all([workflows.reload(), drafts.reload(), triggers.reload(), stats.reload()]).then(() => undefined);
-  onMounted(reload);
-  useLiveResource(null, () => void reload());
-  usePoll(reload);
+  const others = () => Promise.all([drafts.reload(), triggers.reload(), stats.reload()]).then(() => undefined);
+  const reload = () => Promise.all([load(), others()]).then(() => undefined);
+  watch(filter, () => void load());
+  onMounted(() => void reload());
+  const refresh = () => {
+    if (!walked.value) void load();
+    void others();
+  };
+  useLiveResource(null, refresh);
+  usePoll(refresh);
 
   const rows = computed<WorkflowRow[]>(() => {
     const counted = new Map((stats.data.value ?? []).map((s) => [s.workflow_id, s]));
@@ -69,7 +105,6 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
         id,
         name,
         version: 0,
-        body: "",
         steps: 0,
         published: "",
         enabled: true,
@@ -82,24 +117,27 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
         ...own,
       };
     };
-    const published = (workflows.data.value ?? []).map((w) =>
-      row(w.id, w.name, { version: w.version, body: w.body, inputs: w.inputs, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
+    const publishedRows = published.value.map((w) =>
+      row(w.id, w.name, { version: w.version, inputs: w.inputs, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
     );
-    const known = new Set(published.map((r) => r.id));
+    const known = new Set(publishedRows.map((r) => r.id));
     // The server filters published workflows only, so a draft with no version
     // is left out of a filtered list rather than shown unfiltered.
     const drafted = (drafts.data.value ?? [])
-      .filter((d) => !known.has(d.workflow_id) && !filter.value)
-      .map((d) => row(d.workflow_id, d.name, { body: d.body, published: d.updated_at, by: d.updated_by }));
-    return [...published, ...drafted].sort(byActivity);
+      .filter((d) => !d.base_version && !known.has(d.workflow_id) && !filter.value)
+      .map((d) => row(d.workflow_id, d.name, { published: d.updated_at, by: d.updated_by }));
+    return [...publishedRows, ...drafted].sort(byActivity);
   });
   /** Triggers, drafts or counts that failed to load: rows show without them, beside this. */
   const partial = computed(() => triggers.error.value || stats.error.value || drafts.error.value);
   return {
     rows,
-    error: workflows.error,
+    error: loadError,
     partial,
-    loading: computed(() => !workflows.data.value && !workflows.error.value),
+    loading: computed(() => busy.value && !published.value.length),
+    loadingMore: computed(() => busy.value && !!published.value.length),
+    more,
+    loadMore: () => void load(true),
     reload,
     triggersKnown: computed(() => !!triggers.data.value),
     runsKnown: computed(() => !!stats.data.value),

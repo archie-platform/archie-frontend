@@ -33,7 +33,7 @@ const props = defineProps<{ workflow?: string }>();
 
 const { data, error, reload } = useRead(() => api.triggers());
 const sources = useRead(() => api.eventSources());
-const workflows = useRead(() => api.workflowList());
+const workflows = useRead(() => api.workflowSummaries());
 const connectors = useRead(() => api.extensions("connectors"));
 onMounted(() => {
   void reload();

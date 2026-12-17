@@ -21,7 +21,7 @@ import { nextTick, onMounted, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { api, type WorkflowVersion } from "@/lib/api";
+import { api, type WorkflowSummary } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import ChatSuggestions from "./ChatSuggestions.vue";
 import { serializePromptValue } from "./prompt-tokens";
@@ -83,12 +83,12 @@ function submit(): void {
 type MenuEntry = TriggerMenuDataItem & { detail?: string };
 
 async function searchWorkflows(query: string): Promise<MenuEntry[]> {
-  const list = await api.workflowList();
+  const list = await api.workflowSummaries();
   const q = query.trim().toLowerCase();
   return list
-    .filter((workflow: WorkflowVersion) => `${workflow.name} ${workflow.id}`.toLowerCase().includes(q))
+    .filter((workflow: WorkflowSummary) => `${workflow.name} ${workflow.id}`.toLowerCase().includes(q))
     .slice(0, 8)
-    .map((workflow: WorkflowVersion) => ({
+    .map((workflow: WorkflowSummary) => ({
       value: workflow.id,
       label: workflow.name,
       keywords: [workflow.id],

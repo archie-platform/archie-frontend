@@ -37,10 +37,7 @@ function reload(): void {
   void stats.reload();
   void triggers.reload();
 }
-onMounted(() => {
-  void workflows.load();
-  reload();
-});
+onMounted(reload);
 usePoll(reload);
 
 // The path holds the workflow's id; deleting it returns to the list.
@@ -63,10 +60,11 @@ const name = computed(() => stored.value?.name ?? workflows.drafts.find((d) => d
 // The breadcrumb says the workflow's name, not the address it happens to have.
 useDetailName(() => name.value);
 const known = computed(() => !!stored.value || draft.value);
-const loaded = computed(() => !!workflows.state.resource);
+const loaded = computed(() => workflows.loadedId === selected.value && !!workflows.state.resource);
+watch(selected, (id) => { if (id) void workflows.load(id); }, { immediate: true });
 // A workflow that was open and is gone has been deleted: back to the list.
 watch(known, (now, was) => {
-  if (was && !now) selected.value = "";
+  if (was && !now && loaded.value) selected.value = "";
 });
 
 const own = computed(() => (triggers.data.value ?? []).filter((t) => t.workflow_id === selected.value));
@@ -80,7 +78,7 @@ async function setEnabled(enabled: boolean): Promise<void> {
   try {
     actionError.value = "";
     await api.setWorkflowEnabled(selected.value, enabled);
-    await workflows.load();
+    await workflows.load(selected.value);
   } catch (cause) {
     actionError.value = describeError(cause, errors.common.unknown);
   }
@@ -90,7 +88,10 @@ async function setEnabled(enabled: boolean): Promise<void> {
 async function copy(id: string): Promise<void> {
   const source = workflows.drafts.find((d) => d.id === id)?.body ?? stored.value?.body;
   if (source === undefined) return;
-  const taken = new Set([...workflows.collection.definitions.map((d) => d.name), ...workflows.drafts.map((d) => d.name)]);
+  const taken = new Set([
+    ...(await api.workflowSummaries()).map((w) => w.name),
+    ...(await api.workflowDrafts()).map((d) => d.name),
+  ]);
   let next = `${name.value}-copy`;
   for (let n = 2; taken.has(next); n++) next = `${name.value}-copy-${n}`;
   actionError.value = "";
@@ -102,7 +103,7 @@ async function copy(id: string): Promise<void> {
 
 <template>
   <div class="max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col">
-    <ReadError v-if="workflows.error" :message="workflows.error" retry-label="Retry" class="mb-4" @retry="workflows.load" />
+    <ReadError v-if="workflows.error" :message="workflows.error" retry-label="Retry" class="mb-4" @retry="workflows.load(selected)" />
     <ActionError v-if="actionError" :message="actionError" class="mb-4" />
     <p v-else-if="!loaded" class="flex items-center gap-2 text-label text-fg-muted"><Spinner />Loading workflow…</p>
     <Empty v-else-if="!known">

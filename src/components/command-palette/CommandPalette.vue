@@ -44,7 +44,7 @@ const workflowsError = ref(false);
 let entriesGeneration = 0;
 async function loadEntries(): Promise<void> {
   const current = ++entriesGeneration;
-  const workflowList = showWorkflows.value ? await api.workflowList().catch(() => null) : [];
+  const workflowList = showWorkflows.value ? await api.workflowSummaries().catch(() => null) : [];
   if (current !== entriesGeneration) return;
   workflowsError.value = workflowList === null;
   workflows.value = (workflowList ?? []).map(({ id, name }) => ({ id, name }));

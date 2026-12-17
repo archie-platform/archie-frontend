@@ -49,7 +49,7 @@ import WorkflowRowActions from "@/workflows/WorkflowRowActions.vue";
 
 const router = useRouter();
 const { query, clear } = useSysQuery();
-const { rows, error, partial, loading, reload, triggersKnown, runsKnown } = useWorkflowList(query);
+const { rows, error, partial, loading, loadingMore, more, loadMore, reload, triggersKnown, runsKnown } = useWorkflowList(query);
 const wide = useMediaQuery("(min-width: 1024px)");
 
 const open = (id: string) => void router.push({ path: `/workflows/${id}` });
@@ -76,14 +76,15 @@ const actionError = ref("");
 
 // A copy starts as a draft under a free name, so nothing is published until it is.
 async function copy(row: WorkflowRow): Promise<void> {
-  const taken = new Set(rows.value.map((r) => r.name));
-  let next = `${row.name}-copy`;
-  for (let n = 2; taken.has(next); n++) next = `${row.name}-copy-${n}`;
   try {
     actionError.value = "";
+    const taken = new Set([...(await api.workflowSummaries()).map((w) => w.name), ...(await api.workflowDrafts()).map((d) => d.name)]);
+    let next = `${row.name}-copy`;
+    for (let n = 2; taken.has(next); n++) next = `${row.name}-copy-${n}`;
     const draft = await api.workflowDraft(row.id);
+    const body = draft?.body ?? (await api.workflow(row.id)).body;
     const { id } = await api.createWorkflow(next);
-    await api.putWorkflowDraft(id, draft?.body ?? row.body, 0);
+    await api.putWorkflowDraft(id, body, 0);
     open(id);
   } catch (cause) {
     actionError.value = describeError(cause, errors.common.unknown);
@@ -234,6 +235,11 @@ async function create(): Promise<void> {
         </ContextMenu>
       </li>
     </ul>
+
+    <p v-if="more" class="mt-2 text-caption text-fg-muted">Showing {{ rows.length }} workflows; more exist, and sorting covers only these.</p>
+    <Button v-if="more" variant="outline" size="sm" class="mt-2" :disabled="loadingMore" @click="loadMore">
+      {{ loadingMore ? "Loading…" : "Load more" }}
+    </Button>
 
     <Dialog v-model:open="creating" @update:open="(now) => { if (now) { name = ''; createError = ''; } }">
       <DialogContent class="sm:max-w-md">
