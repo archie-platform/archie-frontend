@@ -1,12 +1,10 @@
 import type { Trigger, TriggerDraft, TriggerInput } from "@/lib/api";
 import { toLines } from "../../../lib/lines.ts";
 
-/** triggerInput is the put that keeps a listed trigger as it is. A schedule
- * sends only its interval: the server fixes its source, type and filter.
+/** triggerInput is the put that keeps a listed trigger as it is.
  * draftRevision, when the editor loaded an unsaved draft, publishes over that
  * draft only while it is unchanged; the server refuses a stale one. */
 export function triggerInput(trigger: Trigger, draftRevision?: number): TriggerInput {
-  if (trigger.every) return { name: trigger.name, every: trigger.every, workflow_id: trigger.workflow_id, disabled: !trigger.enabled };
   return {
     name: trigger.name,
     source_id: trigger.source_id,

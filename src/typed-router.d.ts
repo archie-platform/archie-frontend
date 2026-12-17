@@ -126,6 +126,7 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | 'events'
       | 'events-inspector'
+      | 'events-schedules'
       | 'events-sources'
       | 'events-triggers'
     >,
@@ -139,6 +140,13 @@ declare module 'vue-router/auto-routes' {
     'events-inspector': RouteRecordInfo<
       'events-inspector',
       '/events/inspector',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    'events-schedules': RouteRecordInfo<
+      'events-schedules',
+      '/events/schedules',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -472,6 +480,7 @@ declare module 'vue-router/auto-routes' {
         | '/events'
         | 'events'
         | 'events-inspector'
+        | 'events-schedules'
         | 'events-sources'
         | 'events-triggers'
       views:
@@ -490,6 +499,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/events/inspector/index.vue': {
       routes:
         | 'events-inspector'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/events/schedules.vue': {
+      routes:
+        | 'events-schedules'
       views:
         | never
       pathParamNames:

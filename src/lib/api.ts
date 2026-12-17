@@ -300,6 +300,27 @@ export const api = {
     request<Trigger>(`/api/triggers/${encodeURIComponent(id)}`, { method: "PUT", body: trigger }),
   previewTrigger: (trigger: components["schemas"]["PreviewTriggerInputBody"]) =>
     request<components["schemas"]["EventsDryRunPreview"]>("/api/triggers/preview", { method: "POST", body: trigger }),
+  schedules: () => request<Schedule[]>("/api/schedules"),
+  createSchedule: (schedule: ScheduleInput) => request<Schedule>("/api/schedules", { method: "POST", body: schedule }),
+  putSchedule: (id: string, schedule: ScheduleInput) =>
+    request<Schedule>(`/api/schedules/${encodeURIComponent(id)}`, { method: "PUT", body: schedule }),
+  /** A schedule's unsaved draft, or null when it has none. */
+  scheduleDraft: async (id: string) => {
+    try {
+      return await request<ScheduleDraft>(`/api/schedules/${encodeURIComponent(id)}/draft`);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) return null;
+      throw cause;
+    }
+  },
+  approveSchedule: (id: string) =>
+    request<Schedule>(`/api/schedules/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+  pauseSchedule: (id: string) =>
+    request<Schedule>(`/api/schedules/${encodeURIComponent(id)}/pause`, { method: "POST" }),
+  resumeSchedule: (id: string) =>
+    request<Schedule>(`/api/schedules/${encodeURIComponent(id)}/resume`, { method: "POST" }),
+  runSchedule: (id: string) =>
+    request<ScheduleRun>(`/api/schedules/${encodeURIComponent(id)}/run`, { method: "POST" }),
   workflowList: (params: { sys_query?: string; limit?: number; offset?: number } = {}) =>
     request<WorkflowList>("/api/workflows" + qs(params)),
   /** Every workflow summary, read a page at a time. */
@@ -1038,12 +1059,10 @@ export interface EventSource_ {
 export interface Trigger {
   id: string;
   name: string;
-  /** Empty for a scheduled trigger. */
   source_id?: string;
   /** The source's label. */
   source?: string;
   declared_event_type?: string;
-  every?: string;
   workflow_id: string;
   /** The workflow's current name. */
   workflow: string;
@@ -1068,7 +1087,6 @@ export interface TriggerInput {
   name: string;
   source_id?: string;
   declared_event_type?: string;
-  every?: string;
   workflow_id: string;
   filter?: Record<string, string>;
   disabled: boolean;
@@ -1090,6 +1108,12 @@ export interface TriggerInput {
 
 /** A trigger's unsaved draft and the revision publishing over it must name. */
 export type TriggerDraft = components["schemas"]["EventsTriggerDraftView"];
+
+/** A cron, interval or one-shot schedule that starts a workflow. */
+export type Schedule = components["schemas"]["EventsScheduleView"];
+export type ScheduleInput = components["schemas"]["EventsScheduleWriteBody"];
+export type ScheduleDraft = components["schemas"]["EventsScheduleDraftView"];
+export type ScheduleRun = components["schemas"]["EventsScheduleRunView"];
 
 /** A workflow apart from its versions. */
 export interface WorkflowIdentity {

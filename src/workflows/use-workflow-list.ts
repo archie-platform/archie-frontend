@@ -32,9 +32,9 @@ export function interval(duration: string): string {
   return duration.replace(/(?<=\D)0s$/, "").replace(/(?<=\D)0m$/, "");
 }
 
-/** How a trigger starts its workflow, in words. */
+/** How an event trigger starts its workflow, in words. */
 export function startedBy(trigger: Trigger): string {
-  return trigger.every ? `Every ${interval(trigger.every)}` : `${trigger.source} ${trigger.declared_event_type}`;
+  return `${trigger.source} ${trigger.declared_event_type}`;
 }
 
 /** Running workflows first, then by how recently they ran, then by name. */
@@ -84,8 +84,9 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
 
   const drafts = useRead(() => api.workflowDrafts());
   const triggers = useRead(() => api.triggers());
+  const schedules = useRead(() => api.schedules());
   const stats = useRead(() => api.workflowStats());
-  const others = () => Promise.all([drafts.reload(), triggers.reload(), stats.reload()]).then(() => undefined);
+  const others = () => Promise.all([drafts.reload(), triggers.reload(), schedules.reload(), stats.reload()]).then(() => undefined);
   const reload = () => Promise.all([load(), others()]).then(() => undefined);
   watch(filter, () => void load());
   onMounted(() => void reload());
@@ -109,7 +110,12 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
         published: "",
         enabled: true,
         draft: held.has(id),
-        starts: [...new Set((triggers.data.value ?? []).filter((t) => t.workflow_id === id).map(startedBy))],
+        starts: [
+          ...new Set([
+            ...(triggers.data.value ?? []).filter((t) => t.workflow_id === id).map(startedBy),
+            ...(schedules.data.value ?? []).filter((s) => s.workflow_id === id).map((s) => s.name),
+          ]),
+        ],
         runs: s?.total ?? 0,
         succeeded: s?.succeeded ?? 0,
         running: s?.active ?? 0,
@@ -129,7 +135,7 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
     return [...publishedRows, ...drafted].sort(byActivity);
   });
   /** Triggers, drafts or counts that failed to load: rows show without them, beside this. */
-  const partial = computed(() => triggers.error.value || stats.error.value || drafts.error.value);
+  const partial = computed(() => triggers.error.value || schedules.error.value || stats.error.value || drafts.error.value);
   return {
     rows,
     error: loadError,

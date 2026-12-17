@@ -4,11 +4,11 @@ import { activeTab, availableTabs } from "../src/pages/events/lib/tab-selection.
 
 test("Events hides only capabilities explicitly disabled by the server", () => {
   const cases: Array<[Record<string, boolean> | null | undefined, string[]]> = [
-    [null, ["events", "sources", "triggers", "inspector"]],
-    [undefined, ["events", "sources", "triggers", "inspector"]],
+    [null, ["events", "sources", "triggers", "schedules", "inspector"]],
+    [undefined, ["events", "sources", "triggers", "schedules", "inspector"]],
     [{ captures: true, events: false }, ["inspector"]],
     [{ events: false, captures: true }, ["inspector"]],
-    [{ events: true, captures: false }, ["events", "sources", "triggers"]],
+    [{ events: true, captures: false }, ["events", "sources", "triggers", "schedules"]],
     [{ events: false, captures: false }, []],
   ];
   for (const [sections, expected] of cases) {

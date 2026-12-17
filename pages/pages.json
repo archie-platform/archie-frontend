@@ -45,6 +45,11 @@
     "description": "Captured webhooks and the event types they match."
   },
   {
+    "path": "/events/schedules",
+    "label": "Schedules",
+    "description": "Cron, interval and one-shot schedules that start workflows."
+  },
+  {
     "path": "/events/sources",
     "label": "Sources",
     "description": "Sources that receive events, with their verification and capture settings."
@@ -52,7 +57,7 @@
   {
     "path": "/events/triggers",
     "label": "Triggers",
-    "description": "Event and schedule triggers, their status and approval."
+    "description": "Event triggers, their status and approval."
   },
   {
     "path": "/memory",

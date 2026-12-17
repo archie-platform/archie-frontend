@@ -33,9 +33,11 @@ const router = useRouter();
 const workflows = useWorkflowsStore();
 const stats = useRead(() => api.workflowStats());
 const triggers = useRead(() => api.triggers());
+const schedules = useRead(() => api.schedules());
 function reload(): void {
   void stats.reload();
   void triggers.reload();
+  void schedules.reload();
 }
 onMounted(reload);
 usePoll(reload);
@@ -68,8 +70,11 @@ watch(known, (now, was) => {
 });
 
 const own = computed(() => (triggers.data.value ?? []).filter((t) => t.workflow_id === selected.value));
-const starts = computed(() => [...new Set(own.value.map(startedBy))]);
-const startsText = computed(() => starts.value[0] ?? (triggers.data.value ? "Manual" : ""));
+const ownSchedules = computed(() => (schedules.data.value ?? []).filter((s) => s.workflow_id === selected.value));
+const starts = computed(() => [
+  ...new Set([...own.value.map(startedBy), ...ownSchedules.value.map((s) => s.name)]),
+]);
+const startsText = computed(() => starts.value[0] ?? (triggers.data.value && schedules.data.value ? "Manual" : ""));
 const startsMore = computed(() => starts.value.slice(1));
 
 const actionError = ref("");
