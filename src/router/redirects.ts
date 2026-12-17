@@ -51,7 +51,7 @@ export const redirects: RouteRecordRaw[] = [
   {
     path: "/org/schedules",
     name: "org-schedules",
-    redirect: "/events/triggers",
+    redirect: "/events/schedules",
     meta: {
       section: "org_config",
       label: "Schedules",

@@ -9,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { MetadataList } from "@/components/ui/metadata-list";
 import { Section } from "@/components/ui/section";
 import type { WorkflowPrimitive } from "@/lib/api";
+import ScheduleList from "@/pages/events/components/ScheduleList.vue";
 import TriggerList from "@/pages/events/components/TriggerList.vue";
 import type { WorkflowDefinitionEntry } from "@/stores/workflows";
 import { stepIcon } from "./step-icons";
@@ -100,6 +101,7 @@ const usesBadges = computed(() => {
       </CollapsibleTrigger>
       <CollapsibleContent class="border-t border-border p-3">
         <TriggerList :workflow="workflow" />
+        <ScheduleList :workflow="workflow" class="mt-3" />
       </CollapsibleContent>
     </Collapsible>
 
