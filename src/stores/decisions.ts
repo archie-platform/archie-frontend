@@ -4,8 +4,7 @@ import { reactive, ref } from "vue";
 import type { AccessDecision, AccessDecisionsResponse } from "@/audit/decisions";
 import { errors } from "@/copy/errors";
 import { ApiError, api, describeError } from "@/lib/api";
-
-const PAGE = 100;
+import { LIST_PAGE_SIZE_DENSE } from "@/lib/page-sizes";
 
 /** What narrows the list; an empty field matches everything. `since` and
  * `until` are datetime-local values, read in the browser's time zone. */
@@ -45,7 +44,7 @@ export const useDecisionsStore = defineStore("decisions", () => {
         outcome: filters.outcome === "any" ? "" : filters.outcome,
         since: toISO(filters.since),
         until: toISO(filters.until),
-        limit: PAGE,
+        limit: LIST_PAGE_SIZE_DENSE,
         offset: next ? decisions.value.length : 0,
       });
       if (mine !== attempt) return;

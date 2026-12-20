@@ -39,7 +39,7 @@ export function compact(n: number | null | undefined): string {
  * rather than "$0". */
 export function usd(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "\u2014";
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(undefined, {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,

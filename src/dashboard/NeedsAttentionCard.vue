@@ -10,13 +10,14 @@ import { Section } from "@/components/ui/section";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api } from "@/lib/api";
 import { proposalWaits, waitsOnPerson } from "@/lib/needs-attention";
+import { LIST_PAGE_SIZE } from "@/lib/page-sizes";
 import { useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 
 /** What waits on a person: approval requests, runs a step parked, and
  * proposals to approve or reject. Each links to where the answer is given. */
 const approvals = useRead(() => api.approvals());
-const runs = useRead(() => api.runs(50));
+const runs = useRead(() => api.runs(LIST_PAGE_SIZE));
 const proposals = useRead(() => api.proposals("pending"));
 function reload(): void {
   void approvals.reload();

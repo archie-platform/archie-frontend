@@ -3,6 +3,7 @@
 // header, the Content-Type, the request timeout, and the error shape live in
 // this one file.
 import { noteReachability } from "./reachability.ts";
+import { LIST_PAGE_SIZE } from "./page-sizes.ts";
 import { streamStateFor, type StreamState } from "./stream-state.ts";
 import { streamURL } from "./stream-url.ts";
 import { errors } from "../copy/errors/index.ts";
@@ -216,7 +217,7 @@ async function request<T = unknown>(
 
 export const api = {
   // The archie binary's module API; the wire types are below the object.
-  runs: (limit = 50, workflowId?: string, sysQuery?: string) =>
+  runs: (limit = LIST_PAGE_SIZE, workflowId?: string, sysQuery?: string) =>
     request<Run[]>("/api/runs" + qs({ limit, workflow_id: workflowId, sys_query: sysQuery })),
   run: (id: string) => request<RunTrail>(`/api/runs/${encodeURIComponent(id)}`),
   /** Queues a parked run again from the step that parked it, or from `from`. */

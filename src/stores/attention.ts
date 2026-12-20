@@ -3,6 +3,7 @@ import { ref } from "vue";
 
 import { api } from "../lib/api.ts";
 import { needsAttention } from "../lib/needs-attention.ts";
+import { LIST_PAGE_SIZE } from "../lib/page-sizes.ts";
 
 /** How much waits on a person, as the shell badges it on every page. Read from
  * the operations that answer it, so a page shows the count without loading the
@@ -15,7 +16,7 @@ export const useAttentionStore = defineStore("attention", () => {
     // zero would read as nothing waiting.
     const [approvals, runs, proposals] = await Promise.all([
       api.approvals().catch(() => undefined),
-      api.runs(50).catch(() => undefined),
+      api.runs(LIST_PAGE_SIZE).catch(() => undefined),
       api.proposals("pending").catch(() => undefined),
     ]);
     if (approvals === undefined && runs === undefined && proposals === undefined) return;

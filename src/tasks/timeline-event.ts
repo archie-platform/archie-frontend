@@ -36,7 +36,7 @@ function count(value: unknown): string {
   // or a failed run whose result is the zero Result) does not appear as
   // "0 prompt · 0 completion · 0 cached".
   if (!Number.isFinite(n) || n <= 0) return "";
-  return n.toLocaleString("en-US");
+  return n.toLocaleString();
 }
 
 function text(value: unknown): string {

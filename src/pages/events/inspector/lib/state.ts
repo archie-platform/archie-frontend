@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
 import { keepRows } from "@/lib/keep-unchanged";
+import { LIST_PAGE_SIZE_DENSE } from "@/lib/page-sizes";
 
 /**
  * The event inspector's shared state.
@@ -36,12 +37,6 @@ interface CapturesResponse {
   enabled?: boolean;
 }
 
-// How many captures the list asks for. This is a recent-events window, not a
-// log: retention and the disk bound are the daemon's (see
-// docs/prds/event-capture-storage.md), so an operator looking for something
-// older is looking in the wrong place rather than scrolling further.
-const LIST_LIMIT = 100;
-
 export const captures = ref<Capture[]>([]);
 export const enabled = ref(true);
 export const error = ref<string | null>(null);
@@ -63,7 +58,7 @@ let generation = 0;
 export async function load(): Promise<void> {
   const current = ++generation;
   try {
-    const res = await api.captures<CapturesResponse>(LIST_LIMIT);
+    const res = await api.captures<CapturesResponse>(LIST_PAGE_SIZE_DENSE);
     if (current !== generation) return;
     enabled.value = res.enabled !== false;
     captures.value = keepRows(captures.value, res.captures || []);

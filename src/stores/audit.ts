@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 import { errors } from "@/copy/errors";
 import { ApiError, api, describeError, type AuditEvent, type QueryParams } from "@/lib/api";
+import { EXPORT_PAGE_SIZE, LIST_PAGE_SIZE_DENSE } from "@/lib/page-sizes";
 
 export interface AuditFilters {
   category: string;
@@ -52,7 +53,7 @@ export const useAuditStore = defineStore("audit", () => {
     error.value = "";
     try {
       const offset = reset ? 0 : events.value.length;
-      const reply = await api.auditEvents(queryParams({ limit: 100, offset }));
+      const reply = await api.auditEvents(queryParams({ limit: LIST_PAGE_SIZE_DENSE, offset }));
       if (seq !== attempt) return;
       const rows = reply.events ?? [];
       events.value = reset ? rows : [...events.value, ...rows];
@@ -75,7 +76,7 @@ export const useAuditStore = defineStore("audit", () => {
   }
 
   function exportUrl(format: "jsonl" | "csv"): string {
-    return api.auditExportUrl(queryParams({ limit: 1000, format }));
+    return api.auditExportUrl(queryParams({ limit: EXPORT_PAGE_SIZE, format }));
   }
 
   return { events, more, loading, error, filters, load, resetFilters, exportUrl };

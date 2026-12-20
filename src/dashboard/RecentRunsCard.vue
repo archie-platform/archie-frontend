@@ -7,6 +7,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
+import { LIST_PAGE_SIZE } from "@/lib/page-sizes";
 import { useRead } from "@/lib/use-read";
 import { ended } from "@/runs/state";
 import RunTable from "@/runs/RunTable.vue";
@@ -15,7 +16,7 @@ import { useLiveResource } from "@/stores/session";
 /** The latest runs, newest first, filtered to all, those still going, or
  * those that failed. The table is the Runs page's, so a run reads the same
  * wherever the operator meets it. */
-const { data, error, reload } = useRead(() => api.runs(50));
+const { data, error, reload } = useRead(() => api.runs(LIST_PAGE_SIZE));
 onMounted(reload);
 useLiveResource("work", () => void reload());
 
