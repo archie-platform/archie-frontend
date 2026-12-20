@@ -61,13 +61,14 @@ export interface ApiErrorDetail {
   message: string;
 }
 
-async function errorOutcome(res: Response): Promise<{ message: string; reached: boolean; details?: ApiErrorDetail[] }> {
+async function errorOutcome(res: Response): Promise<{ message: string; reached: boolean; code?: string; details?: ApiErrorDetail[] }> {
   const type = res.headers.get("Content-Type") ?? "";
   // The single binary answers with an RFC 9457 problem whose detail is the
-  // reason.
+  // reason. The type field carries a stable machine-readable code when the
+  // server provides one; "about:blank" means no code was set.
   if (type.includes("application/problem+json")) {
     try {
-      const payload = (await res.json()) as { detail?: unknown; errors?: unknown };
+      const payload = (await res.json()) as { detail?: unknown; errors?: unknown; type?: unknown };
       const details = Array.isArray(payload.errors)
         ? payload.errors.flatMap((entry): ApiErrorDetail[] => {
             if (!entry || typeof entry !== "object") return [];
@@ -76,8 +77,9 @@ async function errorOutcome(res: Response): Promise<{ message: string; reached: 
             return [{ location: typeof record.location === "string" ? record.location : undefined, message: record.message }];
           })
         : undefined;
+      const code = typeof payload.type === "string" && payload.type !== "about:blank" ? payload.type : undefined;
       if (typeof payload.detail === "string" && payload.detail) {
-        return { message: payload.detail.slice(0, 200), reached: true, details: details?.length ? details : undefined };
+        return { message: payload.detail.slice(0, 200), reached: true, code, details: details?.length ? details : undefined };
       }
     } catch {
       // Unreadable problem; fall through to the status.
@@ -107,13 +109,15 @@ export function setAuthenticationStateHandler(
 
 export class ApiError extends Error {
   status: number;
+  code?: string;
   details?: ApiErrorDetail[];
 
-  constructor(message: string, status: number, details?: ApiErrorDetail[]) {
+  constructor(message: string, status: number, details?: ApiErrorDetail[], code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.details = details;
+    this.code = code;
   }
 }
 
@@ -140,12 +144,15 @@ export function classifyActionError(err: unknown): {
   return { kind: "broken", message };
 }
 
-// describeError is the only place a caught error becomes text. The server's
-// own reason wins because it is what the operator can act on; anything without
-// a message falls back to the caller's catalogue entry, never to String(err).
+// describeError is the only place a caught error becomes text. A known error
+// code maps to the dashboard's own copy for consistency; anything else falls
+// back to the server's reason because it is what the operator can act on, then
+// to the caller's catalogue entry, never to String(err).
 export function describeError(err: unknown, fallback: string): string {
   if (err instanceof ApiError && err.status === 401)
     return errors.common.sessionExpired;
+  if (err instanceof ApiError && err.code && errors.codes[err.code])
+    return errors.codes[err.code];
   if (err instanceof Error && err.message) return err.message;
   return fallback;
 }
@@ -168,7 +175,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   if (!res.ok) {
     const outcome = await errorOutcome(res);
     noteReachability(outcome.reached);
-    throw new ApiError(outcome.message, res.status, outcome.details);
+    throw new ApiError(outcome.message, res.status, outcome.details, outcome.code);
   }
   noteReachability(true);
   return res;

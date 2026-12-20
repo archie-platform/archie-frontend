@@ -26,6 +26,8 @@ test("describeError turns a failure into operator copy", async () => {
     { name: "dropped connection", err: dropped, want: errors.common.network },
     { name: "expired session", err: new ApiError("unauthorized", 401), want: errors.common.sessionExpired },
     { name: "server reason", err: new ApiError("task is not awaiting approval", 409), want: "task is not awaiting approval" },
+    { name: "known code maps to catalogue", err: new ApiError("raw server text", 409, undefined, "https://archie.platform/errors/conflict"), want: errors.codes["https://archie.platform/errors/conflict"] },
+    { name: "unknown code falls back to server reason", err: new ApiError("task is not awaiting approval", 409, undefined, "https://archie.platform/errors/unknown-code"), want: "task is not awaiting approval" },
     { name: "plain object", err: { code: 1 }, want: fallback },
     { name: "empty message", err: new Error(""), want: fallback },
   ];
@@ -44,6 +46,9 @@ test("a status with no reason reads as a restart, not as a code", async () => {
     { name: "proxy 504", status: 504, want: errors.common.restarting, reached: false },
     { name: "server reason", status: 409, type: "text/plain", body: "task is not awaiting approval\n", want: "task is not awaiting approval", reached: true },
     { name: "problem detail", status: 422, type: "application/problem+json", body: JSON.stringify({ detail: "alias is not a model" }), want: "alias is not a model", reached: true },
+    { name: "problem with known code maps to catalogue", status: 409, type: "application/problem+json", body: JSON.stringify({ detail: "raw server text", type: "https://archie.platform/errors/conflict" }), want: errors.codes["https://archie.platform/errors/conflict"], reached: true },
+    { name: "problem with unknown code falls back to detail", status: 409, type: "application/problem+json", body: JSON.stringify({ detail: "task is not awaiting approval", type: "https://archie.platform/errors/unknown" }), want: "task is not awaiting approval", reached: true },
+    { name: "problem with about:blank type uses detail", status: 422, type: "application/problem+json", body: JSON.stringify({ detail: "alias is not a model", type: "about:blank" }), want: "alias is not a model", reached: true },
     { name: "unexplained refusal", status: 500, want: errors.common.noReason(500), reached: true },
   ];
   try {

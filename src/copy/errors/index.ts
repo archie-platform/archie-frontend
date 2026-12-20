@@ -6,6 +6,7 @@ import { app } from "./app.ts";
 import { base } from "./base.ts";
 import { channels } from "./channels.ts";
 import { chat } from "./chat.ts";
+import { codes } from "./codes.ts";
 import { common } from "./common.ts";
 import { components } from "./components.ts";
 import { dashboard } from "./dashboard.ts";
@@ -21,6 +22,7 @@ export const errors = {
   base,
   channels,
   chat,
+  codes,
   common,
   components,
   dashboard,
