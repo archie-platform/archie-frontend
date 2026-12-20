@@ -7,6 +7,7 @@ import {
   blackoutInput,
   blackoutIso,
   recurrenceCount,
+  sandboxAgentsCount,
   toDraft,
   toPayload,
 } from "../src/pages/org/approvals/lib/settings.ts";
@@ -81,6 +82,20 @@ test("the new bounds clamp to what the server accepts", () => {
   for (const [typed, want] of [[1, 2], [2, 2], [200, 200], [500, 200]] as const) {
     assert.equal(attemptsCount(typed), want, `attempts ${String(typed)}`);
   }
+  for (const [typed, want] of [[0, 1], [1, 1], [4, 4], [64, 64], [65, 64], [NaN, 1]] as const) {
+    assert.equal(sandboxAgentsCount(typed), want, `sandbox agents ${String(typed)}`);
+  }
+});
+
+// Guards #132: sandbox_agents_per_run is part of the organisation settings but
+// had no control on the approvals page, so the PUT was rejected when the field
+// was absent from the save.
+test("the draft carries sandbox agents per run and the save sends it", () => {
+  const settings = { ...saved, sandbox_agents_per_run: 8 } as never;
+  const draft = toDraft(settings);
+  assert.equal(draft.sandbox_agents_per_run, 8);
+  const body = toPayload(settings, { ...draft, sandbox_agents_per_run: 12 });
+  assert.equal(body.sandbox_agents_per_run, 12);
 });
 
 test("blackout times round-trip between the wire instant and the datetime input", () => {
