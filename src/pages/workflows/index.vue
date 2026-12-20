@@ -78,7 +78,7 @@ const actionError = ref("");
 async function copy(row: WorkflowRow): Promise<void> {
   try {
     actionError.value = "";
-    const taken = new Set([...(await api.workflowSummaries()).map((w) => w.name), ...(await api.workflowDrafts()).map((d) => d.name)]);
+    const taken = new Set([...(await api.workflowSummaries()).map((w) => w.name), ...(await api.workflowDrafts()).drafts.map((d) => d.name)]);
     let next = `${row.name}-copy`;
     for (let n = 2; taken.has(next); n++) next = `${row.name}-copy-${n}`;
     const draft = await api.workflowDraft(row.id);

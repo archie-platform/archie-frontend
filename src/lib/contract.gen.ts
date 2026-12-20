@@ -3055,7 +3055,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List every workflow's unpublished draft */
+        /** List workflow draft summaries, without their documents */
         get: operations["list-workflow-drafts"];
         put?: never;
         post?: never;
@@ -5699,6 +5699,17 @@ export interface components {
             rejudged?: components["schemas"]["JudgementDecision"];
             stop?: string;
         };
+        RunsDraftSummaryView: {
+            /** Format: int64 */
+            base_version: number;
+            name: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            updated_at: string;
+            updated_by: string;
+            workflow_id: string;
+        };
         RunsDraftView: {
             /** Format: int64 */
             base_version: number;
@@ -5710,6 +5721,10 @@ export interface components {
             updated_at: string;
             updated_by: string;
             workflow_id: string;
+        };
+        RunsDraftsBody: {
+            drafts: components["schemas"]["RunsDraftSummaryView"][] | null;
+            more: boolean;
         };
         RunsDryAction: {
             action: string;
@@ -13538,7 +13553,12 @@ export interface operations {
     };
     "list-workflow-drafts": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description How many drafts to return */
+                limit?: number;
+                /** @description How many drafts to skip */
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13551,7 +13571,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunsDraftView"][] | null;
+                    "application/json": components["schemas"]["RunsDraftsBody"];
                 };
             };
             /** @description Error */

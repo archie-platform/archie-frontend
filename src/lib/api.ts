@@ -353,7 +353,8 @@ export const api = {
     request<WorkflowVersion>(`/api/workflows/${encodeURIComponent(id)}/enabled`, { method: "PUT", body: { enabled } }),
   runWorkflow: (id: string, input?: Record<string, unknown>) =>
     request<Run>(`/api/workflows/${encodeURIComponent(id)}/runs`, { method: "POST", body: { input } }),
-  workflowDrafts: () => request<WorkflowDraft[]>("/api/workflow-drafts"),
+  workflowDrafts: (limit = 200, offset = 0) =>
+    request<WorkflowDraftsBody>("/api/workflow-drafts" + qs({ limit, offset })),
   /** A workflow's draft, or null when it has none. */
   workflowDraft: async (id: string) => {
     try {
@@ -1169,6 +1170,23 @@ export interface WorkflowDraft {
   revision: number;
   updated_by: string;
   updated_at: string;
+}
+
+/** A draft summary without its document, as the list returns it. */
+export interface WorkflowDraftSummary {
+  workflow_id: string;
+  name: string;
+  /** The published version it began from, 0 for a workflow not yet published. */
+  base_version: number;
+  revision: number;
+  updated_by: string;
+  updated_at: string;
+}
+
+/** A page of draft summaries and whether more follow. */
+export interface WorkflowDraftsBody {
+  drafts: WorkflowDraftSummary[];
+  more: boolean;
 }
 
 export interface WorkflowStats {
