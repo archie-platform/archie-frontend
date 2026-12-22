@@ -1,6 +1,28 @@
-import type { GrammarState, HighlighterCore } from 'shiki/core'
+import type { GrammarState, HighlighterCore, LanguageRegistration } from 'shiki/core'
 import { createHighlighterCore } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
+
+const cedarGrammar: LanguageRegistration = {
+  name: 'cedar',
+  scopeName: 'source.cedar',
+  repository: {},
+  patterns: [
+    { name: 'comment.line.double-slash.cedar', match: '//.*$' },
+    {
+      name: 'string.quoted.double.cedar',
+      begin: '"',
+      end: '"',
+      patterns: [{ name: 'constant.character.escape.cedar', match: '\\\\.' }],
+    },
+    { name: 'constant.numeric.cedar', match: '\\b[0-9]+\\b' },
+    { name: 'keyword.control.cedar', match: '\\b(permit|forbid|when|unless|if|then|else)\\b' },
+    { name: 'keyword.operator.word.cedar', match: '\\b(in|like|has|is|contains|containsAll|containsAny)\\b' },
+    { name: 'constant.language.cedar', match: '\\b(true|false)\\b' },
+    { name: 'variable.language.cedar', match: '\\b(principal|action|resource|context)\\b' },
+    { name: 'entity.name.type.cedar', match: '\\b[A-Z][A-Za-z0-9_]*::' },
+    { name: 'keyword.operator.cedar', match: '(==|!=|<=|>=|&&|\\|\\||::|[<>!])' },
+  ],
+}
 
 export interface HighlightedToken {
   content: string
@@ -54,7 +76,7 @@ function getHighlighter() {
 function getLanguage(language: string) {
   const name = language.toLowerCase()
 
-  if (name === 'ansi')
+  if (name === 'ansi' || name === 'cedar')
     return name
 
   if (name in languages)
@@ -73,8 +95,10 @@ export async function loadHighlighter(language: string) {
 
   const shiki = await getHighlighter()
 
-  if (lang !== 'ansi' && !shiki.getLoadedLanguages().includes(lang))
+  if (lang !== 'ansi' && lang !== 'cedar' && !shiki.getLoadedLanguages().includes(lang))
     await shiki.loadLanguage(languages[lang])
+  else if (lang === 'cedar' && !shiki.getLoadedLanguages().includes('cedar'))
+    await shiki.loadLanguage(cedarGrammar)
 
   return {
     // Returns the tokens of each line, and the grammar state after the last

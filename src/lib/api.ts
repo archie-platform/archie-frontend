@@ -446,6 +446,8 @@ export const api = {
   actionType: (id: string) => request<ActionTypeDetail>(`/api/action-types/${encodeURIComponent(id)}`),
   resetActionType: (id: string) =>
     request<ActionType>(`/api/action-types/${encodeURIComponent(id)}/reset`, { method: "POST" }),
+  setActionTypeLevel: (id: string, level: string) =>
+    request<ActionType>(`/api/action-types/${encodeURIComponent(id)}/level`, { method: "PUT", body: { level } }),
  recoveryCode: () => request<{code:string}>("/api/account/recovery",{method:"POST",body:{}}),
  recoverAccount: (email:string,code:string,password:string) => request<void>("/api/auth/recover",{method:"POST",body:{email,code,password},parse:false}),
  authStatus: <T = unknown>() => request<T>("/api/auth/status"),
@@ -783,7 +785,9 @@ export interface Proposal {
   state: ProposalState;
   /** Who must approve: the owner, or a person with authority over policies. */
   needs: "owner" | "authority";
+  required_role?: string;
   can_approve?: boolean;
+  current_policy?: string;
   title: string;
   summary: string;
   evidence: unknown;
@@ -1337,6 +1341,7 @@ export interface ActionType {
   level: string;
   default: string;
   count: number;
+  threshold?: number;
   decisions: number;
   last_decided_at?: string;
   tightened_at?: string;

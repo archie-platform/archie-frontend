@@ -244,6 +244,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/action-types/{id}/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set an action type's autonomy level directly */
+        put: operations["set-action-type-level"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/action-types/{id}/reset": {
         parameters: {
             query?: never;
@@ -5164,6 +5181,8 @@ export interface components {
             reset_at?: string | null;
             resets: components["schemas"]["JudgementResetView"][] | null;
             target_kind: string;
+            /** Format: int64 */
+            threshold?: number;
             /** Format: date-time */
             tightened_at?: string | null;
             tightened_because?: string;
@@ -5184,6 +5203,8 @@ export interface components {
             /** Format: date-time */
             reset_at?: string | null;
             target_kind: string;
+            /** Format: int64 */
+            threshold?: number;
             /** Format: date-time */
             tightened_at?: string | null;
             tightened_because?: string;
@@ -5460,6 +5481,7 @@ export interface components {
             change?: unknown;
             /** Format: date-time */
             created_at: string;
+            current_policy?: string;
             evidence: unknown;
             id: string;
             /** @enum {string} */
@@ -5470,6 +5492,7 @@ export interface components {
             proposed_by_id: string;
             /** Format: date-time */
             published_at?: string | null;
+            required_role?: string;
             run_id?: string;
             /** @enum {string} */
             state: "pending" | "approved" | "rejected" | "published" | "superseded" | "withdrawn";
@@ -6071,6 +6094,10 @@ export interface components {
         };
         SetEnabledInputBody: {
             enabled: boolean;
+        };
+        SetLevelInputBody: {
+            /** @enum {string} */
+            level: "act_quietly" | "act_and_tell" | "propose_and_wait" | "escalate" | "never";
         };
         SetMemberInputBody: {
             /** @description The role to hold */
@@ -6735,6 +6762,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JudgementActionTypeDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-action-type-level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLevelInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JudgementActionTypeView"];
                 };
             };
             /** @description Error */
