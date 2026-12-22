@@ -169,7 +169,7 @@ watch(() => accounts.status?.user, (user) => {
           </AlertDescription>
         </Alert>
         <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
-          :class="canvasLayout ? 'max-md:flex max-md:min-h-0 max-md:flex-col' : 'mx-auto max-w-7xl'">
+          :class="canvasLayout ? 'max-md:flex max-md:min-h-0 max-md:flex-col' : 'max-w-7xl'">
           <!--
             Keyed on the path and its parameters but not the query: a query-only
             change is an entry state, so the page keeps the operator's filters,
