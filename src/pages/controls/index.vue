@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { storeToRefs } from "pinia";
 
 import PageHeader from "@/base/PageHeader.vue";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ChatTools from "@/controls/ChatTools.vue";
 import PolicyText from "@/controls/PolicyText.vue";
 import { useSessionStore } from "@/stores/session";
@@ -27,14 +28,28 @@ definePage({
 const session = useSessionStore();
 const { sections } = storeToRefs(session);
 const chatAvailable = computed(() => sections.value?.chat !== false);
+const activeTab = ref("policies");
 </script>
 
 <template>
   <div>
     <PageHeader title="Controls" />
-    <PolicyText kind="hard-rules" title="Hard rules" />
-    <PolicyText kind="change-request" title="Change-request rules" />
-    <PolicyText kind="basic" title="Basic policy" />
-    <ChatTools v-if="chatAvailable" />
+    <Tabs v-model="activeTab" class="space-y-4">
+      <TabsList v-if="chatAvailable" variant="line">
+        <TabsTrigger value="policies">Policies</TabsTrigger>
+        <TabsTrigger value="chat-tools">Chat tools</TabsTrigger>
+      </TabsList>
+      <TabsContent value="policies" class="space-y-4">
+        <p class="text-caption text-fg-muted">
+          Evaluation order: <span class="font-medium text-foreground">Hard rules → Guards → Change-request rules → Basic policy</span>
+        </p>
+        <PolicyText kind="hard-rules" title="Hard rules" />
+        <PolicyText kind="change-request" title="Change-request rules" />
+        <PolicyText kind="basic" title="Basic policy" />
+      </TabsContent>
+      <TabsContent v-if="chatAvailable" value="chat-tools">
+        <ChatTools />
+      </TabsContent>
+    </Tabs>
   </div>
 </template>
