@@ -54,7 +54,7 @@ const details = computed(() => {
   if (!p) return [];
   return [
     { label: "Kind", value: kindLabel(p.kind) },
-    { label: "Approval", value: p.needs === "authority" ? "A person with authority over policies" : "The owner" },
+    { label: "Approval", value: p.needs === "authority" ? "Policy authority" : "Owner" },
     ...(p.target_id ? [{ label: "Target", value: `${p.target_kind} ${p.target_id}` }] : []),
     { label: "Proposed by", value: p.proposed_by_id, userReference: true },
     ...(p.answered_by_id ? [{ label: p.state === "rejected" ? "Rejected by" : "Approved by", value: p.answered_by_id, userReference: true }] : []),
