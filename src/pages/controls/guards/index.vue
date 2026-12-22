@@ -82,8 +82,8 @@ const guardColumns: DataTableColumn<Guard>[] = [
 <template>
   <div>
     <PageHeader title="Guards">
-      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'guards' } }">Manage</RouterLink></Button>
-      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/marketplace', query: { kind: 'guards' } }">Browse</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'guards' } }">Packages</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/marketplace', query: { kind: 'guards' } }">Marketplace</RouterLink></Button>
       <ListFilter label="Filter guards" :fields="fields" example="state=running" />
     </PageHeader>
     <ActionError v-if="overrideError" :message="overrideError" class="mb-4" />
@@ -108,7 +108,7 @@ const guardColumns: DataTableColumn<Guard>[] = [
         </template>
       </template>
       <template #cell-mode="{ row }">
-        <Badge :variant="row.advisory ? 'idle' : 'ok'" :title="row.latest?.advisory_reason || undefined">{{ row.advisory ? "Advisory" : "Enforcing" }}</Badge>
+        <Badge :variant="row.advisory ? 'idle' : 'info'" :title="row.latest?.advisory_reason || undefined">{{ row.advisory ? "Advisory" : "Enforcing" }}</Badge>
       </template>
       <template #cell-status="{ row }">
         <Badge :variant="statusKind(row)" :title="row.error || undefined">{{ statusOf(row).label }}</Badge>

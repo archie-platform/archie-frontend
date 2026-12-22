@@ -50,7 +50,6 @@ const statusShown = computed(() => {
   return { label: known?.label ?? g.status, kind: statusKindOf(known?.tone ?? "idle") };
 });
 const statusLabel = computed(() => statusShown.value.label);
-const statusVariant = computed(() => statusShown.value.kind);
 
 const details = computed(() => {
   const g = guard.value;
@@ -99,13 +98,6 @@ const settingsEntries = computed(() => {
       <EmptyHeader><EmptyTitle>Guard not found</EmptyTitle></EmptyHeader>
     </Empty>
     <div v-else class="space-y-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <Badge :variant="guard.advisory ? 'idle' : 'ok'" :title="guard.latest?.advisory_reason || undefined">{{ guard.advisory ? "Advisory" : "Enforcing" }}</Badge>
-        <Badge :variant="statusVariant">{{ statusLabel }}</Badge>
-        <Badge v-if="guard.built_in" variant="outline">Built-in</Badge>
-        <Badge v-if="guard.scope" variant="outline">{{ scopeLabel(guard.scope) }}</Badge>
-      </div>
-
       <Alert v-if="guard.error" variant="destructive">
         <AlertDescription>{{ guard.error }}</AlertDescription>
       </Alert>
