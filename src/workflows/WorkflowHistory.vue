@@ -75,8 +75,10 @@ const CHANGE_VARIANTS = { added: "default", edited: "secondary", removed: "destr
     <div v-if="revision" class="text-caption text-fg-muted md:hidden"><UserReference :id="revision.actor" fallback="unknown" /></div>
     <div class="flex min-h-0 flex-col gap-2">
       <div v-if="revision" class="flex items-center gap-2 max-md:flex-wrap">
-        <span class="text-caption text-fg-muted">Comparing against <span class="font-mono">v{{ revision.version }}</span></span>
+        <span v-if="revisions.length === 1" class="text-caption text-fg-muted">Initial version (<span class="font-mono">v{{ revision.version }}</span>)</span>
+        <span v-else class="text-caption text-fg-muted">Comparing against <span class="font-mono">v{{ revision.version }}</span></span>
         <Button
+          v-if="revisions.length > 1"
           type="button"
           size="sm"
           variant="outline"
@@ -89,7 +91,7 @@ const CHANGE_VARIANTS = { added: "default", edited: "secondary", removed: "destr
         </Button>
       </div>
       <Empty v-if="revision && then === null"><EmptyHeader><EmptyTitle>Workflow removed in this revision.</EmptyTitle></EmptyHeader></Empty>
-      <WorkflowScript v-else v-model="current" :against="then" :readonly="locked" class="flex-1" />
+      <WorkflowScript v-else v-model="current" :against="revisions.length > 1 ? then : null" :readonly="locked" class="flex-1" />
     </div>
   </div>
 </template>
