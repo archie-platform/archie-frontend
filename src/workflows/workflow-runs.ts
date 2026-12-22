@@ -3,6 +3,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from "vue"
 import { api, describeError, type Run, type RunStage, type RunTrail } from "@/lib/api";
 import { errors } from "@/copy/errors";
 import { keepRows, keepValue } from "@/lib/keep-unchanged";
+import { LIST_PAGE_SIZE } from "@/lib/page-sizes";
 import { useLiveResource } from "@/stores/session";
 
 /** A run of one workflow, as the run picker and the Runs view list it. */
@@ -36,8 +37,6 @@ export interface StageRun {
 function going(state: string): boolean {
   return ["queued", "running", "waiting", "waiting_approval"].includes(state);
 }
-
-const RECENT_RUNS = 50;
 
 const STAGE_STATUS: Record<RunStage["state"], string> = {
   pending: "pending",
@@ -107,7 +106,7 @@ export function useWorkflowRuns(workflow: Ref<string>) {
     const request = ++requestNumber;
     loading.value = true;
     try {
-      const page = requested ? await api.runs(RECENT_RUNS, requested) : [];
+      const page = requested ? await api.runs(LIST_PAGE_SIZE, requested) : [];
       if (workflow.value !== requested || request !== requestNumber) return;
       const own = page.map(workflowRun);
       listed.value = keepRows(listed.value, own);

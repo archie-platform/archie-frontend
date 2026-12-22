@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api, describeError, type EventRecord } from "@/lib/api";
 import { errors } from "@/copy/errors";
+import { LIST_PAGE_SIZE_DENSE } from "@/lib/page-sizes";
 import { usePoll, useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 import EventDetail from "@/pages/events/components/EventDetail.vue";
@@ -31,7 +32,6 @@ const sources = useRead(() => api.eventSources());
 // The list is a page at a time, newest first. The server says whether older
 // events match beyond the page, never how many, so the count is what has been
 // loaded and the wording says which fact it is.
-const PAGE = 100;
 const events = ref<EventRecord[]>([]);
 const more = ref(false);
 const loading = ref(false);
@@ -47,7 +47,7 @@ async function load(next = false): Promise<void> {
   loading.value = true;
   try {
     const body = await api.events({
-      limit: PAGE,
+      limit: LIST_PAGE_SIZE_DENSE,
       offset: next ? events.value.length : 0,
       source_id: source.value === ALL ? undefined : source.value,
       declared_event_type: declaredEventType.value.trim() || undefined,

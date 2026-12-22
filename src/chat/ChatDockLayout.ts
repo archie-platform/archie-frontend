@@ -31,7 +31,7 @@ export const MIN_W = 320;
 export const MIN_H = 280;
 export const MAX_W = 720;
 /** The minimised bar is at least this wide, screen permitting. */
-export const BAR_W = 640;
+const BAR_W = 640;
 /** Margin kept between a floating window and the viewport edge. */
 export const INSET = 8;
 /** Pointer distance from a side edge that offers the snap preview. */

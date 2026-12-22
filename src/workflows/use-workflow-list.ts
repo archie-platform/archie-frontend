@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch, type Ref } from "vue";
 
 import { errors } from "@/copy/errors";
 import { api, describeError, type Trigger, type WorkflowInputSpec, type WorkflowSummary } from "@/lib/api";
+import { LIST_PAGE_SIZE } from "@/lib/page-sizes";
 import { usePoll, useRead } from "@/lib/use-read";
 import { useLiveResource } from "@/stores/session";
 
@@ -45,8 +46,6 @@ export function byActivity(a: WorkflowRow, b: WorkflowRow): number {
   return time(b.last?.created_at) - time(a.last?.created_at) || a.name.localeCompare(b.name);
 }
 
-const PAGE = 50;
-
 /** The workflows, published or only drafted, with what starts each and how its
  * runs went. The counts come from the server, which counts every run. The
  * server filters the published list, so a filter narrows that. */
@@ -67,7 +66,7 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
     try {
       const body = await api.workflowList({
         sys_query: filter.value,
-        limit: PAGE,
+        limit: LIST_PAGE_SIZE,
         offset: next ? published.value.length : 0,
       });
       if (mine !== attempt) return;
