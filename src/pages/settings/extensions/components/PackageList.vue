@@ -2,6 +2,7 @@
 import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
 
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { ReadError } from "@/components/ui/read-error";
@@ -149,7 +150,20 @@ async function remove(): Promise<void> {
             <DropdownMenuItem class="text-danger" @select="removing = row">Remove</DropdownMenuItem>
           </MoreMenu>
         </template>
-        <template #empty><Empty><EmptyHeader><EmptyTitle>No {{ noun }}s</EmptyTitle></EmptyHeader></Empty></template>
+        <template #empty>
+          <Empty v-if="kind === 'guards'">
+            <EmptyHeader>
+              <EmptyTitle>No third-party guard packages installed.</EmptyTitle>
+              <EmptyDescription>Built-in guards remain active.</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button as-child variant="outline" size="sm">
+                <RouterLink :to="{ path: '/settings/extensions/marketplace', query: { kind: 'guards' } }">Browse Marketplace</RouterLink>
+              </Button>
+            </EmptyContent>
+          </Empty>
+          <Empty v-else><EmptyHeader><EmptyTitle>No {{ noun }}s</EmptyTitle></EmptyHeader></Empty>
+        </template>
       </DataTable>
     </template>
 

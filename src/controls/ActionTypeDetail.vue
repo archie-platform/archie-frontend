@@ -3,6 +3,7 @@ import UserReference from "@/org/UserReference.vue";
 import { onMounted } from "vue";
 import { RouterLink } from "vue-router";
 
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { ReadError } from "@/components/ui/read-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
@@ -34,6 +35,8 @@ onMounted(reload);
         <template v-if="h.run_id"><span class="mx-1">·</span><RouterLink class="underline" :to="`/runs/${h.run_id}`">run</RouterLink></template>
       </li>
     </ul>
-    <p v-if="!data.autonomy_proposals?.length && !data.resets?.length && !data.history?.length" class="text-fg-muted">No decisions yet.</p>
+    <Empty v-if="!data.autonomy_proposals?.length && !data.resets?.length && !data.history?.length">
+      <EmptyHeader><EmptyTitle>No decisions yet</EmptyTitle></EmptyHeader>
+    </Empty>
   </div>
 </template>

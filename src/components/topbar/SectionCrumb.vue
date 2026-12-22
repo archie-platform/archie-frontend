@@ -54,7 +54,6 @@ const hover = useHoverOpen();
     <DropdownMenuTrigger v-else as-child>
       <Button variant="ghost" size="sm" class="gap-1 px-2" aria-label="Sections" @pointerenter="hover.enterTrigger" @pointerleave="hover.leaveTrigger">
         <span>{{ current?.label ?? route.meta.label ?? "Sections" }}</span>
-        <Badge v-if="activePath !== '/' && attention.count" variant="warn" class="tabular-nums" :aria-label="`${attention.count} need attention`">{{ attention.count }}</Badge>
         <ChevronDown class="size-4" aria-hidden="true" />
       </Button>
     </DropdownMenuTrigger>

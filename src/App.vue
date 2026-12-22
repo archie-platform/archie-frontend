@@ -44,13 +44,15 @@ const sectionLink = computed(() =>
     ? route.meta.navPath
     : undefined,
 );
+const inExtensionsRoute = computed(() => route.path.startsWith("/settings/extensions"));
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const detailCrumb = computed(() => {
   if (route.meta.nav !== false || !("id" in route.params) || !route.params.id) return "";
-  // The record's own name when the page named it, else the address. A run's
-  // truncated id is all a run has, and its page title carries the workflow.
+  // The record's own name when the page named it, else a truncated UUID when
+  // the route param is a raw UUID.
   if (detailName.value) return detailName.value;
   const id = String(route.params.id);
-  return route.name === "run" ? id.slice(0, 8) : id;
+  return route.name === "run" || UUID_RE.test(id) ? id.slice(0, 8) : id;
 });
 // The redirect below must not run during the router's first navigation: route
 // is still the start location then, so a deep link would be replaced by the
@@ -133,10 +135,19 @@ watch(() => accounts.status?.user, (user) => {
               <BreadcrumbSeparator class="max-sm:hidden" />
               <BreadcrumbItem class="max-sm:hidden"><OrgCrumb /></BreadcrumbItem>
               <BreadcrumbSeparator />
-              <BreadcrumbItem><SectionCrumb :hidden="hidden" :link="sectionLink" /></BreadcrumbItem>
-              <template v-if="detailCrumb">
+              <template v-if="inExtensionsRoute">
+                <BreadcrumbItem>
+                  <Button as-child variant="ghost" size="sm" class="px-2"><RouterLink to="/settings/extensions">Extensions</RouterLink></Button>
+                </BreadcrumbItem>
                 <BreadcrumbSeparator class="max-md:hidden" />
-                <BreadcrumbItem class="min-w-0 max-md:hidden"><BreadcrumbPage class="truncate" :class="route.name === 'run' && 'font-mono'">{{ detailCrumb }}</BreadcrumbPage></BreadcrumbItem>
+                <BreadcrumbItem class="min-w-0 max-md:hidden"><BreadcrumbPage class="truncate">{{ route.meta.label }}</BreadcrumbPage></BreadcrumbItem>
+              </template>
+              <template v-else>
+                <BreadcrumbItem><SectionCrumb :hidden="hidden" :link="sectionLink" /></BreadcrumbItem>
+                <template v-if="detailCrumb">
+                  <BreadcrumbSeparator class="max-md:hidden" />
+                  <BreadcrumbItem class="min-w-0 max-md:hidden"><BreadcrumbPage class="truncate" :class="route.name === 'run' && 'font-mono'">{{ detailCrumb }}</BreadcrumbPage></BreadcrumbItem>
+                </template>
               </template>
             </BreadcrumbList>
           </Breadcrumb>
@@ -158,7 +169,7 @@ watch(() => accounts.status?.user, (user) => {
           </AlertDescription>
         </Alert>
         <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
-          :class="canvasLayout && 'max-md:flex max-md:min-h-0 max-md:flex-col'">
+          :class="canvasLayout ? 'max-md:flex max-md:min-h-0 max-md:flex-col' : 'mx-auto max-w-7xl'">
           <!--
             Keyed on the path and its parameters but not the query: a query-only
             change is an entry state, so the page keeps the operator's filters,

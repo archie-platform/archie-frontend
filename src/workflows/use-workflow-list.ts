@@ -8,6 +8,7 @@ import { useLiveResource } from "@/stores/session";
 export interface WorkflowRow {
   id: string;
   name: string;
+  description?: string;
   /** The published version; 0 for a workflow with only a draft. */
   version: number;
   inputs?: Record<string, WorkflowInputSpec>;
@@ -124,7 +125,7 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
       };
     };
     const publishedRows = published.value.map((w) =>
-      row(w.id, w.name, { version: w.version, inputs: w.inputs, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
+      row(w.id, w.name, { description: w.description, version: w.version, inputs: w.inputs, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
     );
     const known = new Set(publishedRows.map((r) => r.id));
     // The server filters published workflows only, so a draft with no version

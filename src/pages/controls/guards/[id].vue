@@ -6,6 +6,7 @@ import PageHeader from "@/base/PageHeader.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CodeBlockCopyButton } from "@/components/ui/code-block";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { MetadataList } from "@/components/ui/metadata-list";
 import { ReadError } from "@/components/ui/read-error";
@@ -13,6 +14,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { api } from "@/lib/api";
+import { useDetailName } from "@/lib/detail-name";
 import { scopeLabel } from "@/lib/scope";
 import { statusKindOf } from "@/lib/status";
 import { useRead } from "@/lib/use-read";
@@ -37,6 +39,7 @@ const guard = computed(() => {
   const list = data.value?.items ?? [];
   return list.find((j) => j.installation_id === id.value || j.name === id.value) ?? null;
 });
+useDetailName(() => guard.value?.name);
 
 /** The server names a guard's status and what to show for it, so the page
  * shows its label rather than deriving one of its own. */
@@ -52,15 +55,16 @@ const statusVariant = computed(() => statusShown.value.kind);
 const details = computed(() => {
   const g = guard.value;
   if (!g) return [];
+  const showVersion = !!g.version && g.version !== "(devel)";
   return [
     { label: "Kind", value: g.built_in ? "Built-in" : "Extension" },
     { label: "Mode", value: g.advisory ? "Advisory" : "Enforcing" },
     { label: "Status", value: statusLabel.value },
     ...(g.package ? [{ label: "Package", value: g.package, mono: true }] : []),
-    ...(g.version ? [{ label: "Version", value: g.version, mono: true }] : []),
+    ...(showVersion ? [{ label: "Version", value: g.version, mono: true }] : []),
     ...(g.scope ? [{ label: "Scope", value: scopeLabel(g.scope) }] : []),
     ...(g.installation_id ? [{ label: "Installation", value: g.installation_id, mono: true }] : []),
-    ...(g.digest ? [{ label: "Digest", value: g.digest, mono: true }] : []),
+    ...(g.digest ? [{ label: "Digest", value: g.digest, mono: true, copy: true }] : []),
   ];
 });
 
@@ -107,7 +111,15 @@ const settingsEntries = computed(() => {
       </Alert>
 
       <Section title="Details">
-        <MetadataList :rows="details" />
+        <MetadataList :rows="details">
+          <template #value="{ row }">
+            <span v-if="row.copy && row.value" class="flex items-center gap-1.5">
+              <span class="min-w-0 [overflow-wrap:anywhere]">{{ row.value }}</span>
+              <CodeBlockCopyButton :value="row.value" class="size-6 shrink-0" />
+            </span>
+            <template v-else>{{ row.value }}</template>
+          </template>
+        </MetadataList>
       </Section>
 
       <Section title="Last evaluation">

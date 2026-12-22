@@ -72,10 +72,10 @@ async function override(g: Guard, scope: "org" | "person", off: boolean): Promis
 }
 
 const guardColumns: DataTableColumn<Guard>[] = [
-  { id: "name", label: "Guard", fixed: true, width: "auto", sort: (j) => j.name },
+  { id: "name", label: "Guard", fixed: true, width: "20rem", sort: (j) => j.name },
   { id: "mode", label: "Mode", fixed: true, width: "8rem" },
   { id: "status", label: "Status", hide: "sm", width: "8rem" },
-  { id: "latest", label: "Last evaluation", hide: "md", width: "24rem" },
+  { id: "latest", label: "Last evaluation", hide: "md", width: "auto" },
 ];
 </script>
 

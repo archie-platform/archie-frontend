@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ActionTypeDetail from "@/controls/ActionTypeDetail.vue";
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
+import { useDetailName } from "@/lib/detail-name";
 import { useRead } from "@/lib/use-read";
 import { stateLabel } from "@/runs/state";
 
@@ -32,6 +33,7 @@ const id = computed(() => String(route.params.id));
 const { data, error, reload } = useRead(() => api.actionType(id.value));
 onMounted(() => void reload());
 watch(id, () => void reload());
+useDetailName(() => (data.value ? `${data.value.connector}.${data.value.action}` : undefined));
 
 const details = computed(() => {
   const c = data.value;

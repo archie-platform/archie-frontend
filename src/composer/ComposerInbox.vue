@@ -54,7 +54,10 @@ onBeforeUnmount(stopComposer);
       </Button>
     </PopoverTrigger>
     <PopoverContent align="end" class="w-80 p-0 sm:w-96">
-      <div class="border-b border-border px-3 py-2 text-label font-medium">Notifications</div>
+      <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <span class="text-label font-medium">Notifications</span>
+        <Button v-if="messages.length" variant="ghost" size="xs" :disabled="!unread" @click="markSeen">Mark all read</Button>
+      </div>
       <div class="max-h-96 overflow-y-auto p-1">
         <div v-if="loading && !messages.length" class="flex flex-col gap-2 p-2">
           <Skeleton class="h-12 w-full" />
@@ -87,7 +90,7 @@ onBeforeUnmount(stopComposer);
             </ItemContent>
             <ItemActions v-if="message.run_id">
               <Button as-child variant="outline" size="xs">
-                <RouterLink :to="`/runs/${message.run_id}`">Run</RouterLink>
+                <RouterLink :to="`/runs/${message.run_id}`">View</RouterLink>
               </Button>
             </ItemActions>
           </Item>
