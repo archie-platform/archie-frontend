@@ -100,7 +100,7 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
 
   const rows = computed<WorkflowRow[]>(() => {
     const counted = new Map((stats.data.value ?? []).map((s) => [s.workflow_id, s]));
-    const held = new Set((drafts.data.value ?? []).map((d) => d.workflow_id));
+    const held = new Set((drafts.data.value?.drafts ?? []).map((d) => d.workflow_id));
     const row = (id: string, name: string, own: Partial<WorkflowRow>): WorkflowRow => {
       const s = counted.get(id);
       return {
@@ -130,7 +130,7 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
     const known = new Set(publishedRows.map((r) => r.id));
     // The server filters published workflows only, so a draft with no version
     // is left out of a filtered list rather than shown unfiltered.
-    const drafted = (drafts.data.value ?? [])
+    const drafted = (drafts.data.value?.drafts ?? [])
       .filter((d) => !d.base_version && !known.has(d.workflow_id) && !filter.value)
       .map((d) => row(d.workflow_id, d.name, { published: d.updated_at, by: d.updated_by }));
     return [...publishedRows, ...drafted].sort(byActivity);
