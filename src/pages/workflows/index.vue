@@ -78,7 +78,7 @@ const actionError = ref("");
 async function copy(row: WorkflowRow): Promise<void> {
   try {
     actionError.value = "";
-    const taken = new Set([...(await api.workflowSummaries()).map((w) => w.name), ...(await api.workflowDrafts()).map((d) => d.name)]);
+    const taken = new Set([...(await api.workflowSummaries()).map((w) => w.name), ...(await api.workflowDrafts()).drafts.map((d) => d.name)]);
     let next = `${row.name}-copy`;
     for (let n = 2; taken.has(next); n++) next = `${row.name}-copy-${n}`;
     const draft = await api.workflowDraft(row.id);
@@ -167,9 +167,12 @@ async function create(): Promise<void> {
       storage-key="workflows"
     >
       <template #cell-workflow="{ row }">
-        <span class="font-medium">{{ row.name }}</span>
-        <span class="ml-1.5 text-caption text-fg-subtle">{{ versionLabel(row) }}</span>
-        <Badge v-if="row.draft" variant="outline" class="ml-1.5">Draft</Badge>
+        <span class="block min-w-0">
+          <span class="font-medium">{{ row.name }}</span>
+          <span class="ml-1.5 text-caption text-fg-subtle">{{ versionLabel(row) }}</span>
+          <Badge v-if="row.draft" variant="outline" class="ml-1.5">Draft</Badge>
+          <span v-if="row.description" class="block truncate text-caption text-fg-muted">{{ row.description }}</span>
+        </span>
       </template>
       <template #cell-enabled="{ row }">
         <Switch v-if="row.version" size="sm" :model-value="row.enabled" :aria-label="`${row.name} enabled`" @click.stop @keydown.stop @update:model-value="setEnabled(row, $event)" />
@@ -213,6 +216,7 @@ async function create(): Promise<void> {
                 <Switch v-if="row.version" size="sm" class="ml-auto" :model-value="row.enabled" :aria-label="`${row.name} enabled`" @click.stop @update:model-value="setEnabled(row, $event)" />
                 <WorkflowRowActions :id="row.id" :name="row.name" :inputs="row.inputs" :published="!!row.version" :enabled="row.enabled" :class="row.version ? '' : 'ml-auto'" @runs="openRuns(row.name)" @duplicate="copy(row)" @delete="deleting = row" />
               </div>
+              <p v-if="row.description" class="truncate text-caption text-fg-muted">{{ row.description }}</p>
               <p class="flex min-w-0 items-center gap-1.5 text-caption text-fg-muted">
                 <span class="truncate">{{ startsText(row) || (triggersKnown ? "Manual" : "") }}</span>
                 <Badge v-if="startsMore(row).length" variant="secondary" :title="startsMore(row).join('\n')">+{{ startsMore(row).length }}</Badge>

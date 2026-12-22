@@ -196,6 +196,7 @@ const alone = computed(() => {
       <Badge v-if="data" :variant="stateTone(data.run.state)">{{ stateLabel(data.run.state) }}</Badge>
       <span v-if="data" class="text-caption text-fg-muted">Started <Timestamp :at="data.run.created_at" /></span>
       <Button v-if="data?.run.state === 'parked'" size="sm" :disabled="retrying" @click="retry">Retry</Button>
+      <Button v-else-if="data && ended(data.run.state)" variant="outline" size="sm" :disabled="retrying" @click="retry">Re-run</Button>
       <Button v-if="cancellable" variant="destructive" size="sm" :disabled="cancelling" @click="cancel">Cancel</Button>
     </PageHeader>
     <ReadError v-if="error && !data" :message="error" retry-label="Retry" @retry="reload" />

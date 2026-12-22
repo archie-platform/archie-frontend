@@ -60,11 +60,10 @@ const usesBadges = computed(() => {
 </script>
 
 <template>
-  <aside class="flex min-w-0 flex-col gap-3">
+  <aside class="flex min-w-0 flex-col gap-3 lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto">
     <Section v-if="definition" title="Published specification">
       <div class="space-y-3 text-label">
         <p v-if="dirty" class="text-caption text-fg-muted">Unpublished edits in draft; metadata updates on publish.</p>
-        <p v-if="definition.description" class="whitespace-pre-wrap text-fg-muted">{{ definition.description }}</p>
         <div class="flex flex-wrap items-center gap-2 text-caption">
           <span class="text-fg-muted">Repository</span>
           <Badge variant="outline" class="font-mono">{{ definition.repository || "required" }}</Badge>

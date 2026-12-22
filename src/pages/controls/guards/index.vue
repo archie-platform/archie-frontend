@@ -72,18 +72,18 @@ async function override(g: Guard, scope: "org" | "person", off: boolean): Promis
 }
 
 const guardColumns: DataTableColumn<Guard>[] = [
-  { id: "name", label: "Guard", fixed: true, width: "auto", sort: (j) => j.name },
+  { id: "name", label: "Guard", fixed: true, width: "20rem", sort: (j) => j.name },
   { id: "mode", label: "Mode", fixed: true, width: "8rem" },
   { id: "status", label: "Status", hide: "sm", width: "8rem" },
-  { id: "latest", label: "Last evaluation", hide: "md", width: "24rem" },
+  { id: "latest", label: "Last evaluation", hide: "md", width: "auto" },
 ];
 </script>
 
 <template>
   <div>
     <PageHeader title="Guards">
-      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'guards' } }">Manage</RouterLink></Button>
-      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/marketplace', query: { kind: 'guards' } }">Browse</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'guards' } }">Packages</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ path: '/settings/extensions/marketplace', query: { kind: 'guards' } }">Marketplace</RouterLink></Button>
       <ListFilter label="Filter guards" :fields="fields" example="state=running" />
     </PageHeader>
     <ActionError v-if="overrideError" :message="overrideError" class="mb-4" />
@@ -99,16 +99,19 @@ const guardColumns: DataTableColumn<Guard>[] = [
       storage-key="guards"
     >
       <template #cell-name="{ row }">
-        <span class="font-medium">{{ row.name }}</span>
-        <Badge v-if="row.built_in" variant="outline" class="ml-1.5">Built-in</Badge>
-        <template v-else>
-          <span v-if="row.version" class="ml-1 text-caption text-fg-subtle">{{ row.version }}</span>
-          <Badge v-if="row.scope" variant="outline" class="ml-1.5">{{ scopeLabel(row.scope) }}</Badge>
-          <Badge v-if="recordOf(row)?.overridden" variant="idle" class="ml-1.5">Switched off</Badge>
-        </template>
+        <span class="block min-w-0">
+          <span class="font-medium">{{ row.name }}</span>
+          <Badge v-if="row.built_in" variant="outline" class="ml-1.5">Built-in</Badge>
+          <template v-else>
+            <span v-if="row.version" class="ml-1 text-caption text-fg-subtle">{{ row.version }}</span>
+            <Badge v-if="row.scope" variant="outline" class="ml-1.5">{{ scopeLabel(row.scope) }}</Badge>
+            <Badge v-if="recordOf(row)?.overridden" variant="idle" class="ml-1.5">Switched off</Badge>
+          </template>
+          <span v-if="row.description" class="block truncate text-caption text-fg-muted">{{ row.description }}</span>
+        </span>
       </template>
       <template #cell-mode="{ row }">
-        <Badge :variant="row.advisory ? 'idle' : 'ok'" :title="row.latest?.advisory_reason || undefined">{{ row.advisory ? "Advisory" : "Enforcing" }}</Badge>
+        <Badge :variant="row.advisory ? 'idle' : 'info'" :title="row.latest?.advisory_reason || undefined">{{ row.advisory ? "Advisory" : "Enforcing" }}</Badge>
       </template>
       <template #cell-status="{ row }">
         <Badge :variant="statusKind(row)" :title="row.error || undefined">{{ statusOf(row).label }}</Badge>

@@ -3,8 +3,8 @@ import { api, ApiError, type Proposal, type ProposalAction, type ProposalState }
 
 export const STATES: { value: ProposalState; label: string }[] = [
   { value: "pending", label: "Waiting" },
-  { value: "published", label: "Published" },
   { value: "approved", label: "Applying" },
+  { value: "published", label: "Published" },
   { value: "rejected", label: "Rejected" },
 ];
 

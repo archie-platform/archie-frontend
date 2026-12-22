@@ -95,7 +95,7 @@ async function copy(id: string): Promise<void> {
   if (source === undefined) return;
   const taken = new Set([
     ...(await api.workflowSummaries()).map((w) => w.name),
-    ...(await api.workflowDrafts()).map((d) => d.name),
+    ...(await api.workflowDrafts()).drafts.map((d) => d.name),
   ]);
   let next = `${name.value}-copy`;
   for (let n = 2; taken.has(next); n++) next = `${name.value}-copy-${n}`;

@@ -37,15 +37,19 @@ const problems = computed<Problem[]>(() => {
 
 <template>
   <ReadError v-if="error && !health" :message="error" retry-label="Retry" @retry="$emit('retry')" />
+  <div v-else-if="health && !problems.length" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2 text-label">
+    <span class="flex items-center gap-2">
+      <StatusDot tone="ok" />
+      <span>Service running</span>
+      <span class="font-mono text-caption text-fg-muted">{{ health.version }}</span>
+    </span>
+    <Button variant="ghost" size="xs" as-child><RouterLink to="/settings/status">Status</RouterLink></Button>
+  </div>
   <Section v-else-if="health" title="Health" class="mb-0">
     <template #action>
       <Button variant="ghost" size="sm" as-child><RouterLink to="/settings/status">Status</RouterLink></Button>
     </template>
-    <p v-if="!problems.length" class="flex items-center gap-2 text-label">
-      <StatusDot tone="ok" /><span>Service running</span>
-      <span class="font-mono text-caption text-fg-muted">{{ health.version }}</span>
-    </p>
-    <ItemGroup v-if="problems.length" class="mt-2">
+    <ItemGroup class="mt-2">
       <Item v-for="problem in problems" :key="problem.key" as="li" variant="outline" size="xs">
         <Badge variant="danger">unhealthy</Badge>
         <div class="min-w-0 flex-1">

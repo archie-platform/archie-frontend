@@ -10,6 +10,7 @@ definePage({
 });
 
 import { computed, onMounted, ref, watch } from "vue";
+import { watchDebounced } from "@vueuse/core";
 import { RouterLink } from "vue-router";
 
 import PageHeader from "@/base/PageHeader.vue";
@@ -46,7 +47,7 @@ import {
 const ALL = "__all__";
 const filters = ref({ state: ALL, severity: ALL, source: ALL, targetKind: "", target: "" });
 
-const { data, error, loading, reload } = useRead(() =>
+const { data, error, reload } = useRead(() =>
   api.alerts({
     state: filters.value.state === ALL ? undefined : filters.value.state,
     severity: filters.value.severity === ALL ? undefined : filters.value.severity,
@@ -64,6 +65,7 @@ useLiveResource("work", () => void reload());
 usePoll(() => void reload());
 
 watch([() => filters.value.state, () => filters.value.severity, () => filters.value.source], () => void reload());
+watchDebounced([() => filters.value.targetKind, () => filters.value.target], () => void reload(), { debounce: 300 });
 
 const sourceLabel = (id: string) => sources.data.value?.find((source) => source.id === id)?.label ?? id;
 const rows = computed(() => data.value ?? []);
@@ -115,7 +117,29 @@ async function suppress(): Promise<void> {
 <template>
   <div>
     <PageHeader title="Alerts">
-      <Button variant="outline" size="sm" :disabled="loading" @click="reload">Refresh</Button>
+      <Select v-model="filters.state">
+        <SelectTrigger size="sm" class="w-36" aria-label="State"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem :value="ALL">All states</SelectItem>
+          <SelectItem v-for="state in ALERT_STATES" :key="state" :value="state">{{ alertStateLabel(state) }}</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select v-model="filters.severity">
+        <SelectTrigger size="sm" class="w-36" aria-label="Severity"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem :value="ALL">All severities</SelectItem>
+          <SelectItem v-for="severity in ALERT_SEVERITIES" :key="severity" :value="severity">{{ alertSeverityLabel(severity) }}</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select v-model="filters.source">
+        <SelectTrigger size="sm" class="w-40" aria-label="Source"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem :value="ALL">All sources</SelectItem>
+          <SelectItem v-for="source in sources.data.value ?? []" :key="source.id" :value="source.id">{{ source.label }}</SelectItem>
+        </SelectContent>
+      </Select>
+      <Input v-model="filters.targetKind" class="h-8 w-32" placeholder="Target kind" aria-label="Target kind" />
+      <Input v-model="filters.target" class="h-8 w-36" placeholder="Target" aria-label="Target" />
     </PageHeader>
 
     <ReadError v-if="error && !rows.length" :message="error" retry-label="Retry" @retry="reload" />
@@ -125,32 +149,6 @@ async function suppress(): Promise<void> {
     </div>
     <template v-else>
       <ActionError v-if="actionError && !suppressing" :message="actionError" class="mb-2 text-caption text-danger" />
-      <form class="mb-3 flex flex-wrap items-center gap-2" @submit.prevent="reload">
-        <Select v-model="filters.state">
-          <SelectTrigger size="sm" class="w-40" aria-label="State"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem :value="ALL">All states</SelectItem>
-            <SelectItem v-for="state in ALERT_STATES" :key="state" :value="state">{{ alertStateLabel(state) }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select v-model="filters.severity">
-          <SelectTrigger size="sm" class="w-40" aria-label="Severity"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem :value="ALL">All severities</SelectItem>
-            <SelectItem v-for="severity in ALERT_SEVERITIES" :key="severity" :value="severity">{{ alertSeverityLabel(severity) }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select v-model="filters.source">
-          <SelectTrigger size="sm" class="w-44" aria-label="Source"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem :value="ALL">All sources</SelectItem>
-            <SelectItem v-for="source in sources.data.value ?? []" :key="source.id" :value="source.id">{{ source.label }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Input v-model="filters.targetKind" class="h-8 w-36" placeholder="Target kind" aria-label="Target kind" @change="reload" />
-        <Input v-model="filters.target" class="h-8 w-40" placeholder="Target" aria-label="Target" @change="reload" />
-        <Button type="submit" variant="outline" size="sm" :disabled="loading">Filter</Button>
-      </form>
       <Empty v-if="!rows.length">
         <EmptyHeader><EmptyTitle>No alerts</EmptyTitle></EmptyHeader>
       </Empty>

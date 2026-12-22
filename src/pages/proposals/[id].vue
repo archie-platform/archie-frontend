@@ -54,7 +54,7 @@ const details = computed(() => {
   if (!p) return [];
   return [
     { label: "Kind", value: kindLabel(p.kind) },
-    { label: "Approval", value: p.needs === "authority" ? "A person with authority over policies" : "The owner" },
+    { label: "Approval", value: p.required_role ? `${p.needs === "authority" ? "Policy authority" : "Owner"} (${p.required_role})` : p.needs === "authority" ? "Policy authority" : "Owner" },
     ...(p.target_id ? [{ label: "Target", value: `${p.target_kind} ${p.target_id}` }] : []),
     { label: "Proposed by", value: p.proposed_by_id, userReference: true },
     ...(p.answered_by_id ? [{ label: p.state === "rejected" ? "Rejected by" : "Approved by", value: p.answered_by_id, userReference: true }] : []),
@@ -100,6 +100,7 @@ const changeFields = computed(() => {
 });
 const changeCode = computed(() => change.value?.workflow ?? change.value?.policy ?? "");
 const changeIsScript = computed(() => !!change.value?.workflow);
+const changeIsCedar = computed(() => !!change.value?.policy && change.value?.policy_kind !== "basic");
 const changeUnknown = computed(() => !!data.value?.change && !changeCode.value);
 
 const connected = (value: unknown): string[] =>
@@ -161,8 +162,21 @@ async function reject(): Promise<void> {
     <PageHeader :title="data ? data.title : 'Proposal'">
       <Badge v-if="data" :variant="proposalTone(data.state)">{{ proposalStateLabel(data.state) }}</Badge>
       <span v-if="data" class="text-caption text-fg-muted">Proposed <Timestamp :at="data.created_at" /></span>
-      <Button v-if="pending" variant="outline" size="sm" :disabled="busy" @click="rejecting = true">Reject</Button>
-      <Button v-if="pending" size="sm" :disabled="busy" @click="approve">Approve</Button>
+      <Button
+        v-if="pending"
+        variant="outline"
+        size="sm"
+        :disabled="busy || data?.can_approve === false"
+        :title="data?.can_approve === false ? 'You do not have permission to answer this proposal' : undefined"
+        @click="rejecting = true"
+      >Reject</Button>
+      <Button
+        v-if="pending"
+        size="sm"
+        :disabled="busy || data?.can_approve === false"
+        :title="data?.can_approve === false ? 'You do not have permission to answer this proposal' : undefined"
+        @click="approve"
+      >Approve</Button>
     </PageHeader>
     <ReadError v-if="error && !data" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading proposal" class="space-y-2"><Skeleton class="h-24 w-full" /><Skeleton class="h-48 w-full" /></div>
@@ -197,7 +211,7 @@ async function reject(): Promise<void> {
           ]"
         />
         <CodeView class="mt-3" :code="data.trigger.workflow" lang="typescript" />
-        <CodeView v-if="data.trigger.policy" class="mt-3" :code="data.trigger.policy" />
+        <CodeView v-if="data.trigger.policy" class="mt-3" :code="data.trigger.policy" lang="cedar" />
       </Section>
       <Section v-if="data.trigger" title="Dry run">
         <template v-if="pending" #action><Button variant="outline" size="sm" :disabled="busy" @click="dryRun">Test on an event</Button></template>
@@ -218,7 +232,17 @@ async function reject(): Promise<void> {
       </Section>
       <Section v-if="change" title="Change">
         <MetadataList v-if="changeFields.length" :rows="changeFields" class="mb-3" />
-        <CodeView v-if="changeCode" :code="changeCode" :lang="changeIsScript ? 'typescript' : 'text'" />
+        <div v-if="data.current_policy !== undefined && changeCode" class="grid gap-3 lg:grid-cols-2">
+          <div>
+            <p class="mb-1 text-caption font-medium text-fg-muted">Current policy</p>
+            <CodeView :code="data.current_policy || 'No policy published yet.'" :lang="changeIsCedar ? 'cedar' : 'text'" />
+          </div>
+          <div>
+            <p class="mb-1 text-caption font-medium text-fg-muted">Proposed addition</p>
+            <CodeView :code="changeCode" :lang="changeIsScript ? 'typescript' : changeIsCedar ? 'cedar' : 'text'" />
+          </div>
+        </div>
+        <CodeView v-else-if="changeCode" :code="changeCode" :lang="changeIsScript ? 'typescript' : changeIsCedar ? 'cedar' : 'text'" />
         <template v-if="changeUnknown">
           <p class="mb-2 text-caption text-fg-muted">Unrecognised change kind.</p>
           <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" @click="rawChange = !rawChange">{{ rawChange ? "Hide" : "Show" }} change</Button>

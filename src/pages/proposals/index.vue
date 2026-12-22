@@ -82,7 +82,7 @@ const columns: DataTableColumn<Proposal>[] = [
       </template>
       <template #cell-kind="{ row }">{{ kindLabel(row.kind) }}</template>
       <template #cell-state="{ row }"><Badge :variant="proposalTone(row.state)">{{ proposalStateLabel(row.state) }}</Badge></template>
-      <template #cell-needs="{ row }"><span class="text-caption text-fg-muted">{{ row.needs === "authority" ? "A person with authority" : "The owner" }}</span></template>
+      <template #cell-needs="{ row }"><span class="text-caption text-fg-muted">{{ row.needs === "authority" ? "Policy authority" : "Owner" }}</span></template>
       <template #cell-created="{ row }"><Timestamp :at="row.created_at" /></template>
     </DataTable>
   </div>

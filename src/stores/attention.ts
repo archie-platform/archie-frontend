@@ -10,6 +10,7 @@ import { LIST_PAGE_SIZE } from "../lib/page-sizes.ts";
  * dashboard. */
 export const useAttentionStore = defineStore("attention", () => {
   const count = ref(0);
+  const proposalsCount = ref(0);
 
   async function load(): Promise<void> {
     // A failed read keeps the last count: the badge is a hint, and a blink to
@@ -20,8 +21,9 @@ export const useAttentionStore = defineStore("attention", () => {
       api.proposals("pending").catch(() => undefined),
     ]);
     if (approvals === undefined && runs === undefined && proposals === undefined) return;
+    if (proposals !== undefined) proposalsCount.value = proposals.length;
     count.value = needsAttention(approvals ?? [], runs ?? [], proposals ?? []);
   }
 
-  return { count, load };
+  return { count, proposalsCount, load };
 });

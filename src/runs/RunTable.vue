@@ -17,11 +17,11 @@ const router = useRouter();
 const time = (at?: string) => (at ? Date.parse(at) : 0);
 const took = (run: Run) => (run.finished_at ? time(run.finished_at) - time(run.created_at) : -1);
 const columns: DataTableColumn<Run>[] = [
-  ...(props.withWorkflow ? [{ id: "workflow", label: "Workflow", fixed: true, width: "auto", sort: (r: Run) => r.workflow }] : []),
+  ...(props.withWorkflow ? [{ id: "workflow", label: "Workflow", fixed: true, width: "18rem", sort: (r: Run) => r.workflow }] : []),
   { id: "state", label: "State", fixed: true, width: "9.5rem", sort: (r) => r.state },
   { id: "created", label: "Started", hide: "sm", width: "8rem", sort: (r) => time(r.created_at) },
   { id: "duration", label: "Took", hide: "sm", width: "6rem", sort: took },
-  { id: "error", label: "Error", width: "24rem", hide: "md" },
+  { id: "error", label: "Error", width: "auto", hide: "md" },
   { id: "attempts", label: "Attempts", hidden: true, width: "7rem", sort: (r) => r.attempts },
   { id: "id", label: "Run", hidden: true, width: "14rem" },
 ];

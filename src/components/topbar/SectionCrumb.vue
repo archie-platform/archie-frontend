@@ -37,6 +37,9 @@ const currentSetting = computed(() => currentNavPath(route.path, settings.value.
 // Detail routes carry the primary destination they belong to in meta.navPath.
 const activePath = computed(() => (typeof route.meta.navPath === "string" ? route.meta.navPath : activeNavPath(route.path)));
 const current = computed(() => links.value.find((entry) => entry.path === activePath.value));
+const SECTION_LABELS: Record<string, string> = { "/org": "Org settings" };
+const sectionLabel = (entry?: { path: string; label: string }) =>
+  entry ? (SECTION_LABELS[entry.path] ?? entry.label) : undefined;
 
 const hover = useHoverOpen();
 </script>
@@ -46,15 +49,14 @@ const hover = useHoverOpen();
     <!-- On a page inside the section the label is the way back to it, and the
          chevron keeps the section menu. -->
     <div v-if="link" class="flex items-center">
-      <Button as-child variant="ghost" size="sm" class="px-2"><RouterLink :to="link">{{ current?.label ?? route.meta.label }}</RouterLink></Button>
+      <Button as-child variant="ghost" size="sm" class="px-2"><RouterLink :to="link">{{ sectionLabel(current) ?? route.meta.label }}</RouterLink></Button>
       <DropdownMenuTrigger as-child>
         <Button variant="ghost" size="icon-sm" aria-label="Sections" @pointerenter="hover.enterTrigger" @pointerleave="hover.leaveTrigger"><ChevronDown class="size-4" aria-hidden="true" /></Button>
       </DropdownMenuTrigger>
     </div>
     <DropdownMenuTrigger v-else as-child>
       <Button variant="ghost" size="sm" class="gap-1 px-2" aria-label="Sections" @pointerenter="hover.enterTrigger" @pointerleave="hover.leaveTrigger">
-        <span>{{ current?.label ?? route.meta.label ?? "Sections" }}</span>
-        <Badge v-if="activePath !== '/' && attention.count" variant="warn" class="tabular-nums" :aria-label="`${attention.count} need attention`">{{ attention.count }}</Badge>
+        <span>{{ sectionLabel(current) ?? route.meta.label ?? "Sections" }}</span>
         <ChevronDown class="size-4" aria-hidden="true" />
       </Button>
     </DropdownMenuTrigger>

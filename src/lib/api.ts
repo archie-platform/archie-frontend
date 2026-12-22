@@ -4,15 +4,11 @@
 // this one file.
 import { noteReachability } from "./reachability.ts";
 import { LIST_PAGE_SIZE } from "./page-sizes.ts";
+import { DEFAULT_TIMEOUT_MS, LONG_OPERATION_TIMEOUT_MS } from "./client-limits.ts";
 import { streamStateFor, type StreamState } from "./stream-state.ts";
 import { streamURL } from "./stream-url.ts";
 import { errors } from "../copy/errors/index.ts";
 import type { components } from "./contract.gen.ts";
-
-// DEFAULT_TIMEOUT_MS bounds a request so a daemon that accepts the connection
-// but never answers cannot leave the UI in a loading state with no way back.
-// The retry affordances rely on fetch settling, so bound it.
-const DEFAULT_TIMEOUT_MS = 15000;
 
 /** Query values are omitted when empty, so the server sees an absent filter.
  * An array becomes a repeated parameter, as filters like `categories` expect. */
@@ -62,13 +58,14 @@ export interface ApiErrorDetail {
   message: string;
 }
 
-async function errorOutcome(res: Response): Promise<{ message: string; reached: boolean; details?: ApiErrorDetail[] }> {
+async function errorOutcome(res: Response): Promise<{ message: string; reached: boolean; code?: string; details?: ApiErrorDetail[] }> {
   const type = res.headers.get("Content-Type") ?? "";
   // The single binary answers with an RFC 9457 problem whose detail is the
-  // reason.
+  // reason. The type field carries a stable machine-readable code when the
+  // server provides one; "about:blank" means no code was set.
   if (type.includes("application/problem+json")) {
     try {
-      const payload = (await res.json()) as { detail?: unknown; errors?: unknown };
+      const payload = (await res.json()) as { detail?: unknown; errors?: unknown; type?: unknown };
       const details = Array.isArray(payload.errors)
         ? payload.errors.flatMap((entry): ApiErrorDetail[] => {
             if (!entry || typeof entry !== "object") return [];
@@ -77,8 +74,9 @@ async function errorOutcome(res: Response): Promise<{ message: string; reached: 
             return [{ location: typeof record.location === "string" ? record.location : undefined, message: record.message }];
           })
         : undefined;
+      const code = typeof payload.type === "string" && payload.type !== "about:blank" ? payload.type : undefined;
       if (typeof payload.detail === "string" && payload.detail) {
-        return { message: payload.detail.slice(0, 200), reached: true, details: details?.length ? details : undefined };
+        return { message: payload.detail.slice(0, 200), reached: true, code, details: details?.length ? details : undefined };
       }
     } catch {
       // Unreadable problem; fall through to the status.
@@ -108,13 +106,15 @@ export function setAuthenticationStateHandler(
 
 export class ApiError extends Error {
   status: number;
+  code?: string;
   details?: ApiErrorDetail[];
 
-  constructor(message: string, status: number, details?: ApiErrorDetail[]) {
+  constructor(message: string, status: number, details?: ApiErrorDetail[], code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.details = details;
+    this.code = code;
   }
 }
 
@@ -141,12 +141,15 @@ export function classifyActionError(err: unknown): {
   return { kind: "broken", message };
 }
 
-// describeError is the only place a caught error becomes text. The server's
-// own reason wins because it is what the operator can act on; anything without
-// a message falls back to the caller's catalogue entry, never to String(err).
+// describeError is the only place a caught error becomes text. A known error
+// code maps to the dashboard's own copy for consistency; anything else falls
+// back to the server's reason because it is what the operator can act on, then
+// to the caller's catalogue entry, never to String(err).
 export function describeError(err: unknown, fallback: string): string {
   if (err instanceof ApiError && err.status === 401)
     return errors.common.sessionExpired;
+  if (err instanceof ApiError && err.code && errors.codes[err.code])
+    return errors.codes[err.code];
   if (err instanceof Error && err.message) return err.message;
   return fallback;
 }
@@ -169,7 +172,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   if (!res.ok) {
     const outcome = await errorOutcome(res);
     noteReachability(outcome.reached);
-    throw new ApiError(outcome.message, res.status, outcome.details);
+    throw new ApiError(outcome.message, res.status, outcome.details, outcome.code);
   }
   noteReachability(true);
   return res;
@@ -354,7 +357,8 @@ export const api = {
     request<WorkflowVersion>(`/api/workflows/${encodeURIComponent(id)}/enabled`, { method: "PUT", body: { enabled } }),
   runWorkflow: (id: string, input?: Record<string, unknown>) =>
     request<Run>(`/api/workflows/${encodeURIComponent(id)}/runs`, { method: "POST", body: { input } }),
-  workflowDrafts: () => request<WorkflowDraft[]>("/api/workflow-drafts"),
+  workflowDrafts: (limit = 200, offset = 0) =>
+    request<WorkflowDraftsBody>("/api/workflow-drafts" + qs({ limit, offset })),
   /** A workflow's draft, or null when it has none. */
   workflowDraft: async (id: string) => {
     try {
@@ -377,9 +381,9 @@ export const api = {
   allExtensions: () => request<Extension[]>("/api/extensions"),
   packages: () => request<PackageView[]>("/api/packages"),
   createInstallation: (body: InstallationInput) =>
-    request<Extension>("/api/installations", { method: "POST", body, timeoutMs: 120_000 }),
+    request<Extension>("/api/installations", { method: "POST", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   updateInstallation: (id: string, body: InstallationUpdate) =>
-    request<Extension>(`/api/installations/${id}`, { method: "PUT", body, timeoutMs: 120_000 }),
+    request<Extension>(`/api/installations/${id}`, { method: "PUT", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   removeInstallation: (id: string) =>
     request<{ name: string; state: string }>(`/api/installations/${id}`, { method: "DELETE" }),
   putInstallationOverride: (id: string, scope: "org" | "person", off: boolean) =>
@@ -387,18 +391,18 @@ export const api = {
   removePackage: (name: string) =>
     request<{ name: string; state: string }>(`/api/packages/${encodeURIComponent(name)}`, { method: "DELETE" }),
   registerPackageVersion: (name: string, version?: string) =>
-    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions`, { method: "POST", body: { version }, timeoutMs: 120_000 }),
+    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions`, { method: "POST", body: { version }, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   acceptPackageVersion: (name: string, version: string, body?: GrantsInput) =>
-    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/accept`, { method: "POST", body: body ?? {}, timeoutMs: 120_000 }),
+    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/accept`, { method: "POST", body: body ?? {}, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   setPackageDefaultVersion: (name: string, version: string) =>
-    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/default-version`, { method: "PUT", body: { version }, timeoutMs: 120_000 }),
+    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/default-version`, { method: "PUT", body: { version }, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   setPackageUpdatePolicy: (name: string, policy: "manual" | "auto") =>
     request<{ name: string; state: string }>(`/api/packages/${encodeURIComponent(name)}/update-policy`, { method: "PUT", body: { policy } }),
   removePackageVersion: (name: string, version: string) =>
     request<{ name: string; state: string }>(`/api/packages/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`, { method: "DELETE" }),
   catalogue: () => request<CatalogueEntry[]>("/api/extensions/catalogue"),
   installCatalogue: (name: string, body: CatalogueInstallInput) =>
-    request<Extension>(`/api/extensions/catalogue/${encodeURIComponent(name)}/install`, { method: "POST", body, timeoutMs: 120_000 }),
+    request<Extension>(`/api/extensions/catalogue/${encodeURIComponent(name)}/install`, { method: "POST", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   catalogueSource: () => request<CatalogueSourceView>("/api/extensions/catalogue-source"),
   putCatalogueSource: (source: CatalogueSource) =>
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "PUT", body: source }),
@@ -407,7 +411,7 @@ export const api = {
   removeExtension: (kind: ExtensionKind, name: string) =>
     request<{ name: string; state: string }>(`/api/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" }),
   putMCPServer: (name: string, body: MCPServerRequest) =>
-    request<{ name: string; state: string }>(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: 120_000 }),
+    request<{ name: string; state: string }>(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   credentials: () => request<Credential[]>("/api/credentials"),
   credentialKinds: () => request<CredentialKind[]>("/api/credential-kinds"),
   putCredential: (name: string, kind: string, fields: Record<string, CredentialField>, scope: ExtensionScope = "instance") =>
@@ -447,6 +451,8 @@ export const api = {
   actionType: (id: string) => request<ActionTypeDetail>(`/api/action-types/${encodeURIComponent(id)}`),
   resetActionType: (id: string) =>
     request<ActionType>(`/api/action-types/${encodeURIComponent(id)}/reset`, { method: "POST" }),
+  setActionTypeLevel: (id: string, level: string) =>
+    request<ActionType>(`/api/action-types/${encodeURIComponent(id)}/level`, { method: "PUT", body: { level } }),
  recoveryCode: () => request<{code:string}>("/api/account/recovery",{method:"POST",body:{}}),
  recoverAccount: (email:string,code:string,password:string) => request<void>("/api/auth/recover",{method:"POST",body:{email,code,password},parse:false}),
  authStatus: <T = unknown>() => request<T>("/api/auth/status"),
@@ -577,6 +583,8 @@ export const api = {
     request<T>("/api/captures" + qs({ limit })),
   composerMessages: (after?: number) =>
     request<ComposerMessage[]>("/api/composer/messages" + qs({ after })),
+  markComposerRead: (seq?: number) =>
+    request<{ read_seq: number }>("/api/composer/read", { method: "POST", body: seq ? { seq } : {} }),
   eventTypes: <T = unknown>() => request<T>("/api/event-types"),
   eventTypeCreate: <T = unknown>(eventType: Payload) =>
     request<T>("/api/event-types", { method: "POST", body: eventType }),
@@ -782,6 +790,9 @@ export interface Proposal {
   state: ProposalState;
   /** Who must approve: the owner, or a person with authority over policies. */
   needs: "owner" | "authority";
+  required_role?: string;
+  can_approve?: boolean;
+  current_policy?: string;
   title: string;
   summary: string;
   evidence: unknown;
@@ -1172,6 +1183,23 @@ export interface WorkflowDraft {
   updated_at: string;
 }
 
+/** A draft summary without its document, as the list returns it. */
+export interface WorkflowDraftSummary {
+  workflow_id: string;
+  name: string;
+  /** The published version it began from, 0 for a workflow not yet published. */
+  base_version: number;
+  revision: number;
+  updated_by: string;
+  updated_at: string;
+}
+
+/** A page of draft summaries and whether more follow. */
+export interface WorkflowDraftsBody {
+  drafts: WorkflowDraftSummary[];
+  more: boolean;
+}
+
 export interface WorkflowStats {
   workflow_id: string;
   /** The workflow's name. */
@@ -1335,6 +1363,7 @@ export interface ActionType {
   level: string;
   default: string;
   count: number;
+  threshold?: number;
   decisions: number;
   last_decided_at?: string;
   tightened_at?: string;

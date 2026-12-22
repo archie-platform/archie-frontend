@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import ActionError from "@/components/ui/action-error/ActionError.vue";
-import { Plus } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 
@@ -11,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MoreMenu } from "@/components/ui/more-menu";
@@ -179,9 +178,6 @@ const connectorPlaceholder = computed(() => {
     <div v-else-if="!data" role="status" aria-label="Loading sources" class="space-y-2"><Skeleton class="h-8 w-full" /></div>
     <Empty v-else-if="!data.length">
       <EmptyHeader><EmptyTitle>No sources</EmptyTitle></EmptyHeader>
-      <EmptyContent>
-        <Button size="sm" @click="openAdd"><Plus data-icon="inline-start" />New source</Button>
-      </EmptyContent>
     </Empty>
     <template v-else>
       <DataTable :columns="columns" :rows="data" :row-key="(s) => s.id" storage-key="sources">

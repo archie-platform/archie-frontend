@@ -20,7 +20,7 @@ export interface EventsTabSpec {
  * the page's own title.
  */
 const EVENTS_TABS: EventsTabSpec[] = [
-  { id: "events", label: "Events", section: "events" },
+  { id: "events", label: "Log", section: "events" },
   { id: "sources", label: "Sources", section: "events" },
   { id: "triggers", label: "Triggers", section: "events" },
   { id: "schedules", label: "Schedules", section: "events" },

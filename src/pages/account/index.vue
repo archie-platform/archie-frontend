@@ -35,7 +35,7 @@ const remove=(id:string)=>run(async()=>{await api.deletePasskey(id);await load()
 const change=()=>run(async()=>{await api.changePassword(current.value,next.value);current.value=next.value="";window.location.assign("/")});
 </script>
 <template>
- <div class="mx-auto max-w-[80ch]">
+ <div class="max-w-[80ch]">
   <PageHeader title="Your account"><span class="text-label text-fg-muted">{{accounts.status?.user?.display_name}}</span></PageHeader>
   <Alert v-if="$route.query.welcome" class="mb-4">
    <AlertDescription>

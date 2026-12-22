@@ -32,6 +32,7 @@ export interface ApprovalsDraft {
   frozen: boolean;
   recurrence_threshold: number;
   attempts_per_run: number;
+  sandbox_agents_per_run: number;
   timing: TimingSettings;
 }
 
@@ -43,6 +44,8 @@ export const AUTONOMY_RANGE = { min: 1, max: 100 } as const;
 export const RECURRENCE_RANGE = { min: 2, max: 100 } as const;
 /** Steps an agent may take in one run. */
 export const ATTEMPTS_RANGE = { min: 2, max: 200 } as const;
+/** Sandboxed agents one run may start, across all its steps. */
+export const SANDBOX_AGENTS_RANGE = { min: 1, max: 64 } as const;
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 const clamp = (value: number, range: { min: number; max: number }): number => {
@@ -61,6 +64,10 @@ export function recurrenceCount(value: number): number {
 
 export function attemptsCount(value: number): number {
   return clamp(value, ATTEMPTS_RANGE);
+}
+
+export function sandboxAgentsCount(value: number): number {
+  return clamp(value, SANDBOX_AGENTS_RANGE);
 }
 
 function timingOf(settings: OrgSettings): TimingSettings {
@@ -84,6 +91,7 @@ export function toDraft(settings: OrgSettings): ApprovalsDraft {
     frozen: settings.frozen === true,
     recurrence_threshold: recurrenceCount(Number(settings.recurrence_threshold ?? RECURRENCE_RANGE.min)),
     attempts_per_run: attemptsCount(Number(settings.attempts_per_run ?? ATTEMPTS_RANGE.min)),
+    sandbox_agents_per_run: sandboxAgentsCount(Number(settings.sandbox_agents_per_run ?? SANDBOX_AGENTS_RANGE.min)),
     timing: timingOf(settings),
   };
 }
@@ -96,6 +104,7 @@ export function toPayload(saved: OrgSettings, draft: ApprovalsDraft): OrgSetting
     propose_autonomy_after: autonomyCount(draft.propose_autonomy_after),
     recurrence_threshold: recurrenceCount(draft.recurrence_threshold),
     attempts_per_run: attemptsCount(draft.attempts_per_run),
+    sandbox_agents_per_run: sandboxAgentsCount(draft.sandbox_agents_per_run),
   };
 }
 

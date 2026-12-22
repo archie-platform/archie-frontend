@@ -3,18 +3,26 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/components/ui/sidebar/utils";
 import { activeNavPath, currentNavPath, navTree, pageNavPath, settingsNav } from "@/lib/nav";
 import { navIcons } from "@/lib/nav-icons";
 import { cn } from "@/lib/utils";
+import { useAttentionStore } from "@/stores/attention";
 
 const props = defineProps<{ hidden: string[] }>();
+
+const SIDEBAR_LABELS: Record<string, string> = {
+  "/org": "Org settings",
+};
+const sidebarLabel = (entry: { path: string; label: string }) => SIDEBAR_LABELS[entry.path] ?? entry.label;
 
 const route = useRoute();
 const router = useRouter();
 const { open, toggleSidebar, isMobile } = useSidebar();
+const attention = useAttentionStore();
 
 const nodes = computed(() => navTree(props.hidden));
 const settings = computed(() => settingsNav(props.hidden));
@@ -27,7 +35,8 @@ const activePath = computed(() =>
 // opens on arrival inside the section, and a collapsed rail expands the
 // sidebar first so the children have somewhere to show.
 const settingsOpen = ref(false);
-const inSettings = computed(() => route.path.startsWith("/settings"));
+const inExtensions = computed(() => extensionPaths.has(route.path) || route.path.startsWith("/settings/extensions"));
+const inSettings = computed(() => route.path.startsWith("/settings") && !inExtensions.value);
 watch(inSettings, (inside) => { if (inside) settingsOpen.value = true; }, { immediate: true });
 function toggleSettings(): void {
   if (!open.value) {
@@ -55,7 +64,6 @@ const extensionChildren = computed(() => EXTENSION_CHILDREN.filter((child) => se
 const extensionTarget = computed(() => extensionChildren.value[0]?.path ?? "/settings/extensions");
 const settingsTop = computed(() => settings.value.filter((item) => !extensionPaths.has(item.path)));
 const extensionsOpen = ref(false);
-const inExtensions = computed(() => extensionPaths.has(route.path) || route.path.startsWith("/settings/extensions"));
 watch(inExtensions, (inside) => { if (inside) extensionsOpen.value = true; }, { immediate: true });
 // Opening Extensions lands on its first available page (Installed) when the
 // operator is elsewhere; inside the group it only folds the list.
@@ -153,7 +161,7 @@ const currentPath = computed(() =>
                   <RouterLink
                     :to="entry.path"
                     :aria-current="entry.path === currentPath ? 'page' : undefined"
-                    :aria-label="open ? undefined : entry.label"
+                    :aria-label="open ? undefined : sidebarLabel(entry)"
                     :class="
                       cn(
                         'flex h-8 items-center gap-2.5 rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
@@ -163,10 +171,11 @@ const currentPath = computed(() =>
                     "
                   >
                     <component :is="navIcons[entry.path]" v-if="navIcons[entry.path]" class="size-4 shrink-0" aria-hidden="true" />
-                    <span v-if="open" class="truncate">{{ entry.label }}</span>
+                    <span v-if="open" class="truncate">{{ sidebarLabel(entry) }}</span>
+                    <Badge v-if="open && entry.path === '/proposals' && attention.proposalsCount > 0" variant="warn" class="ml-auto tabular-nums" :aria-label="`${attention.proposalsCount} pending`">{{ attention.proposalsCount }}</Badge>
                   </RouterLink>
                 </TooltipTrigger>
-                <TooltipContent side="right">{{ entry.label }}</TooltipContent>
+                <TooltipContent side="right">{{ sidebarLabel(entry) }}</TooltipContent>
               </Tooltip>
             </li>
             <li v-if="node.items.some((e) => e.path === '/settings') && extensionsEntry && extensionChildren.length">

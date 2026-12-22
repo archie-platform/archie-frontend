@@ -26,13 +26,14 @@ const wide = computed(() => route.meta.wide === true);
       v-if="props.scope === 'org'"
       id="config-sidebar"
       label="Organisation"
+      variant="line"
       :items="items"
     />
     <!-- At least a screen tall, so the sticky save bar always rests at the
          viewport's bottom edge rather than under the last setting. -->
     <div
       :class="
-        cn('mx-auto flex min-h-screen w-full min-w-0 flex-1 flex-col', !wide && 'max-w-[80ch]')
+        cn('flex min-h-screen w-full min-w-0 flex-1 flex-col', !wide && 'max-w-[80ch]')
       "
     >
       <!-- Room below the last setting, so it can be scrolled up to eye level. -->

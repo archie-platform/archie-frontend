@@ -9,6 +9,7 @@ import { useLiveResource } from "@/stores/session";
 export interface WorkflowRow {
   id: string;
   name: string;
+  description?: string;
   /** The published version; 0 for a workflow with only a draft. */
   version: number;
   inputs?: Record<string, WorkflowInputSpec>;
@@ -98,7 +99,7 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
 
   const rows = computed<WorkflowRow[]>(() => {
     const counted = new Map((stats.data.value ?? []).map((s) => [s.workflow_id, s]));
-    const held = new Set((drafts.data.value ?? []).map((d) => d.workflow_id));
+    const held = new Set((drafts.data.value?.drafts ?? []).map((d) => d.workflow_id));
     const row = (id: string, name: string, own: Partial<WorkflowRow>): WorkflowRow => {
       const s = counted.get(id);
       return {
@@ -123,12 +124,12 @@ export function useWorkflowList(sysQuery: Ref<string> | string = "") {
       };
     };
     const publishedRows = published.value.map((w) =>
-      row(w.id, w.name, { version: w.version, inputs: w.inputs, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
+      row(w.id, w.name, { description: w.description, version: w.version, inputs: w.inputs, steps: w.steps?.length ?? 0, published: w.created_at, by: w.created_by, enabled: w.enabled }),
     );
     const known = new Set(publishedRows.map((r) => r.id));
     // The server filters published workflows only, so a draft with no version
     // is left out of a filtered list rather than shown unfiltered.
-    const drafted = (drafts.data.value ?? [])
+    const drafted = (drafts.data.value?.drafts ?? [])
       .filter((d) => !d.base_version && !known.has(d.workflow_id) && !filter.value)
       .map((d) => row(d.workflow_id, d.name, { published: d.updated_at, by: d.updated_by }));
     return [...publishedRows, ...drafted].sort(byActivity);

@@ -348,7 +348,7 @@ function stageDuration(ms?: number): string {
     <Tabs v-model="view" class="space-y-1.5 max-md:min-h-0 max-md:flex-1">
       <div class="workflow-editor-toolbar flex shrink-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-[1fr_auto]">
         <div v-if="$slots.title" class="flex min-w-0 shrink items-center gap-2 max-lg:hidden"><slot name="title" /></div>
-        <TabsList class="shrink-0 justify-start">
+        <TabsList variant="line" class="shrink-0 justify-start">
           <TabsTrigger value="script">Script</TabsTrigger>
           <TabsTrigger v-if="runs.length || watched" value="run">Run</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
@@ -361,7 +361,7 @@ function stageDuration(ms?: number): string {
           aria-label="Runs"
           class="workflow-run-actions ml-auto flex min-w-0 items-center gap-1 max-sm:col-span-2 max-sm:row-start-2 max-sm:ml-0"
         >
-          <div v-if="view !== 'runs'" class="shrink-0">
+          <div class="shrink-0">
             <RunWorkflowButton
               v-model:open="runOpen"
               :workflow="selected"
@@ -449,7 +449,7 @@ function stageDuration(ms?: number): string {
       </Alert>
 
       <TabsContent value="script" force-mount class="data-[state=inactive]:hidden max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto">
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
           <WorkflowScript v-model="script" :readonly="archieWorking" :error-lines="errorLines" class="min-h-[28rem]" />
           <WorkflowMetadata
             :workflow="selected"

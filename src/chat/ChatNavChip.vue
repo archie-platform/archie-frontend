@@ -31,5 +31,5 @@ const known = computed(() => router.resolve(props.path).name !== "not-found");
     <ArrowUpRight aria-hidden="true" class="size-3.5 shrink-0" />
     <span class="truncate">{{ label || path }}</span>
   </RouterLink>
-  <span v-else class="text-caption text-muted-foreground">{{ label || path }}</span>
+  <span v-else class="text-caption text-fg-muted">{{ label || path }}</span>
 </template>

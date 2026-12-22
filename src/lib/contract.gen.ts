@@ -244,6 +244,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/action-types/{id}/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set an action type's autonomy level directly */
+        put: operations["set-action-type-level"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/action-types/{id}/reset": {
         parameters: {
             query?: never;
@@ -872,6 +889,23 @@ export interface paths {
         get: operations["list-composer-messages"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/composer/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark composer messages read for the caller */
+        post: operations["mark-composer-read"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3055,7 +3089,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List every workflow's unpublished draft */
+        /** List workflow draft summaries, without their documents */
         get: operations["list-workflow-drafts"];
         put?: never;
         post?: never;
@@ -4083,12 +4117,18 @@ export interface components {
             expires_at?: string | null;
             id: string;
             kind: string;
+            read: boolean;
             recipient_id?: string;
             request_id?: string;
             run_id?: string;
             /** Format: int64 */
             seq: number;
             title: string;
+            workflow_name?: string;
+        };
+        DeliveriesReadCursor: {
+            /** Format: int64 */
+            read_seq: number;
         };
         DeliveryHeaderInputBody: {
             /** @description A header name; empty stops de-duplicating retries by header */
@@ -5141,6 +5181,8 @@ export interface components {
             reset_at?: string | null;
             resets: components["schemas"]["JudgementResetView"][] | null;
             target_kind: string;
+            /** Format: int64 */
+            threshold?: number;
             /** Format: date-time */
             tightened_at?: string | null;
             tightened_because?: string;
@@ -5161,6 +5203,8 @@ export interface components {
             /** Format: date-time */
             reset_at?: string | null;
             target_kind: string;
+            /** Format: int64 */
+            threshold?: number;
             /** Format: date-time */
             tightened_at?: string | null;
             tightened_because?: string;
@@ -5202,6 +5246,7 @@ export interface components {
         JudgementGuardControl: {
             advisory: boolean;
             built_in?: boolean;
+            description?: string;
             digest?: string;
             enabled: boolean;
             error?: string;
@@ -5287,6 +5332,13 @@ export interface components {
             lines?: string[] | null;
             /** @description The lease token the job was leased under */
             token: string;
+        };
+        MarkReadInputBody: {
+            /**
+             * Format: int64
+             * @description Highest message seq to mark read; when omitted, marks every current message read
+             */
+            seq?: number;
         };
         MemoryNote: {
             class: string;
@@ -5425,9 +5477,11 @@ export interface components {
             answered_at?: string | null;
             answered_by_id?: string;
             artefact_id?: string;
+            can_approve: boolean;
             change?: unknown;
             /** Format: date-time */
             created_at: string;
+            current_policy?: string;
             evidence: unknown;
             id: string;
             /** @enum {string} */
@@ -5438,6 +5492,7 @@ export interface components {
             proposed_by_id: string;
             /** Format: date-time */
             published_at?: string | null;
+            required_role?: string;
             run_id?: string;
             /** @enum {string} */
             state: "pending" | "approved" | "rejected" | "published" | "superseded" | "withdrawn";
@@ -5699,6 +5754,17 @@ export interface components {
             rejudged?: components["schemas"]["JudgementDecision"];
             stop?: string;
         };
+        RunsDraftSummaryView: {
+            /** Format: int64 */
+            base_version: number;
+            name: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            updated_at: string;
+            updated_by: string;
+            workflow_id: string;
+        };
         RunsDraftView: {
             /** Format: int64 */
             base_version: number;
@@ -5710,6 +5776,10 @@ export interface components {
             updated_at: string;
             updated_by: string;
             workflow_id: string;
+        };
+        RunsDraftsBody: {
+            drafts: components["schemas"]["RunsDraftSummaryView"][] | null;
+            more: boolean;
         };
         RunsDryAction: {
             action: string;
@@ -6039,6 +6109,10 @@ export interface components {
         };
         SetEnabledInputBody: {
             enabled: boolean;
+        };
+        SetLevelInputBody: {
+            /** @enum {string} */
+            level: "act_quietly" | "act_and_tell" | "propose_and_wait" | "escalate" | "never";
         };
         SetMemberInputBody: {
             /** @description The role to hold */
@@ -6703,6 +6777,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JudgementActionTypeDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-action-type-level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLevelInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JudgementActionTypeView"];
                 };
             };
             /** @description Error */
@@ -8071,6 +8180,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveriesMessage"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "mark-composer-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveriesReadCursor"];
                 };
             };
             /** @description Error */
@@ -13538,7 +13680,12 @@ export interface operations {
     };
     "list-workflow-drafts": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description How many drafts to return */
+                limit?: number;
+                /** @description How many drafts to skip */
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13551,7 +13698,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunsDraftView"][] | null;
+                    "application/json": components["schemas"]["RunsDraftsBody"];
                 };
             };
             /** @description Error */

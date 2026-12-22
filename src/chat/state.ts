@@ -2,6 +2,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
 import { errors } from "@/copy/errors";
 import { api, describeError } from "@/lib/api";
+import { STREAM_TIMEOUT_MS } from "@/lib/client-limits";
 import { router } from "@/router";
 import { answerApproval } from "@/runs/answer";
 import { readTurn } from "./stream";
@@ -14,8 +15,6 @@ import type { ChatAsk, ChatMessage, ChatSession, ChatToolCall, StreamingTurn } f
  * a module rather than in either component.
  */
 
-/** A turn that never settles must not hold the composer closed forever. */
-const STREAM_TIMEOUT_MS = 120000;
 const STOPPED_TEXT = "Turn stopped.";
 
 export const sessions = ref<ChatSession[]>([]);

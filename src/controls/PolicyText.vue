@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from "vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CodeBlockToken, useHighlightedCode } from "@/components/ui/code-block";
 import { CodeTextarea } from "@/components/ui/code-textarea";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
@@ -30,14 +31,22 @@ watch(picked, (v) => v && void old.reload());
 
 const text = ref("");
 const base = ref(0);
+const loaded = ref(false);
 watch(() => latest.data.value, (p) => {
-  if (p && !base.value) {
-    text.value = p.body;
+  if (p && !loaded.value) {
+    text.value = p.body ?? "";
     base.value = p.version;
+    loaded.value = true;
   }
 });
 const viewingOld = computed(() => !!picked.value && picked.value !== latest.data.value?.version);
-const edited = computed(() => !!latest.data.value && text.value !== latest.data.value.body);
+const edited = computed(() => loaded.value && text.value !== (latest.data.value?.body ?? ""));
+const activeText = computed(() => (viewingOld.value ? (old.data.value?.body ?? "") : text.value));
+const highlighted = useHighlightedCode(
+  () => (prose.value ? "" : activeText.value),
+  () => "cedar",
+);
+const scrollTop = ref(0);
 
 const busy = ref(false);
 const publishError = ref("");
@@ -62,6 +71,7 @@ async function publish(): Promise<void> {
 }
 function discard(): void {
   base.value = 0;
+  loaded.value = false;
   publishError.value = "";
   void latest.reload();
 }
@@ -85,14 +95,47 @@ function discard(): void {
       <p v-if="old.data.value" class="mb-2 text-caption text-fg-muted">
         <Timestamp :at="old.data.value.created_at" /><template v-if="old.data.value.created_by"><span class="mx-1">by</span><UserReference :id="old.data.value.created_by" /></template>
       </p>
-      <CodeTextarea :model-value="old.data.value?.body ?? ''" readonly class="min-h-60" :spellcheck="prose" :aria-label="`${title}, version ${picked}`" />
+      <CodeTextarea v-if="prose" :model-value="old.data.value?.body ?? ''" readonly class="min-h-64" spellcheck :aria-label="`${title}, version ${picked}`" />
+      <div v-else class="relative overflow-hidden rounded-lg border border-input bg-background font-mono text-label leading-5">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden px-3 py-2">
+          <div :style="`transform:translateY(${-scrollTop}px)`">
+            <div v-for="(line, i) in highlighted" :key="i" class="min-h-5 whitespace-pre-wrap break-words">
+              <CodeBlockToken v-for="(token, j) in line" :key="j" :token="token" /><template v-if="!line.length">&nbsp;</template>
+            </div>
+          </div>
+        </div>
+        <textarea
+          :value="old.data.value?.body ?? ''"
+          readonly
+          spellcheck="false"
+          :aria-label="`${title}, version ${picked}`"
+          class="relative z-10 min-h-64 w-full resize-y bg-transparent px-3 py-2 font-mono text-label leading-5 text-transparent caret-foreground outline-none"
+          @scroll="(e) => (scrollTop = (e.target as HTMLTextAreaElement).scrollTop)"
+        />
+      </div>
     </template>
     <template v-else>
       <p v-if="latest.data.value.version" class="mb-2 text-caption text-fg-muted">
         <Timestamp :at="latest.data.value.created_at" /><template v-if="latest.data.value.created_by"><span class="mx-1">by</span><UserReference :id="latest.data.value.created_by" /></template>
       </p>
       <p v-if="prose" class="mb-2 text-caption text-fg-muted">One rule per line.</p>
-      <CodeTextarea v-model="text" class="min-h-60" :spellcheck="prose" :aria-label="title" />
+      <CodeTextarea v-if="prose" v-model="text" class="min-h-64" spellcheck :aria-label="title" />
+      <div v-else class="relative overflow-hidden rounded-lg border border-input bg-background font-mono text-label leading-5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden px-3 py-2">
+          <div :style="`transform:translateY(${-scrollTop}px)`">
+            <div v-for="(line, i) in highlighted" :key="i" class="min-h-5 whitespace-pre-wrap break-words">
+              <CodeBlockToken v-for="(token, j) in line" :key="j" :token="token" /><template v-if="!line.length">&nbsp;</template>
+            </div>
+          </div>
+        </div>
+        <textarea
+          v-model="text"
+          spellcheck="false"
+          :aria-label="title"
+          class="relative z-10 min-h-64 w-full resize-y bg-transparent px-3 py-2 font-mono text-label leading-5 text-transparent caret-foreground outline-none"
+          @scroll="(e) => (scrollTop = (e.target as HTMLTextAreaElement).scrollTop)"
+        />
+      </div>
       <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
         <ActionError v-if="publishError" :message="publishError" class="mr-auto text-caption text-danger" />
         <Button size="sm" variant="outline" :disabled="!edited || busy" :aria-label="`Discard ${title}`" @click="discard">Discard</Button>

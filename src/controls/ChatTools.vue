@@ -18,6 +18,23 @@ const { data, error, reload } = useRead(() => api.chatTools());
 onMounted(reload);
 
 const tools = computed(() => data.value?.tools ?? []);
+const groups = computed(() => {
+  const byPrefix = new Map<string, ChatTool[]>();
+  for (const tool of tools.value) {
+    const idx = tool.name.indexOf("_");
+    const prefix = idx > 0 ? tool.name.slice(0, idx) : "other";
+    const list = byPrefix.get(prefix) ?? [];
+    list.push(tool);
+    byPrefix.set(prefix, list);
+  }
+  return [...byPrefix.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([prefix, items]) => ({
+      prefix,
+      label: prefix === "other" ? "Other" : `${prefix}_*`,
+      items,
+    }));
+});
 const busy = ref<Record<string, boolean>>({});
 const actionError = ref("");
 
@@ -48,25 +65,30 @@ async function toggle(tool: ChatTool, offered: boolean): Promise<void> {
     </Empty>
     <template v-else>
       <ActionError v-if="actionError" :message="actionError" class="mb-3" />
-      <ItemGroup aria-label="Chat tools">
-        <Item v-for="tool in tools" :key="tool.name" as="li" variant="outline">
-          <ItemContent class="min-w-0">
-            <ItemTitle class="font-mono">{{ tool.name }}</ItemTitle>
-            <ItemDescription v-if="tool.description">{{ tool.description }}</ItemDescription>
-            <ItemDescription v-if="tool.disabled" class="text-fg-subtle">
-              Off<template v-if="tool.disabled_by"> by <UserReference :id="tool.disabled_by" /></template><template v-if="tool.disabled_at">, <Timestamp :at="tool.disabled_at" /></template>
-            </ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <Switch
-              :model-value="!tool.disabled"
-              :disabled="!tool.editable || busy[tool.name]"
-              :aria-label="`Offer ${tool.name} in chat`"
-              @update:model-value="(offered: boolean) => toggle(tool, offered)"
-            />
-          </ItemActions>
-        </Item>
-      </ItemGroup>
+      <div class="space-y-4">
+        <div v-for="group in groups" :key="group.prefix" class="space-y-2">
+          <p class="font-mono text-caption font-medium text-fg-muted">{{ group.label }}</p>
+          <ItemGroup :aria-label="`${group.label} chat tools`">
+            <Item v-for="tool in group.items" :key="tool.name" as="li" variant="outline">
+              <ItemContent class="min-w-0">
+                <ItemTitle class="font-mono">{{ tool.name }}</ItemTitle>
+                <ItemDescription v-if="tool.description">{{ tool.description }}</ItemDescription>
+                <ItemDescription v-if="tool.disabled" class="text-fg-subtle">
+                  Off<template v-if="tool.disabled_by"> by <UserReference :id="tool.disabled_by" /></template><template v-if="tool.disabled_at">, <Timestamp :at="tool.disabled_at" /></template>
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Switch
+                  :model-value="!tool.disabled"
+                  :disabled="!tool.editable || busy[tool.name]"
+                  :aria-label="`Offer ${tool.name} in chat`"
+                  @update:model-value="(offered: boolean) => toggle(tool, offered)"
+                />
+              </ItemActions>
+            </Item>
+          </ItemGroup>
+        </div>
+      </div>
     </template>
   </Section>
 </template>
