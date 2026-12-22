@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronDown, Eye, Package, Search } from "@lucide/vue";
+import { ChevronDown, Package, Search } from "@lucide/vue";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useExtensionsStore, type CatalogueEntry } from "@/stores/extensions";
 import { GROUPS } from "@/pages/settings/extensions/lib/groups";
 
@@ -19,12 +20,21 @@ import { GROUPS } from "@/pages/settings/extensions/lib/groups";
 const emit = defineEmits<{ install: [entry: CatalogueEntry]; versions: [name: string]; preview: [entry: CatalogueEntry]; uninstall: [entry: CatalogueEntry] }>();
 const store = useExtensionsStore();
 
+const FILTERS = [
+  { value: "all", label: "All" },
+  { value: "installed", label: "Installed" },
+  { value: "available", label: "Available" },
+] as const;
+const statusFilter = ref<(typeof FILTERS)[number]["value"]>("all");
+
 const query = ref("");
 const groups = computed(() => {
   const q = query.value.trim().toLowerCase();
-  const matching = store.catalogue.filter(
-    (entry) => !q || entry.name.toLowerCase().includes(q) || entry.display_name.toLowerCase().includes(q) || entry.description.toLowerCase().includes(q),
-  );
+  const matching = store.catalogue.filter((entry) => {
+    if (statusFilter.value === "installed" && !entry.installed) return false;
+    if (statusFilter.value === "available" && entry.installed) return false;
+    return !q || entry.name.toLowerCase().includes(q) || entry.display_name.toLowerCase().includes(q) || entry.description.toLowerCase().includes(q);
+  });
   const known = new Set(GROUPS.map((group) => group.id));
   const other = { id: "other", label: "Other", icon: Package };
   return [...GROUPS, other]
@@ -38,10 +48,17 @@ const groups = computed(() => {
 
 <template>
   <div class="space-y-6">
-    <InputGroup class="max-w-sm">
-      <InputGroupAddon><Search /></InputGroupAddon>
-      <InputGroupInput v-model="query" type="search" placeholder="Search extensions" aria-label="Search extensions" />
-    </InputGroup>
+    <div class="flex flex-wrap items-center gap-3">
+      <InputGroup class="min-w-0 flex-1">
+        <InputGroupAddon><Search /></InputGroupAddon>
+        <InputGroupInput v-model="query" type="search" placeholder="Search extensions" aria-label="Search extensions" />
+      </InputGroup>
+      <Tabs v-model="statusFilter">
+        <TabsList aria-label="Filter extensions">
+          <TabsTrigger v-for="option in FILTERS" :key="option.value" :value="option.value">{{ option.label }}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </div>
 
     <section v-for="group in groups" :key="group.id" :aria-labelledby="`group-${group.id}`">
       <h2 :id="`group-${group.id}`" class="mb-2 flex items-center gap-2 text-label font-semibold">
@@ -51,7 +68,16 @@ const groups = computed(() => {
       </h2>
       <ul class="grid gap-2 @3xl:grid-cols-2">
         <li v-for="entry in group.entries" :key="entry.name" class="flex">
-          <Item variant="outline" class="h-full flex-wrap items-start bg-card sm:flex-nowrap">
+          <Item
+            variant="outline"
+            class="h-full w-full cursor-pointer flex-wrap items-start bg-card transition-colors hover:bg-secondary/50 sm:flex-nowrap"
+            role="button"
+            tabindex="0"
+            :aria-label="`Details for ${entry.display_name || entry.name}`"
+            @click="emit('preview', entry)"
+            @keydown.enter.prevent="emit('preview', entry)"
+            @keydown.space.prevent="emit('preview', entry)"
+          >
             <ItemMedia class="mt-0.5 size-8 rounded-md bg-muted">
               <component :is="group.icon" class="size-4 text-fg-muted" aria-hidden="true" />
             </ItemMedia>
@@ -60,16 +86,9 @@ const groups = computed(() => {
                 {{ entry.display_name || entry.name }}
                 <span class="font-mono text-caption font-normal text-fg-subtle">{{ entry.default_version || entry.latest }}</span>
               </ItemTitle>
-              <ItemDescription class="text-caption" :title="entry.description">{{ entry.description }}</ItemDescription>
+              <ItemDescription class="whitespace-normal text-caption" :title="entry.description">{{ entry.description }}</ItemDescription>
             </ItemContent>
-            <ItemActions class="self-center">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                :aria-label="`Details for ${entry.display_name || entry.name}`"
-                :title="`Details for ${entry.display_name || entry.name}`"
-                @click="emit('preview', entry)"
-              ><Eye /></Button>
+            <ItemActions class="self-center" @click.stop @keydown.stop>
               <DropdownMenu v-if="entry.installed">
                 <DropdownMenuTrigger as-child>
                   <Button variant="outline" size="sm" class="w-28" :aria-label="`Installed actions for ${entry.display_name || entry.name}`">
