@@ -6,7 +6,7 @@ import { useRoute } from "vue-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
@@ -124,36 +124,44 @@ const columns: DataTableColumn<EventRecord>[] = [
     <div v-if="!events.length && loading" role="status" aria-label="Loading events" class="space-y-2"><Skeleton class="h-8 w-full" /><Skeleton class="h-8 w-full" /></div>
     <template v-else>
       <p v-if="events.length" class="mb-2 text-caption text-fg-muted">{{ shown }}</p>
-      <DataTable
-        :columns="columns"
-        :rows="events"
-        :row-key="(e) => e.id"
-        storage-key="events"
-        :initial-sort="{ id: 'received', desc: true }"
-      >
-        <template #cell-received="{ row }"><Timestamp :at="row.received_at" /></template>
-        <template #cell-source="{ row }">
-          <span class="inline-flex min-w-0 items-center gap-1.5">
-            <span v-if="row.source" class="truncate font-mono">{{ row.source }}</span>
-            <span v-if="row.source && row.source_deleted" class="text-caption text-fg-subtle">(deleted)</span>
-            <span v-if="!row.source" class="text-caption text-fg-subtle">No source</span>
-          </span>
-        </template>
-        <template #cell-type="{ row }">
-          <span class="font-mono">{{ row.declared_event_type }}</span>
-          <span class="flex items-center gap-1 text-caption text-fg-muted sm:hidden"><span>{{ row.source || "No source" }}</span><span v-if="row.source_deleted">(deleted)</span></span>
-        </template>
-      <template #cell-matched="{ row }">
-        <Badge v-if="row.matched" variant="ok">Matched</Badge>
-        <span v-else class="text-caption text-fg-subtle">Unmatched</span>
-      </template>
-      <template #cell-occurred="{ row }"><Timestamp :at="row.occurred_at" /></template>
-      <template #cell-linked="{ row }"><span class="font-mono text-caption text-fg-muted">{{ row.linked_to?.slice(0, 8) }}</span></template>
-      <template #detail="{ row }"><EventDetail :id="row.id" /></template>
-      <template #empty>
-        <Empty><EmptyHeader><EmptyTitle>No events</EmptyTitle></EmptyHeader></Empty>
-      </template>
-      </DataTable>
+      <div class="max-h-[34rem] overflow-y-auto">
+        <DataTable
+          :columns="columns"
+          :rows="events"
+          :row-key="(e) => e.id"
+          storage-key="events"
+          sticky-header
+          :initial-sort="{ id: 'received', desc: true }"
+        >
+          <template #cell-received="{ row }"><Timestamp :at="row.received_at" /></template>
+          <template #cell-source="{ row }">
+            <span class="inline-flex min-w-0 items-center gap-1.5">
+              <span v-if="row.source" class="truncate font-mono">{{ row.source }}</span>
+              <span v-if="row.source && row.source_deleted" class="text-caption text-fg-subtle">(deleted)</span>
+              <span v-if="!row.source" class="text-caption text-fg-subtle">No source</span>
+            </span>
+          </template>
+          <template #cell-type="{ row }">
+            <span class="font-mono">{{ row.declared_event_type }}</span>
+            <span class="flex items-center gap-1 text-caption text-fg-muted sm:hidden"><span>{{ row.source || "No source" }}</span><span v-if="row.source_deleted">(deleted)</span></span>
+          </template>
+          <template #cell-matched="{ row }">
+            <Badge v-if="row.matched" variant="ok">Matched</Badge>
+            <span v-else class="text-caption text-fg-subtle">Unmatched</span>
+          </template>
+          <template #cell-occurred="{ row }"><Timestamp :at="row.occurred_at" /></template>
+          <template #cell-linked="{ row }"><span class="font-mono text-caption text-fg-muted">{{ row.linked_to?.slice(0, 8) }}</span></template>
+          <template #detail="{ row }"><EventDetail :id="row.id" /></template>
+          <template #empty>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No events</EmptyTitle>
+                <EmptyDescription v-if="!(sources.data.value ?? []).length">Add a source under Sources to receive events.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </template>
+        </DataTable>
+      </div>
       <Button v-if="more" variant="outline" size="sm" class="mt-2" :disabled="loading" @click="load(true)">
         {{ loading ? "Loading…" : "Load older" }}
       </Button>

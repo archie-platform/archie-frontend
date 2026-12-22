@@ -64,7 +64,7 @@ watch(selected, () => {
 </script>
 
 <template>
-  <div v-if="selected" ref="pane" class="min-w-0">
+  <div v-if="selected" ref="pane" class="min-w-0 lg:sticky lg:top-20">
     <Card class="flex flex-col" :style="cap ? { maxHeight: cap } : undefined">
       <CardHeader>
         <CardTitle class="flex items-center gap-2 font-mono">
