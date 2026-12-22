@@ -32,11 +32,13 @@ import {
   AUTONOMY_RANGE,
   DAYS,
   RECURRENCE_RANGE,
+  SANDBOX_AGENTS_RANGE,
   attemptsCount,
   autonomyCount,
   blackoutInput,
   blackoutIso,
   recurrenceCount,
+  sandboxAgentsCount,
   toDraft,
   toPayload,
   type ApprovalsDraft,
@@ -101,6 +103,10 @@ function setRecurrence(value: number | null | undefined): void {
 
 function setAttempts(value: number | null | undefined): void {
   if (draft.value) draft.value.attempts_per_run = attemptsCount(value ?? ATTEMPTS_RANGE.min);
+}
+
+function setSandboxAgents(value: number | null | undefined): void {
+  if (draft.value) draft.value.sandbox_agents_per_run = sandboxAgentsCount(value ?? SANDBOX_AGENTS_RANGE.min);
 }
 
 function addBlackout(): void {
@@ -182,6 +188,22 @@ onMounted(load);
             :max="ATTEMPTS_RANGE.max"
             class="w-40"
             @update:model-value="setAttempts"
+          >
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput class="font-mono" />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+        </SettingRow>
+        <SettingRow label="Sandbox agents per run" for="approvals-sandbox-agents" hint="Sandboxed agents one run may start, across all its steps.">
+          <NumberField
+            id="approvals-sandbox-agents"
+            :model-value="draft.sandbox_agents_per_run"
+            :min="SANDBOX_AGENTS_RANGE.min"
+            :max="SANDBOX_AGENTS_RANGE.max"
+            class="w-40"
+            @update:model-value="setSandboxAgents"
           >
             <NumberFieldContent>
               <NumberFieldDecrement />
