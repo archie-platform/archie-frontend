@@ -143,6 +143,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-hairline: var(--hairline);
+  --color-workspace: var(--workspace);
 
   --color-sidebar: var(--card);
   --color-sidebar-foreground: var(--card-foreground);

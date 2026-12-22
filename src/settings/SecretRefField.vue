@@ -52,7 +52,7 @@ useIntervalFn(() => { if (editing.value) void engines.load(); }, 15_000);
     />
   </div>
   <div v-else class="flex flex-wrap items-end gap-2">
-    <Label class="grid gap-1 text-caption text-fg-subtle">Engine
+    <Label class="grid gap-1 text-caption text-fg-muted">Engine
       <Select :model-value="model.engine" :disabled="disabled" @update:model-value="(engine) => patch({ engine: String(engine ?? '') })">
         <SelectTrigger :id="`${idPrefix}-engine`" class="font-mono"><SelectValue placeholder="Choose engine" /></SelectTrigger>
         <SelectContent><SelectGroup>
@@ -61,7 +61,7 @@ useIntervalFn(() => { if (editing.value) void engines.load(); }, 15_000);
         </SelectGroup></SelectContent>
       </Select>
     </Label>
-    <Label class="grid min-w-48 flex-1 gap-1 text-caption text-fg-subtle">Key
+    <Label class="grid min-w-48 flex-1 gap-1 text-caption text-fg-muted">Key
       <Input :id="`${idPrefix}-key`" :model-value="model.key" class="font-mono" :disabled="disabled" @update:model-value="(key) => patch({ key: String(key) })" />
     </Label>
     <Button variant="ghost" size="sm" @click="editing = false">Done</Button>

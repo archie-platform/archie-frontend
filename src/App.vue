@@ -124,10 +124,10 @@ watch(() => accounts.status?.user, (user) => {
   </main>
   <AccountEntry v-else-if="!accounts.status.user || accounts.status.setup_required || reauthenticate" />
   <TooltipProvider v-else :delay-duration="350">
-    <SidebarProvider class="bg-[var(--workspace)]">
+    <SidebarProvider class="bg-workspace">
       <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-[60] focus:rounded-md focus:bg-card focus:px-3 focus:py-2">Skip to main content</a>
       <AppSidebar :hidden="hidden" />
-      <SidebarInset class="min-w-0 bg-[var(--workspace)] md:ml-[var(--chat-pin-l,0px)] md:mr-[var(--chat-pin-r,0px)]" :class="canvasLayout && 'max-md:h-dvh'">
+      <SidebarInset class="min-w-0 bg-workspace md:ml-[var(--chat-pin-l,0px)] md:mr-[var(--chat-pin-r,0px)]" :class="canvasLayout && 'max-md:h-dvh'">
         <header class="bg-card border-border-strong sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 shadow-[var(--shadow-sm)] sm:px-4">
           <Brand />
           <Breadcrumb class="max-md:min-w-0">
