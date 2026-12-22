@@ -3,15 +3,11 @@
 // header, the Content-Type, the request timeout, and the error shape live in
 // this one file.
 import { noteReachability } from "./reachability.ts";
+import { DEFAULT_TIMEOUT_MS, LONG_OPERATION_TIMEOUT_MS } from "./client-limits.ts";
 import { streamStateFor, type StreamState } from "./stream-state.ts";
 import { streamURL } from "./stream-url.ts";
 import { errors } from "../copy/errors/index.ts";
 import type { components } from "./contract.gen.ts";
-
-// DEFAULT_TIMEOUT_MS bounds a request so a daemon that accepts the connection
-// but never answers cannot leave the UI in a loading state with no way back.
-// The retry affordances rely on fetch settling, so bound it.
-const DEFAULT_TIMEOUT_MS = 15000;
 
 /** Query values are omitted when empty, so the server sees an absent filter.
  * An array becomes a repeated parameter, as filters like `categories` expect. */
@@ -384,9 +380,9 @@ export const api = {
   allExtensions: () => request<Extension[]>("/api/extensions"),
   packages: () => request<PackageView[]>("/api/packages"),
   createInstallation: (body: InstallationInput) =>
-    request<Extension>("/api/installations", { method: "POST", body, timeoutMs: 120_000 }),
+    request<Extension>("/api/installations", { method: "POST", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   updateInstallation: (id: string, body: InstallationUpdate) =>
-    request<Extension>(`/api/installations/${id}`, { method: "PUT", body, timeoutMs: 120_000 }),
+    request<Extension>(`/api/installations/${id}`, { method: "PUT", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   removeInstallation: (id: string) =>
     request<{ name: string; state: string }>(`/api/installations/${id}`, { method: "DELETE" }),
   putInstallationOverride: (id: string, scope: "org" | "person", off: boolean) =>
@@ -394,18 +390,18 @@ export const api = {
   removePackage: (name: string) =>
     request<{ name: string; state: string }>(`/api/packages/${encodeURIComponent(name)}`, { method: "DELETE" }),
   registerPackageVersion: (name: string, version?: string) =>
-    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions`, { method: "POST", body: { version }, timeoutMs: 120_000 }),
+    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions`, { method: "POST", body: { version }, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   acceptPackageVersion: (name: string, version: string, body?: GrantsInput) =>
-    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/accept`, { method: "POST", body: body ?? {}, timeoutMs: 120_000 }),
+    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/accept`, { method: "POST", body: body ?? {}, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   setPackageDefaultVersion: (name: string, version: string) =>
-    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/default-version`, { method: "PUT", body: { version }, timeoutMs: 120_000 }),
+    request<PackageVersion>(`/api/packages/${encodeURIComponent(name)}/default-version`, { method: "PUT", body: { version }, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   setPackageUpdatePolicy: (name: string, policy: "manual" | "auto") =>
     request<{ name: string; state: string }>(`/api/packages/${encodeURIComponent(name)}/update-policy`, { method: "PUT", body: { policy } }),
   removePackageVersion: (name: string, version: string) =>
     request<{ name: string; state: string }>(`/api/packages/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`, { method: "DELETE" }),
   catalogue: () => request<CatalogueEntry[]>("/api/extensions/catalogue"),
   installCatalogue: (name: string, body: CatalogueInstallInput) =>
-    request<Extension>(`/api/extensions/catalogue/${encodeURIComponent(name)}/install`, { method: "POST", body, timeoutMs: 120_000 }),
+    request<Extension>(`/api/extensions/catalogue/${encodeURIComponent(name)}/install`, { method: "POST", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   catalogueSource: () => request<CatalogueSourceView>("/api/extensions/catalogue-source"),
   putCatalogueSource: (source: CatalogueSource) =>
     request<CatalogueSourceView>("/api/extensions/catalogue-source", { method: "PUT", body: source }),
@@ -414,7 +410,7 @@ export const api = {
   removeExtension: (kind: ExtensionKind, name: string) =>
     request<{ name: string; state: string }>(`/api/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" }),
   putMCPServer: (name: string, body: MCPServerRequest) =>
-    request<{ name: string; state: string }>(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: 120_000 }),
+    request<{ name: string; state: string }>(`/api/mcp-servers/${encodeURIComponent(name)}`, { method: "PUT", body, timeoutMs: LONG_OPERATION_TIMEOUT_MS }),
   credentials: () => request<Credential[]>("/api/credentials"),
   credentialKinds: () => request<CredentialKind[]>("/api/credential-kinds"),
   putCredential: (name: string, kind: string, fields: Record<string, CredentialField>, scope: ExtensionScope = "instance") =>
