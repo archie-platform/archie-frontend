@@ -878,6 +878,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/composer/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark composer messages read for the caller */
+        post: operations["mark-composer-read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/composer/stream": {
         parameters: {
             query?: never;
@@ -4083,12 +4100,18 @@ export interface components {
             expires_at?: string | null;
             id: string;
             kind: string;
+            read: boolean;
             recipient_id?: string;
             request_id?: string;
             run_id?: string;
             /** Format: int64 */
             seq: number;
             title: string;
+            workflow_name?: string;
+        };
+        DeliveriesReadCursor: {
+            /** Format: int64 */
+            read_seq: number;
         };
         DeliveryHeaderInputBody: {
             /** @description A header name; empty stops de-duplicating retries by header */
@@ -5202,6 +5225,7 @@ export interface components {
         JudgementGuardControl: {
             advisory: boolean;
             built_in?: boolean;
+            description?: string;
             digest?: string;
             enabled: boolean;
             error?: string;
@@ -5287,6 +5311,13 @@ export interface components {
             lines?: string[] | null;
             /** @description The lease token the job was leased under */
             token: string;
+        };
+        MarkReadInputBody: {
+            /**
+             * Format: int64
+             * @description Highest message seq to mark read; when omitted, marks every current message read
+             */
+            seq?: number;
         };
         MemoryNote: {
             class: string;
@@ -5425,6 +5456,7 @@ export interface components {
             answered_at?: string | null;
             answered_by_id?: string;
             artefact_id?: string;
+            can_approve: boolean;
             change?: unknown;
             /** Format: date-time */
             created_at: string;
@@ -8071,6 +8103,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveriesMessage"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "mark-composer-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkReadInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveriesReadCursor"];
                 };
             };
             /** @description Error */

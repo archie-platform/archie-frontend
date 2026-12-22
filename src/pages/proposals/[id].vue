@@ -100,6 +100,7 @@ const changeFields = computed(() => {
 });
 const changeCode = computed(() => change.value?.workflow ?? change.value?.policy ?? "");
 const changeIsScript = computed(() => !!change.value?.workflow);
+const changeIsCedar = computed(() => !!change.value?.policy && change.value?.policy_kind !== "basic");
 const changeUnknown = computed(() => !!data.value?.change && !changeCode.value);
 
 const connected = (value: unknown): string[] =>
@@ -161,8 +162,21 @@ async function reject(): Promise<void> {
     <PageHeader :title="data ? data.title : 'Proposal'">
       <Badge v-if="data" :variant="proposalTone(data.state)">{{ proposalStateLabel(data.state) }}</Badge>
       <span v-if="data" class="text-caption text-fg-muted">Proposed <Timestamp :at="data.created_at" /></span>
-      <Button v-if="pending" variant="outline" size="sm" :disabled="busy" @click="rejecting = true">Reject</Button>
-      <Button v-if="pending" size="sm" :disabled="busy" @click="approve">Approve</Button>
+      <Button
+        v-if="pending"
+        variant="outline"
+        size="sm"
+        :disabled="busy || data?.can_approve === false"
+        :title="data?.can_approve === false ? 'You do not have permission to answer this proposal' : undefined"
+        @click="rejecting = true"
+      >Reject</Button>
+      <Button
+        v-if="pending"
+        size="sm"
+        :disabled="busy || data?.can_approve === false"
+        :title="data?.can_approve === false ? 'You do not have permission to answer this proposal' : undefined"
+        @click="approve"
+      >Approve</Button>
     </PageHeader>
     <ReadError v-if="error && !data" :message="error" retry-label="Retry" @retry="reload" />
     <div v-else-if="!data" role="status" aria-label="Loading proposal" class="space-y-2"><Skeleton class="h-24 w-full" /><Skeleton class="h-48 w-full" /></div>
@@ -197,7 +211,7 @@ async function reject(): Promise<void> {
           ]"
         />
         <CodeView class="mt-3" :code="data.trigger.workflow" lang="typescript" />
-        <CodeView v-if="data.trigger.policy" class="mt-3" :code="data.trigger.policy" />
+        <CodeView v-if="data.trigger.policy" class="mt-3" :code="data.trigger.policy" lang="cedar" />
       </Section>
       <Section v-if="data.trigger" title="Dry run">
         <template v-if="pending" #action><Button variant="outline" size="sm" :disabled="busy" @click="dryRun">Test on an event</Button></template>
@@ -218,7 +232,7 @@ async function reject(): Promise<void> {
       </Section>
       <Section v-if="change" title="Change">
         <MetadataList v-if="changeFields.length" :rows="changeFields" class="mb-3" />
-        <CodeView v-if="changeCode" :code="changeCode" :lang="changeIsScript ? 'typescript' : 'text'" />
+        <CodeView v-if="changeCode" :code="changeCode" :lang="changeIsScript ? 'typescript' : changeIsCedar ? 'cedar' : 'text'" />
         <template v-if="changeUnknown">
           <p class="mb-2 text-caption text-fg-muted">Unrecognised change kind.</p>
           <Button variant="link" size="xs" class="px-0 text-caption text-fg-muted" @click="rawChange = !rawChange">{{ rawChange ? "Hide" : "Show" }} change</Button>

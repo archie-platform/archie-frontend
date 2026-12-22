@@ -576,6 +576,8 @@ export const api = {
     request<T>("/api/captures" + qs({ limit })),
   composerMessages: (after?: number) =>
     request<ComposerMessage[]>("/api/composer/messages" + qs({ after })),
+  markComposerRead: (seq?: number) =>
+    request<{ read_seq: number }>("/api/composer/read", { method: "POST", body: seq ? { seq } : {} }),
   eventTypes: <T = unknown>() => request<T>("/api/event-types"),
   eventTypeCreate: <T = unknown>(eventType: Payload) =>
     request<T>("/api/event-types", { method: "POST", body: eventType }),
@@ -781,6 +783,7 @@ export interface Proposal {
   state: ProposalState;
   /** Who must approve: the owner, or a person with authority over policies. */
   needs: "owner" | "authority";
+  can_approve?: boolean;
   title: string;
   summary: string;
   evidence: unknown;

@@ -99,13 +99,16 @@ const guardColumns: DataTableColumn<Guard>[] = [
       storage-key="guards"
     >
       <template #cell-name="{ row }">
-        <span class="font-medium">{{ row.name }}</span>
-        <Badge v-if="row.built_in" variant="outline" class="ml-1.5">Built-in</Badge>
-        <template v-else>
-          <span v-if="row.version" class="ml-1 text-caption text-fg-subtle">{{ row.version }}</span>
-          <Badge v-if="row.scope" variant="outline" class="ml-1.5">{{ scopeLabel(row.scope) }}</Badge>
-          <Badge v-if="recordOf(row)?.overridden" variant="idle" class="ml-1.5">Switched off</Badge>
-        </template>
+        <span class="block min-w-0">
+          <span class="font-medium">{{ row.name }}</span>
+          <Badge v-if="row.built_in" variant="outline" class="ml-1.5">Built-in</Badge>
+          <template v-else>
+            <span v-if="row.version" class="ml-1 text-caption text-fg-subtle">{{ row.version }}</span>
+            <Badge v-if="row.scope" variant="outline" class="ml-1.5">{{ scopeLabel(row.scope) }}</Badge>
+            <Badge v-if="recordOf(row)?.overridden" variant="idle" class="ml-1.5">Switched off</Badge>
+          </template>
+          <span v-if="row.description" class="block truncate text-caption text-fg-muted">{{ row.description }}</span>
+        </span>
       </template>
       <template #cell-mode="{ row }">
         <Badge :variant="row.advisory ? 'idle' : 'info'" :title="row.latest?.advisory_reason || undefined">{{ row.advisory ? "Advisory" : "Enforcing" }}</Badge>

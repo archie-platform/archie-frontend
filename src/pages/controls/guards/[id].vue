@@ -98,6 +98,8 @@ const settingsEntries = computed(() => {
       <EmptyHeader><EmptyTitle>Guard not found</EmptyTitle></EmptyHeader>
     </Empty>
     <div v-else class="space-y-4">
+      <p v-if="guard.description" class="text-label text-fg-muted">{{ guard.description }}</p>
+
       <Alert v-if="guard.error" variant="destructive">
         <AlertDescription>{{ guard.error }}</AlertDescription>
       </Alert>

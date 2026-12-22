@@ -81,6 +81,7 @@ onBeforeUnmount(stopComposer);
           >
             <ItemContent class="min-w-0">
               <ItemTitle class="whitespace-normal">{{ message.title }}</ItemTitle>
+              <p v-if="message.workflow_name" class="truncate font-mono text-caption text-fg-subtle">{{ message.workflow_name }}</p>
               <ItemDescription v-if="message.body" class="whitespace-pre-wrap break-words">{{ message.body }}</ItemDescription>
               <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption text-fg-muted">
                 <Badge v-if="message.kind !== 'notification'" variant="outline">{{ kindLabel(message.kind) }}</Badge>

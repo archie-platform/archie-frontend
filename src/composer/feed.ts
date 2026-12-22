@@ -29,18 +29,25 @@ export const error = ref("");
 export const loading = ref(true);
 const seen = ref(readSeen());
 
-export const unread = computed(() => messages.value.filter((message) => message.seq > seen.value).length);
+export const unread = computed(() =>
+  messages.value.filter((message) => (typeof message.read === "boolean" ? !message.read : message.seq > seen.value)).length,
+);
 
-/** Opens every message currently listed, and keeps the mark at the newest. */
+/** Opens every message currently listed, and records the read cursor on the
+ * server (falling back to local storage for the current browser). */
 export function markSeen(): void {
   const newest = messages.value.reduce((max, message) => Math.max(max, message.seq), 0);
-  if (newest <= seen.value) return;
-  seen.value = newest;
-  try {
-    localStorage.setItem(SEEN_KEY, String(seen.value));
-  } catch {
-    // A browser that refuses storage still keeps the mark for this tab.
+  if (!newest) return;
+  if (newest > seen.value) {
+    seen.value = newest;
+    try {
+      localStorage.setItem(SEEN_KEY, String(seen.value));
+    } catch {
+      // A browser that refuses storage still keeps the mark for this tab.
+    }
   }
+  messages.value = messages.value.map((message) => (message.seq <= newest ? { ...message, read: true } : message));
+  void api.markComposerRead(newest).catch(() => undefined);
 }
 
 let lastSeq = 0;
