@@ -74,10 +74,11 @@ async function reset(c: ActionType): Promise<void> {
         <span class="font-mono text-caption">{{ row.connector }}.{{ row.action }}</span>
       </template>
       <template #cell-target="{ row }">
-        <span class="inline-flex items-baseline gap-1">
+        <span v-if="row.target_kind || row.environment" class="inline-flex items-baseline gap-1">
           <span>{{ row.target_kind }}</span>
           <span v-if="row.environment" class="text-caption text-fg-muted">· {{ row.environment }}</span>
         </span>
+        <span v-else class="text-fg-subtle">—</span>
       </template>
       <template #cell-level="{ row }">
         <Badge variant="outline" :title="row.tightened_because || undefined">{{ stateLabel(row.level) }}</Badge>
