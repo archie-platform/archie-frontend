@@ -8,7 +8,8 @@ database, the Vite dev server and Chromium.
 | --- | --- |
 | `seed.sh` | Seeds the backend through the dashboard API (`seed.cjs` holds the steps); safe to rerun |
 | `webhook-send.sh` | Sends sample webhook deliveries by hand |
-| `run.cjs` | Runs `checks/*.cjs` in Chromium; screenshots, manifest and `report.html` to `out/<stamp>/` |
+| `run.cjs` | Runs `checks/*.cjs` in Chromium; screenshots, `report.json`, `results.json` and `report.html` to `out/<stamp>/` |
+| `lib/audit-helpers.cjs` | Canonical check labels, passive telemetry, DOM health checks and light/dark `captureRoute` |
 | `checks/` | One module per behaviour |
 | `results/` | One committed report per release |
 
@@ -23,6 +24,7 @@ ARCHIE_E2E_API=http://127.0.0.1:8484 bash e2e/seed.sh
 node e2e/run.cjs                             # list available checks
 node e2e/run.cjs audit                       # one check
 node e2e/run.cjs all                         # all checks
+node e2e/run.cjs --mocked ia-parity          # built-in mocked API server against dist/
 node e2e/run.cjs --headed accessibility      # watch a check in Chromium
 ```
 
@@ -44,6 +46,7 @@ The checks that assert the seed's fixture skip there.
 | `proposal-change` | A proposal's Change section renders the workflow source, not escaped JSON |
 | `decisions-width` | The access decisions table fits 1440 and nothing scrolls sideways |
 | `audit` | The audit log lists the events the API recorded |
+| `ia-parity` | Sidebar, breadcrumb switcher, command palette and top-level headings agree |
 | `accessibility` | Controls are named, headers scoped, dialogs named and Escape closes them |
 | `chat-dock` | The dock opens in a pinned split, hides and reopens, and fits 390 |
 
@@ -137,12 +140,23 @@ data, not copy.
 
 ## Output
 
-Every run writes `out/<stamp>/` with the screenshots,
-`results.json` (the manifest: `{check, ok, ms, problems, artifacts[]}`,
-plus `skipped`/`skipReason` for skips) and `report.html`. The report is
-`report-template.html` with the run's results injected at its single
-placeholder, so it only references screenshots by relative path: copy or sync
-the whole `out/<stamp>/` directory and the report travels with its images.
+Every run writes `out/<stamp>/` with light and dark screenshots under
+`shots/`, `report.json` (run metadata, `iaParity` matrix, canonical check
+labels, telemetry and relative image paths), `results.json` (raw per-check
+manifest) and `report.html` (standalone interactive sign-off report with
+persisted review state under `localStorage` key `archie.e2e.review.<stamp>`).
+Copy or sync the whole `out/<stamp>/` directory and the report travels with
+its images.
+
+At report generation time, any gitignored `e2e/plugins/*.local.js` files are
+sorted alphabetically and inlined before `</body>` in `report.html`. Plugins
+extend the UI through `window.E2EReport`:
+
+- `window.E2EReport.data` — parsed `report.json`
+- `window.E2EReport.buildPrompt(check, notes)` — formatted investigation prompt
+- `window.E2EReport.registerInvestigateAction({ id, label, primary?, run })` — adds a button inside each card's Investigate panel; `run` receives `{ check, notes, prompt, report, setFlagged, setStatus, showFallback }`
+- `window.E2EReport.registerToolbarAction({ id, label, onClick })` — adds a header toolbar button
+
 `ARCHIE_E2E_TITLE` sets the report title. `attach(name, data)` adds a
 non-image artifact to the current check; a failed check also gets a `failure`
 screenshot.

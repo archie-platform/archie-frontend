@@ -3,330 +3,1716 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Archie Handoff Report</title>
+<meta name="color-scheme" content="light dark" />
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("archie.e2e.theme");
+    if (saved === "light" || saved === "dark") {
+      document.querySelector('meta[name="color-scheme"]').content = saved;
+    }
+  } catch (e) {}
+})();
+</script>
+<title>Archie E2E Sign-Off Report</title>
 <style>
   :root {
-    --bg: #0c0d0f;
-    --surface: #131519;
-    --surface-2: #1a1d23;
-    --border: #262a33;
-    --text: #e6e8ec;
-    --muted: #8b92a1;
-    --accent: #51a580;
-    --accent-dim: rgba(81, 165, 128, 0.14);
-    --fail: #e5534b;
-    --fail-dim: rgba(229, 83, 75, 0.14);
-    --warn: #d29922;
-    --warn-dim: rgba(210, 153, 34, 0.14);
+    color-scheme: light dark;
+    --bg: light-dark(#f6f7f9, #0c0d10);
+    --surface: light-dark(#ffffff, #13161b);
+    --surface-2: light-dark(#eef1f5, #1b1f26);
+    --surface-3: light-dark(#e5e9f0, #232832);
+    --border: light-dark(#d8dee6, #282e38);
+    --border-strong: light-dark(#bec6d2, #363e4c);
+    --text: light-dark(#171b22, #e7eaf0);
+    --muted: light-dark(#566070, #9099aa);
+    --accent: light-dark(#177a54, #57b68d);
+    --accent-dim: light-dark(rgba(23, 122, 84, 0.10), rgba(87, 182, 141, 0.15));
+    --accent-border: light-dark(rgba(23, 122, 84, 0.35), rgba(87, 182, 141, 0.4));
+    --fail: light-dark(#b92b27, #ef645c);
+    --fail-dim: light-dark(rgba(185, 43, 39, 0.09), rgba(239, 100, 92, 0.15));
+    --fail-border: light-dark(rgba(185, 43, 39, 0.32), rgba(239, 100, 92, 0.4));
+    --warn: light-dark(#9a6700, #dfb03a);
+    --warn-dim: light-dark(rgba(154, 103, 0, 0.10), rgba(223, 176, 58, 0.15));
+    --warn-border: light-dark(rgba(154, 103, 0, 0.32), rgba(223, 176, 58, 0.4));
+    --flag: light-dark(#b45309, #f59e0b);
+    --flag-dim: light-dark(rgba(180, 83, 9, 0.10), rgba(245, 158, 11, 0.16));
+    --flag-border: light-dark(rgba(180, 83, 9, 0.38), rgba(245, 158, 11, 0.45));
+    --info: light-dark(#1d4ed8, #60a5fa);
+    --info-dim: light-dark(rgba(29, 78, 216, 0.09), rgba(96, 165, 250, 0.15));
+    --focus: light-dark(#2563eb, #60a5fa);
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
   * { box-sizing: border-box; }
+  html { scroll-padding-top: 150px; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--text);
     font: 14px/1.5 var(--sans);
   }
-  header {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  code, pre, kbd { font-family: var(--mono); }
+  kbd {
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Sticky Header & Progress */
+  header.summary-bar {
     position: sticky;
     top: 0;
-    z-index: 10;
-    background: rgba(12, 13, 15, 0.92);
-    backdrop-filter: blur(8px);
+    z-index: 20;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
-    padding: 14px 24px;
+    padding: 12px 20px;
+    display: grid;
+    gap: 10px;
+  }
+  .hdr-top {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 20px;
+    gap: 10px 16px;
     align-items: center;
     justify-content: space-between;
   }
-  .title-wrap { display: flex; align-items: center; gap: 12px; }
-  h1 { margin: 0; font-size: 16px; font-weight: 600; }
-  .meta { color: var(--muted); font: 12px var(--mono); display: flex; gap: 14px; flex-wrap: wrap; }
+  .title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  .title-wrap h1 { margin: 0; font-size: 16px; font-weight: 650; }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    font: 12px/1.4 var(--mono);
+    color: var(--muted);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .plugin-toolbar { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  .hdr-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-width: 240px;
+  }
+  .progress-track {
+    width: 180px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+    display: flex;
+    flex-shrink: 0;
+  }
+  .progress-seg { height: 100%; transition: width 0.2s ease; }
+  .progress-seg.verified { background: var(--accent); }
+  .progress-seg.flagged { background: var(--flag); }
+  @media (prefers-reduced-motion: reduce) { .progress-seg { transition: none; } }
+
+  .counts { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 12px; color: var(--muted); }
+  .counts strong { color: var(--text); font-variant-numeric: tabular-nums; }
+  .shortcuts { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* Buttons & Badges */
+  .btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: 500 12px/1.2 var(--sans);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.danger {
+    color: var(--fail);
+    border-color: var(--fail-border);
+    background: var(--fail-dim);
+  }
+  .btn.is-verified {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+  .btn.is-flagged {
+    background: var(--flag-dim);
+    color: var(--flag);
+    border-color: var(--flag-border);
+  }
+  .btn.is-open {
+    background: var(--info-dim);
+    color: var(--info);
+    border-color: color-mix(in srgb, var(--info) 40%, transparent);
+  }
+  .btn-sm { min-height: 26px; padding: 3px 8px; font-size: 11px; }
+  .btn.active-seg {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
   .badge {
+    display: inline-flex;
+    align-items: center;
     font: 600 11px/1 var(--mono);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 4px 8px;
+    padding: 4px 7px;
     border-radius: 4px;
     border: 1px solid transparent;
+    white-space: nowrap;
   }
-  .badge.pass { background: var(--accent-dim); color: var(--accent); border-color: rgba(81,165,128,0.35); }
-  .badge.fail { background: var(--fail-dim); color: var(--fail); border-color: rgba(229,83,75,0.35); }
-  .badge.warn { background: var(--warn-dim); color: var(--warn); border-color: rgba(210,153,34,0.35); }
+  .badge.pass { background: var(--accent-dim); color: var(--accent); border-color: var(--accent-border); }
+  .badge.fail { background: var(--fail-dim); color: var(--fail); border-color: var(--fail-border); }
+  .badge.warn { background: var(--warn-dim); color: var(--warn); border-color: var(--warn-border); }
+  .badge.flag { background: var(--flag-dim); color: var(--flag); border-color: var(--flag-border); }
   .badge.neutral { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
 
-  main { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
-  section { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .sec-head {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .sec-head h2 { margin: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--border); }
-  tr:last-child td { border-bottom: 0; }
-  th { color: var(--muted); font-weight: 500; font-size: 12px; background: var(--surface-2); }
-  code { font-family: var(--mono); font-size: 12px; color: #c9d1d9; }
-
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; padding: 16px; }
-  .kv-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-  .kv-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-  .kv-list li:last-child { border-bottom: 0; padding-bottom: 0; }
-  .kv-label { color: var(--muted); }
-
-  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .pill {
+    appearance: none;
     background: var(--surface-2);
     color: var(--muted);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 4px 10px;
-    font: 12px var(--sans);
+    padding: 4px 11px;
+    font: 500 12px/1.2 var(--sans);
     cursor: pointer;
   }
-  .pill.active { background: var(--accent-dim); color: var(--accent); border-color: rgba(81,165,128,0.45); }
-
-  details.check { border-bottom: 1px solid var(--border); }
-  details.check:last-child { border-bottom: 0; }
-  details.check > summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 11px 16px;
-    display: grid;
-    grid-template-columns: 72px 1fr auto auto auto;
-    align-items: center;
-    gap: 12px;
+  .pill:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: var(--accent-border);
   }
-  details.check > summary:hover { background: var(--surface-2); }
-  details.check > summary::-webkit-details-marker { display: none; }
-  .check-body {
-    padding: 16px;
-    background: #0f1115;
-    border-top: 1px solid var(--border);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-  @media (max-width: 820px) { .check-body { grid-template-columns: 1fr; } }
 
-  .log-box {
-    background: var(--bg);
+  .toast-status {
+    font-size: 12px;
+    color: var(--accent);
+    min-height: 16px;
+    margin-left: 4px;
+  }
+  .toast-status.error { color: var(--fail); }
+
+  /* Layout */
+  main {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 18px 20px 60px;
+    display: grid;
+    gap: 18px;
+  }
+  section.panel {
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 10px 12px;
-    font: 12px/1.5 var(--mono);
-    overflow-x: auto;
-    white-space: pre-wrap;
-    margin: 0 0 10px 0;
+    border-radius: 8px;
+    overflow: hidden;
   }
-  .log-box.err { border-color: rgba(229,83,75,0.4); color: #ff9b95; }
-  .cmd-bar {
+  .panel-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
     display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px 10px;
   }
-  .copy-btn {
-    background: transparent;
-    color: var(--accent);
-    border: 1px solid rgba(81,165,128,0.4);
-    border-radius: 4px;
-    padding: 3px 8px;
-    font: 11px var(--mono);
-    cursor: pointer;
+  .panel-head h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .skips-bar {
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--warn);
+    background: var(--warn-dim);
+    border-bottom: 1px solid var(--border);
   }
 
-  .img-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-  .img-frame {
+  /* IA Parity Table */
+  .ia-details > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ia-details > summary::-webkit-details-marker { display: none; }
+  .ia-details > summary::before {
+    content: "▸";
+    display: inline-block;
+    transition: transform 0.15s ease;
+    color: var(--muted);
+  }
+  .ia-details[open] > summary::before { transform: rotate(90deg); }
+  .ia-details:not([open]) > summary { border-bottom: 0; }
+  @media (prefers-reduced-motion: reduce) { .ia-details > summary::before { transition: none; } }
+
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: 0; }
+  th {
+    background: var(--surface-2);
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tr.row-mismatch td { background: var(--warn-dim); }
+  td.cell-missing { color: var(--fail); font-style: italic; }
+  .cell-meta { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .mismatch-tag {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font: 500 11px/1.2 var(--mono);
+    background: var(--fail-dim);
+    color: var(--fail);
+    border: 1px solid var(--fail-border);
+  }
+  .sub-head {
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Check Cards */
+  .checks-list { display: grid; gap: 14px; }
+  article.check-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  article.check-card.is-active {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+  }
+  article.check-card.state-verified { border-left: 4px solid var(--accent); }
+  article.check-card.state-flagged { border-left: 4px solid var(--flag); }
+  @media (prefers-reduced-motion: reduce) { article.check-card { transition: none; } }
+
+  .card-head {
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .card-title-group { flex: 1 1 360px; min-width: 0; display: grid; gap: 4px; }
+  .card-label-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .card-label { font-weight: 600; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font: 12px/1.3 var(--mono);
+    color: var(--muted);
+  }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  /* Investigate Dropdown Panel */
+  .investigate-panel {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    padding: 14px 16px;
+    display: grid;
+    gap: 10px;
+  }
+  .investigate-panel[hidden] { display: none; }
+  .inv-grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.4fr);
+    gap: 12px;
+  }
+  @media (max-width: 820px) { .inv-grid { grid-template-columns: 1fr; } }
+  .field-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  textarea.notes-input {
+    width: 100%;
+    min-height: 108px;
+    resize: vertical;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: 13px/1.45 var(--sans);
+  }
+  pre.prompt-preview {
+    margin: 0;
+    min-height: 108px;
+    max-height: 220px;
+    overflow: auto;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font: 12px/1.45 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .inv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .inv-status {
+    font-size: 12px;
+    min-height: 18px;
+    color: var(--muted);
+  }
+  .inv-status.ok { color: var(--accent); }
+  .inv-status.error { color: var(--fail); }
+  .inv-status.warn { color: var(--warn); }
+  .inv-fallback {
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 8px 10px;
+    display: grid;
+    gap: 6px;
+  }
+  .inv-fallback[hidden] { display: none; }
+  .inv-fallback textarea {
+    width: 100%;
+    min-height: 76px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
     background: var(--bg);
+    color: var(--text);
+    font: 12px/1.4 var(--mono);
+  }
+
+  /* Card Body: Screenshots + Diagnostics */
+  .card-body {
+    padding: 14px 16px;
+    display: grid;
+    gap: 14px;
+  }
+  .shots-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .shot-tabs, .theme-seg { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .shot-frame {
     border: 1px solid var(--border);
     border-radius: 6px;
-    min-height: 180px;
+    background: var(--bg);
+    min-height: 140px;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
   }
-  .img-frame img { max-width: 100%; display: block; }
-  .img-empty { color: var(--muted); font: 12px var(--mono); padding: 24px; text-align: center; }
+  .shot-zoom-btn {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: zoom-in;
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+  .shot-zoom-btn img {
+    display: block;
+    max-width: 100%;
+    max-height: 460px;
+    margin: 0 auto;
+    height: auto;
+  }
+  .shot-empty {
+    padding: 24px;
+    font: 12px var(--mono);
+    color: var(--muted);
+    text-align: center;
+  }
 
-  .skips { padding: 10px 16px; font-size: 12px; color: var(--warn); background: var(--warn-dim); border-top: 1px solid var(--border); }
+  details.diag-details {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  details.diag-details > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  details.diag-details > summary::-webkit-details-marker { display: none; }
+  details.diag-details > summary::before { content: "▸"; display: inline-block; }
+  details.diag-details[open] > summary::before { transform: rotate(90deg); }
+  details.diag-details[open] > summary { border-bottom: 1px solid var(--border); }
+  .diag-body { padding: 10px 12px; display: grid; gap: 10px; }
+  .diag-log {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font: 12px/1.45 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .diag-log.err { border-color: var(--fail-border); color: var(--fail); }
+  .diag-log.warn { border-color: var(--warn-border); color: var(--warn); }
+  .cmd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 12px;
+  }
+  .empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+  }
+
+  /* Native Dialogs (Lightbox + Confirm) */
+  dialog:modal {
+    overscroll-behavior: contain;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 0;
+    max-width: min(96vw, 1500px);
+    max-height: 94dvh;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(3px);
+  }
+  .dlg-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .dlg-head h1 { margin: 0; font-size: 14px; font-weight: 600; }
+  .lightbox-body {
+    padding: 12px;
+    overflow: auto;
+    max-height: calc(94dvh - 58px);
+    background: var(--bg);
+    text-align: center;
+  }
+  .lightbox-body img { max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 4px; }
+  .confirm-body { padding: 16px; max-width: 420px; display: grid; gap: 14px; }
+  .confirm-body p { margin: 0; color: var(--muted); font-size: 13px; }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 </style>
 </head>
 <body>
 
-<header id="hdr"></header>
-<main>
-  <section>
-    <div class="sec-head"><h2>Proof Nothing Is Broken</h2><span class="meta" id="gate-meta"></span></div>
-    <table>
-      <thead><tr><th>Gate</th><th>Command</th><th>Result</th><th>Scope</th><th>Duration</th></tr></thead>
-      <tbody id="gates-body"></tbody>
-    </table>
-    <div class="skips" id="skips-bar" hidden></div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>What Changed &amp; What's Different</h2></div>
-    <div class="grid-2" id="changes-grid"></div>
-  </section>
-
-  <section>
-    <div class="sec-head">
-      <h2>Browser E2E Checks</h2>
-      <div class="filters" id="filter-bar"></div>
+<header class="summary-bar" id="summary-bar">
+  <div class="hdr-top">
+    <div style="display:grid;gap:4px;min-width:0;">
+      <div class="title-wrap">
+        <span class="badge neutral" id="run-verdict">PASS</span>
+        <h1 id="run-title">Archie E2E Sign-Off Report</h1>
+        <span class="badge neutral" id="run-mode">live</span>
+      </div>
+      <div class="meta-row" id="run-meta"></div>
     </div>
-    <div id="checks-list"></div>
+    <div class="toolbar">
+      <button type="button" class="btn primary" id="btn-copy-md">Copy Markdown Sign-Off</button>
+      <button type="button" class="btn" id="btn-export-json">Export Review JSON</button>
+      <button type="button" class="btn" id="btn-import-json">Import Review JSON</button>
+      <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+      <button type="button" class="btn danger" id="btn-reset-ticks">Reset Ticks</button>
+      <span class="plugin-toolbar" id="plugin-toolbar-actions"></span>
+      <button type="button" class="btn" id="btn-theme-toggle" aria-label="Toggle color theme">Theme</button>
+      <span class="toast-status" id="header-status" role="status"></span>
+    </div>
+  </div>
+  <div class="hdr-bottom">
+    <div class="progress-wrap">
+      <div class="progress-track" aria-label="Review progress">
+        <div class="progress-seg verified" id="prog-verified" style="width:0%"></div>
+        <div class="progress-seg flagged" id="prog-flagged" style="width:0%"></div>
+      </div>
+      <div class="counts" id="summary-counts"></div>
+    </div>
+    <div class="filters" id="filter-bar" role="group" aria-label="Filter checks"></div>
+    <div class="shortcuts" aria-label="Keyboard shortcuts">
+      <kbd>j</kbd>/<kbd>k</kbd> next/prev
+      <kbd>v</kbd> verify
+      <kbd>f</kbd> flag
+      <kbd>t</kbd> light/dark shots
+      <kbd>Esc</kbd> close
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="skips-section" hidden>
+    <div class="skips-bar" id="skips-bar"></div>
+  </section>
+
+  <section class="panel" id="ia-parity-section" hidden>
+    <div class="panel-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h2>IA Parity Matrix</h2>
+        <span class="badge neutral" id="ia-summary-badge"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="ia-toggle-mismatches">Mismatches only</button>
+        <button type="button" class="btn btn-sm" id="ia-btn-verify">Verified &#10003;</button>
+        <button type="button" class="btn btn-sm" id="ia-btn-flag">Flag &#9873;</button>
+      </div>
+    </div>
+    <details class="ia-details" id="ia-details">
+      <summary id="ia-details-summary">Sidebar vs Breadcrumb Switcher vs Command Palette</summary>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Route</th>
+              <th scope="col">Sidebar (AppSidebar)</th>
+              <th scope="col">Breadcrumb Switcher (SectionCrumb)</th>
+              <th scope="col">Command Palette (Ctrl+K)</th>
+              <th scope="col">Mismatches</th>
+            </tr>
+          </thead>
+          <tbody id="ia-rows-body"></tbody>
+        </table>
+      </div>
+      <div class="sub-head">Breadcrumb vs H1 (Top-Level Routes)</div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Route</th>
+              <th scope="col">Breadcrumb Trail</th>
+              <th scope="col">Page H1</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody id="ia-h1-body"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section id="checks-section" aria-label="Check review cards">
+    <div class="checks-list" id="checks-list"></div>
   </section>
 </main>
 
+<dialog id="lightbox" closedby="any" aria-labelledby="lightbox-title">
+  <div class="dlg-head">
+    <h1 id="lightbox-title">Screenshot</h1>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button type="button" class="btn btn-sm" id="lb-theme-light">Light</button>
+      <button type="button" class="btn btn-sm" id="lb-theme-dark">Dark</button>
+      <button type="button" class="btn btn-sm" id="lb-close">Close</button>
+    </div>
+  </div>
+  <div class="lightbox-body">
+    <img id="lightbox-img" alt="" />
+  </div>
+</dialog>
+
+<dialog id="reset-dialog" closedby="any" aria-labelledby="reset-dialog-title">
+  <div class="dlg-head">
+    <h1 id="reset-dialog-title">Reset review ticks?</h1>
+  </div>
+  <div class="confirm-body">
+    <p>This clears all Verified ticks, Flags, and notes saved for this run in local storage.</p>
+    <div class="confirm-actions">
+      <button type="button" class="btn" id="reset-cancel" autofocus>Cancel</button>
+      <button type="button" class="btn danger" id="reset-confirm">Reset ticks</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
-// e2e/run.cjs replaces this object with the run's results.json
+// e2e/run.cjs replaces this line with the run's report.json payload.
 window.__REPORT__ = /*__REPORT_JSON__*/;
 
-const R = window.__REPORT__;
-const ms = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "s" : n + "ms");
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+(function () {
+  const R = window.__REPORT__ || { checks: [] };
+  const STAMP = R.stamp || R.timestamp || "unknown";
+  const REVIEW_KEY = "archie.e2e.review." + STAMP;
+  const THEME_KEY = "archie.e2e.theme";
 
-// Header
-document.getElementById("hdr").innerHTML = `
-  <div class="title-wrap">
-    <span class="badge ${R.verdict}">${R.verdict}</span>
-    <h1>${esc(R.title)}</h1>
-  </div>
-  <div class="meta">
-    <span>frontend@${esc(R.repos.frontend)}</span>
-    <span>core@${esc(R.repos.core)}</span>
-    <span>${esc(R.target)}</span>
-    <span>${esc(R.timestamp)}</span>
-  </div>
-`;
+  const investigateActions = [];
+  const toolbarActions = [];
+  const cardRefs = new Map();
+  const cardShotTheme = new Map();
+  const cardShotIndex = new Map();
+  const openInvestigateIds = new Set();
 
-// Gates
-document.getElementById("gates-body").innerHTML = R.gates.map((g) => `
-  <tr>
-    <td><strong>${esc(g.name)}</strong></td>
-    <td><code>${esc(g.cmd)}</code></td>
-    <td><span class="badge ${g.status}">${g.status}</span></td>
-    <td>${esc(g.scope)}</td>
-    <td><code>${ms(g.duration_ms)}</code></td>
-  </tr>
-`).join("");
+  let activeFilter = "all";
+  let activeCardId = null;
+  let globalShotTheme = "light";
+  let iaMismatchesOnly = false;
+  let lightboxCtx = null;
+  let statusTimer = null;
 
-if (R.skips && R.skips.length) {
-  const el = document.getElementById("skips-bar");
-  el.hidden = false;
-  el.textContent = "Unverified / Skipped: " + R.skips.join(" · ");
-}
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[c]));
 
-// Changes
-const renderList = (title, items) => `
-  <div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600">${title}</div>
-    <ul class="kv-list">
-      ${items.map((i) => `<li><span class="kv-label">${esc(i.label)}</span><span>${esc(i.value)}</span></li>`).join("")}
-    </ul>
-  </div>
-`;
-document.getElementById("changes-grid").innerHTML =
-  renderList("Surface Area", R.changes.surface) + renderList("Behavioral & Visual Delta", R.changes.deltas);
+  const fmtMs = (n) => (typeof n === "number" && n >= 1000 ? (n / 1000).toFixed(1) + "s" : (n ?? 0) + "ms");
 
-// Filters & Checks
-let activeFilter = "all";
-const filters = [
-  { id: "all", label: `All (${R.checks.length})`, fn: () => true },
-  { id: "fail", label: `Failed (${R.checks.filter((c) => c.status === "fail").length})`, fn: (c) => c.status === "fail" },
-  { id: "diff", label: `Visual Diff (${R.checks.filter((c) => c.diff_pct > 0).length})`, fn: (c) => c.diff_pct > 0 },
-  { id: "live", label: `Live (${R.checks.filter((c) => c.mode === "live").length})`, fn: (c) => c.mode === "live" },
-  { id: "mocked", label: `Mocked (${R.checks.filter((c) => c.mode === "mocked").length})`, fn: (c) => c.mode === "mocked" }
-];
+  function legacyCopy(text) {
+    const prev = document.activeElement;
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+      if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
+    }
+  }
 
-function renderChecks() {
-  document.getElementById("filter-bar").innerHTML = filters.map((f) =>
-    `<button class="pill ${activeFilter === f.id ? "active" : ""}" data-f="${f.id}">${f.label}</button>`
-  ).join("");
+  async function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return legacyCopy(text);
+      }
+    }
+    return legacyCopy(text);
+  }
 
-  const fn = filters.find((f) => f.id === activeFilter).fn;
-  const rows = R.checks.filter(fn);
+  function showHeaderStatus(message, isError) {
+    const el = document.getElementById("header-status");
+    if (!el) return;
+    clearTimeout(statusTimer);
+    el.textContent = message;
+    el.className = "toast-status" + (isError ? " error" : "");
+    statusTimer = setTimeout(() => {
+      el.textContent = "";
+    }, 2600);
+  }
 
-  document.getElementById("checks-list").innerHTML = rows.map((c, idx) => {
-    const open = c.status === "fail" || c.diff_pct > 0 ? "open" : "";
-    const diffBadge = c.diff_pct > 0
-      ? `<span class="badge warn">${c.diff_pct}% diff</span>`
-      : `<span class="badge neutral">0% diff</span>`;
-    const errs = [
-      ...(c.error ? [`FAIL: ${c.error.message} (${c.error.location || ""})`] : []),
-      ...(c.console_errors || []).map((e) => `CONSOLE: ${e}`),
-      ...(c.failed_requests || []).map((r) => `HTTP ${r.status}: ${r.method} ${r.url}`)
+  function emptyReviewState() {
+    return {
+      stamp: STAMP,
+      updatedAt: new Date().toISOString(),
+      iaParity: { state: "unchecked", notes: "" },
+      checks: {},
+    };
+  }
+
+  function loadReviewState() {
+    try {
+      const raw = localStorage.getItem(REVIEW_KEY);
+      if (!raw) return emptyReviewState();
+      const parsed = JSON.parse(raw);
+      return {
+        stamp: STAMP,
+        updatedAt: parsed.updatedAt || new Date().toISOString(),
+        iaParity: parsed.iaParity && typeof parsed.iaParity === "object"
+          ? { state: parsed.iaParity.state || "unchecked", notes: parsed.iaParity.notes || "" }
+          : { state: "unchecked", notes: "" },
+        checks: parsed.checks && typeof parsed.checks === "object" ? parsed.checks : {},
+      };
+    } catch {
+      return emptyReviewState();
+    }
+  }
+
+  let reviewState = loadReviewState();
+
+  function saveReviewState() {
+    reviewState.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(REVIEW_KEY, JSON.stringify(reviewState));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function getCheckReview(id) {
+    const entry = reviewState.checks[id];
+    if (!entry) return { state: "unchecked", notes: "" };
+    return {
+      state: entry.state === "verified" || entry.state === "flagged" ? entry.state : "unchecked",
+      notes: typeof entry.notes === "string" ? entry.notes : "",
+    };
+  }
+
+  function setCheckReview(id, patch) {
+    const current = getCheckReview(id);
+    reviewState.checks[id] = {
+      state: patch.state !== undefined ? patch.state : current.state,
+      notes: patch.notes !== undefined ? patch.notes : current.notes,
+    };
+    saveReviewState();
+  }
+
+  function getDiagnostics(check) {
+    const lines = [];
+    if (check.error && check.error.message) {
+      for (const line of String(check.error.message).split("\n")) {
+        if (line.trim()) lines.push(line.trim());
+      }
+    } else {
+      for (const p of check.problems || []) lines.push(String(p));
+      for (const w of check.warnings || []) lines.push("WARN: " + String(w));
+      for (const e of check.console_errors || []) lines.push("CONSOLE: " + String(e));
+      for (const e of check.page_errors || []) lines.push("PAGEERROR: " + String(e));
+      for (const r of check.failed_requests || []) {
+        lines.push(r.status ? `HTTP ${r.status}: ${r.method} ${r.url}` : `NET FAIL (${r.errorText || "failed"}): ${r.method} ${r.url}`);
+      }
+    }
+    return [...new Set(lines)];
+  }
+
+  function buildPrompt(check, notes) {
+    const label = check.label || `(${check.viewport || "desktop"}|${check.section || "global"}|${check.page || check.id}): ${check.expectation || check.id}`;
+    const trimmedNotes = String(notes || "").trim();
+    const parts = [
+      "An e2e test has not passed its validation and needs to be investigated.",
+      `Check: ${label}`,
     ];
-    const imgKeys = Object.keys(c.images || {});
-    return `
-      <details class="check" ${open}>
-        <summary>
-          <span class="badge ${c.status}">${c.status}</span>
-          <code>${esc(c.id)}</code>
-          <span class="badge neutral">${esc(c.mode)}</span>
-          ${diffBadge}
-          <span class="meta">${ms(c.duration_ms)}</span>
-        </summary>
-        <div class="check-body">
-          <div>
-            ${errs.length
-              ? `<pre class="log-box err">${esc(errs.join("\n"))}</pre>`
-              : `<pre class="log-box">0 console errors · 0 unexpected 4xx/5xx responses</pre>`}
-            <div class="cmd-bar">
-              <code>${esc(c.rerun)}</code>
-              <button class="copy-btn" data-copy="${esc(c.rerun)}">Copy</button>
+    if (trimmedNotes) {
+      parts.push("");
+      parts.push(`Notes: ${trimmedNotes}`);
+    }
+    parts.push("");
+    parts.push("Context:");
+    parts.push(`- Route: ${check.route || "/"}`);
+    parts.push(`- Run: ${R.stamp || R.timestamp || "unknown"} (${R.gitSha || (R.repos && R.repos.frontend) || "unknown"}, ${R.mode || check.mode || "live"})`);
+    parts.push(`- Status: ${check.status || "unknown"}`);
+    const diagnostics = getDiagnostics(check);
+    if (diagnostics.length) {
+      parts.push(`- Diagnostics: ${diagnostics.join(" | ")}`);
+    }
+    return parts.join("\n");
+  }
+
+  function getCardScreenshots(check) {
+    if (Array.isArray(check.screenshots) && check.screenshots.length) {
+      return check.screenshots;
+    }
+    const imgs = check.images || {};
+    const keys = Object.keys(imgs);
+    if (!keys.length) return [];
+    const grouped = new Map();
+    for (const key of keys) {
+      const m = key.match(/^(.*)-(light|dark)$/);
+      if (m) {
+        const stem = m[1];
+        const theme = m[2];
+        if (!grouped.has(stem)) grouped.set(stem, { label: stem, light: null, dark: null });
+        grouped.get(stem)[theme] = imgs[key];
+      } else {
+        grouped.set(key, { label: key, light: imgs[key], dark: imgs[key] });
+      }
+    }
+    return [...grouped.values()];
+  }
+
+  // Theme toggle (two-state system-aware override per Modern Web Guidance)
+  function resolvedScheme() {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta && (meta.content === "light" || meta.content === "dark")) return meta.content;
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function syncThemeButton() {
+    const btn = document.getElementById("btn-theme-toggle");
+    if (!btn) return;
+    const current = resolvedScheme();
+    btn.textContent = current === "dark" ? "Light mode" : "Dark mode";
+    btn.setAttribute("aria-label", current === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  }
+
+  function toggleColorTheme() {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    const next = resolvedScheme() === "dark" ? "light" : "dark";
+    if (next === system) {
+      meta.content = "light dark";
+      try { localStorage.removeItem(THEME_KEY); } catch {}
+    } else {
+      meta.content = next;
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+    }
+    syncThemeButton();
+  }
+
+  function buildMarkdownSignOff() {
+    const checks = R.checks || [];
+    const verified = checks.filter((c) => getCheckReview(c.id).state === "verified").length;
+    const flagged = checks.filter((c) => getCheckReview(c.id).state === "flagged").length;
+    const passed = checks.filter((c) => c.status === "pass").length;
+    const warned = checks.filter((c) => c.status === "warn").length;
+    const failed = checks.filter((c) => c.status === "fail").length;
+    const lines = [
+      `# E2E Sign-Off: ${R.title || "Archie dashboard browser checks"}`,
+      "",
+      `- **Run:** \`${STAMP}\` (\`${R.gitSha || "unknown"}\` on \`${R.gitBranch || "unknown"}\`, \`${R.mode || "live"}\`)`,
+      `- **Target:** \`${R.baseUrl || R.target || ""}\``,
+      `- **Started:** ${R.startedAt || R.timestamp || ""}`,
+      `- **Duration:** ${fmtMs(R.durationMs)}`,
+      `- **Progress:** ${verified} / ${checks.length} verified (${passed} pass, ${warned} warn, ${failed} fail, ${flagged} flagged)`,
+      "",
+    ];
+    if (R.iaParity) {
+      const iaMark = reviewState.iaParity.state === "verified" ? "x" : reviewState.iaParity.state === "flagged" ? "!" : " ";
+      lines.push(`- [${iaMark}] **IA Parity Matrix:** ${R.iaParity.summary.mismatchCount} mismatch(es) across ${R.iaParity.summary.routes} routes`);
+      lines.push("");
+    }
+    lines.push("## Checks", "");
+    for (const c of checks) {
+      const rev = getCheckReview(c.id);
+      const mark = rev.state === "verified" ? "x" : rev.state === "flagged" ? "!" : " ";
+      const status = String(c.status || "pass").toUpperCase();
+      lines.push(`- [${mark}] \`${status}\` ${c.label || c.id}${rev.notes.trim() ? ` — ${rev.notes.trim()}` : ""}`);
+    }
+    return lines.join("\n");
+  }
+
+  function renderHeaderMeta() {
+    const verdict = R.verdict || "pass";
+    const verdictEl = document.getElementById("run-verdict");
+    verdictEl.textContent = verdict.toUpperCase();
+    verdictEl.className = `badge ${verdict}`;
+    document.getElementById("run-title").textContent = R.title || "Archie E2E Sign-Off Report";
+    const modeEl = document.getElementById("run-mode");
+    modeEl.textContent = R.mode || "live";
+    modeEl.className = `badge ${R.mode === "mocked" ? "warn" : "neutral"}`;
+    document.getElementById("run-meta").innerHTML = [
+      `<span>sha: ${esc(R.gitSha || (R.repos && R.repos.frontend) || "unknown")}</span>`,
+      `<span>branch: ${esc(R.gitBranch || "unknown")}</span>`,
+      `<span>at: ${esc(R.startedAt || R.timestamp || "")}</span>`,
+      `<span>duration: ${esc(fmtMs(R.durationMs))}</span>`,
+      R.baseUrl ? `<span>url: ${esc(R.baseUrl)}</span>` : "",
+    ].filter(Boolean).join("");
+
+    if (Array.isArray(R.skips) && R.skips.length) {
+      document.getElementById("skips-section").hidden = false;
+      document.getElementById("skips-bar").textContent = "Skipped: " + R.skips.join(" · ");
+    }
+  }
+
+  function updateSummaryAndFilters() {
+    const checks = R.checks || [];
+    const total = checks.length;
+    const verified = checks.filter((c) => getCheckReview(c.id).state === "verified").length;
+    const flagged = checks.filter((c) => getCheckReview(c.id).state === "flagged").length;
+    const unchecked = checks.filter((c) => getCheckReview(c.id).state === "unchecked").length;
+    const passed = checks.filter((c) => c.status === "pass").length;
+    const warned = checks.filter((c) => c.status === "warn").length;
+    const failed = checks.filter((c) => c.status === "fail").length;
+    const failOrWarn = failed + warned;
+
+    document.getElementById("prog-verified").style.width = total ? `${(verified / total) * 100}%` : "0%";
+    document.getElementById("prog-flagged").style.width = total ? `${(flagged / total) * 100}%` : "0%";
+    document.getElementById("summary-counts").innerHTML =
+      `<span><strong>${verified} / ${total}</strong> verified</span>` +
+      `<span>Passed: <strong>${passed}</strong></span>` +
+      `<span>Failed: <strong>${failed}</strong></span>` +
+      `<span>Warn: <strong>${warned}</strong></span>` +
+      `<span>Flagged: <strong>${flagged}</strong></span>`;
+
+    const filters = [
+      { id: "all", label: `All (${total})` },
+      { id: "unchecked", label: `Unchecked (${unchecked})` },
+      { id: "issue", label: `Failed / Warn (${failOrWarn})` },
+      { id: "flagged", label: `Flagged (${flagged})` },
+      { id: "verified", label: `Verified (${verified})` },
+    ];
+    const bar = document.getElementById("filter-bar");
+    bar.innerHTML = filters
+      .map((f) => `<button type="button" class="pill${activeFilter === f.id ? " active" : ""}" data-filter="${f.id}">${esc(f.label)}</button>`)
+      .join("");
+  }
+
+  function matchesFilter(check) {
+    const state = getCheckReview(check.id).state;
+    if (activeFilter === "unchecked") return state === "unchecked";
+    if (activeFilter === "issue") return check.status === "fail" || check.status === "warn";
+    if (activeFilter === "flagged") return state === "flagged";
+    if (activeFilter === "verified") return state === "verified";
+    return true;
+  }
+
+  function renderToolbarPlugins() {
+    const slot = document.getElementById("plugin-toolbar-actions");
+    if (!slot) return;
+    slot.innerHTML = "";
+    for (const action of toolbarActions) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn";
+      btn.dataset.pluginToolbar = action.id;
+      btn.textContent = action.label;
+      btn.addEventListener("click", () => {
+        try {
+          if (typeof action.onClick === "function") {
+            action.onClick({ report: R, reviewState, showStatus: showHeaderStatus });
+          }
+        } catch (err) {
+          showHeaderStatus(`Plugin error (${action.id}): ${err && err.message ? err.message : err}`, true);
+        }
+      });
+      slot.appendChild(btn);
+    }
+  }
+
+  function renderIaParity() {
+    const section = document.getElementById("ia-parity-section");
+    if (!R.iaParity || !Array.isArray(R.iaParity.rows)) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    const ia = R.iaParity;
+    const mismatchCount = (ia.summary && ia.summary.mismatchCount) || 0;
+    const badge = document.getElementById("ia-summary-badge");
+    badge.textContent = mismatchCount ? `${mismatchCount} mismatch${mismatchCount === 1 ? "" : "es"}` : "In sync";
+    badge.className = `badge ${mismatchCount ? "warn" : "pass"}`;
+
+    const details = document.getElementById("ia-details");
+    if (!details.dataset.initialized) {
+      details.open = mismatchCount > 0;
+      details.dataset.initialized = "1";
+    }
+    document.getElementById("ia-details-summary").textContent =
+      `Sidebar vs Breadcrumb Switcher vs Command Palette (${ia.rows.length} routes, ${ia.summary.routesWithMismatches || 0} with mismatches)`;
+
+    const toggleBtn = document.getElementById("ia-toggle-mismatches");
+    toggleBtn.classList.toggle("active-seg", iaMismatchesOnly);
+
+    const vBtn = document.getElementById("ia-btn-verify");
+    const fBtn = document.getElementById("ia-btn-flag");
+    vBtn.classList.toggle("is-verified", reviewState.iaParity.state === "verified");
+    fBtn.classList.toggle("is-flagged", reviewState.iaParity.state === "flagged");
+
+    const formatCell = (cell) => {
+      if (!cell) return `<span class="cell-missing">missing</span>`;
+      const meta = [cell.parent ? `parent: ${cell.parent}` : "", cell.group ? `group: ${cell.group}` : "", cell.badge ? `badge: ${cell.badge}` : "", `#${(cell.order ?? 0) + 1}`].filter(Boolean).join(" · ");
+      return `<span>${esc(cell.label)}</span><span class="cell-meta">${esc(meta)}</span>`;
+    };
+
+    const rows = iaMismatchesOnly ? ia.rows.filter((r) => !r.ok) : ia.rows;
+    document.getElementById("ia-rows-body").innerHTML = rows.length
+      ? rows
+          .map(
+            (r) => `
+          <tr class="${r.ok ? "" : "row-mismatch"}">
+            <td><code>${esc(r.path)}</code><span class="cell-meta">${esc(r.canonicalLabel || "")}</span></td>
+            <td class="${r.sidebar ? "" : "cell-missing"}">${formatCell(r.sidebar)}</td>
+            <td class="${r.switcher ? "" : "cell-missing"}">${formatCell(r.switcher)}</td>
+            <td class="${r.palette ? "" : "cell-missing"}">${formatCell(r.palette)}</td>
+            <td>${r.mismatches && r.mismatches.length ? r.mismatches.map((m) => `<span class="mismatch-tag" title="${esc(m.detail)}">${esc(m.kind)}: ${esc(m.detail)}</span>`).join("") : `<span class="badge pass">ok</span>`}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:16px;">No mismatches found.</td></tr>`;
+
+    const h1Rows = Array.isArray(ia.breadcrumbVsH1) ? ia.breadcrumbVsH1 : [];
+    const visibleH1 = iaMismatchesOnly ? h1Rows.filter((b) => !b.match) : h1Rows;
+    document.getElementById("ia-h1-body").innerHTML = visibleH1.length
+      ? visibleH1
+          .map(
+            (b) => `
+          <tr class="${b.match ? "" : "row-mismatch"}">
+            <td><code>${esc(b.path)}</code></td>
+            <td>${esc((b.breadcrumbTrail || []).join(" / ") || "—")}</td>
+            <td>${esc(b.h1 || "—")}</td>
+            <td>${b.match ? `<span class="badge pass">match</span>` : `<span class="badge warn">${esc(b.detail || "mismatch")}</span>`}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:14px;">All top-level breadcrumbs match their H1.</td></tr>`;
+  }
+
+  function updateCardReviewUI(checkId) {
+    const ref = cardRefs.get(checkId);
+    if (!ref) return;
+    const rev = getCheckReview(checkId);
+    ref.article.classList.toggle("state-verified", rev.state === "verified");
+    ref.article.classList.toggle("state-flagged", rev.state === "flagged");
+    ref.verifyBtn.classList.toggle("is-verified", rev.state === "verified");
+    ref.verifyBtn.setAttribute("aria-pressed", rev.state === "verified" ? "true" : "false");
+    ref.flagBtn.classList.toggle("is-flagged", rev.state === "flagged");
+    ref.flagBtn.setAttribute("aria-pressed", rev.state === "flagged" ? "true" : "false");
+    if (ref.notesInput.value !== rev.notes) ref.notesInput.value = rev.notes;
+    ref.promptPre.textContent = buildPrompt(ref.check, rev.notes);
+  }
+
+  function renderCardPluginButtons(checkId) {
+    const ref = cardRefs.get(checkId);
+    if (!ref) return;
+    ref.pluginActionsSlot.innerHTML = "";
+    for (const action of investigateActions) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-sm" + (action.primary ? " primary" : "");
+      btn.dataset.pluginAction = action.id;
+      btn.textContent = action.label;
+      btn.addEventListener("click", async () => {
+        const current = getCheckReview(checkId);
+        const notes = ref.notesInput.value;
+        const prompt = buildPrompt(ref.check, notes);
+        const setFlagged = (flag = true) => {
+          setCheckReview(checkId, { state: flag ? "flagged" : "unchecked" });
+          updateCardReviewUI(checkId);
+          updateSummaryAndFilters();
+        };
+        const setStatus = (message, tone = "info") => {
+          ref.invStatus.textContent = message == null ? "" : String(message);
+          ref.invStatus.className = "inv-status" + (tone === "ok" || tone === "error" || tone === "warn" ? ` ${tone}` : "");
+        };
+        const showFallback = (text, label = "Manual copy") => {
+          ref.fallbackBox.hidden = false;
+          ref.fallbackLabel.textContent = label;
+          ref.fallbackText.value = text == null ? "" : String(text);
+        };
+        ref.fallbackBox.hidden = true;
+        try {
+          await action.run({
+            check: ref.check,
+            notes,
+            prompt,
+            report: R,
+            setFlagged,
+            setStatus,
+            showFallback,
+          });
+        } catch (err) {
+          setStatus(`Action failed: ${err && err.message ? err.message : err}`, "error");
+          if (current.notes !== notes) {
+            setCheckReview(checkId, { notes });
+          }
+        }
+      });
+      ref.pluginActionsSlot.appendChild(btn);
+    }
+  }
+
+  function updateCardScreenshotUI(checkId) {
+    const ref = cardRefs.get(checkId);
+    if (!ref) return;
+    const shots = ref.shots;
+    if (!shots.length) return;
+    const idx = Math.min(cardShotIndex.get(checkId) || 0, shots.length - 1);
+    const theme = cardShotTheme.get(checkId) || globalShotTheme;
+    const shot = shots[idx];
+    const src = shot[theme] || shot.light || shot.dark;
+
+    ref.lightBtn.classList.toggle("active-seg", theme === "light");
+    ref.darkBtn.classList.toggle("active-seg", theme === "dark");
+    ref.tabBtns.forEach((b, i) => b.classList.toggle("active-seg", i === idx));
+
+    if (src) {
+      ref.imgEl.hidden = false;
+      ref.imgEl.src = src;
+      ref.imgEl.alt = `${ref.check.label || ref.check.id} — ${shot.label || "view"} (${theme})`;
+      ref.emptyEl.hidden = true;
+    } else {
+      ref.imgEl.hidden = true;
+      ref.emptyEl.hidden = false;
+      ref.emptyEl.textContent = `No ${theme} screenshot captured`;
+    }
+  }
+
+  function setActiveCard(checkId, scroll) {
+    activeCardId = checkId;
+    for (const [id, ref] of cardRefs.entries()) {
+      ref.article.classList.toggle("is-active", id === checkId);
+    }
+    if (scroll && cardRefs.has(checkId)) {
+      cardRefs.get(checkId).article.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  function toggleInvestigate(checkId, force) {
+    const ref = cardRefs.get(checkId);
+    if (!ref) return;
+    const next = typeof force === "boolean" ? force : !openInvestigateIds.has(checkId);
+    if (next) openInvestigateIds.add(checkId);
+    else openInvestigateIds.delete(checkId);
+    ref.invPanel.hidden = !next;
+    ref.invBtn.classList.toggle("is-open", next);
+    ref.invBtn.setAttribute("aria-expanded", next ? "true" : "false");
+    if (next) {
+      ref.promptPre.textContent = buildPrompt(ref.check, ref.notesInput.value);
+    }
+  }
+
+  function openLightbox(checkId) {
+    const ref = cardRefs.get(checkId);
+    if (!ref || !ref.shots.length) return;
+    const idx = Math.min(cardShotIndex.get(checkId) || 0, ref.shots.length - 1);
+    const theme = cardShotTheme.get(checkId) || globalShotTheme;
+    lightboxCtx = { checkId, idx, theme };
+    syncLightbox();
+    const dlg = document.getElementById("lightbox");
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function syncLightbox() {
+    if (!lightboxCtx) return;
+    const ref = cardRefs.get(lightboxCtx.checkId);
+    if (!ref) return;
+    const shot = ref.shots[lightboxCtx.idx];
+    if (!shot) return;
+    const src = shot[lightboxCtx.theme] || shot.light || shot.dark || "";
+    document.getElementById("lightbox-title").textContent = `${shot.label || "Screenshot"} (${lightboxCtx.theme}) — ${ref.check.id}`;
+    document.getElementById("lightbox-img").src = src;
+    document.getElementById("lightbox-img").alt = `${ref.check.label || ref.check.id} (${lightboxCtx.theme})`;
+    document.getElementById("lb-theme-light").classList.toggle("active-seg", lightboxCtx.theme === "light");
+    document.getElementById("lb-theme-dark").classList.toggle("active-seg", lightboxCtx.theme === "dark");
+  }
+
+  function renderChecks() {
+    const container = document.getElementById("checks-list");
+    container.innerHTML = "";
+    cardRefs.clear();
+
+    const visibleChecks = (R.checks || []).filter(matchesFilter);
+    if (!visibleChecks.length) {
+      container.innerHTML = `<div class="empty-state">No checks match the selected filter.</div>`;
+      activeCardId = null;
+      return;
+    }
+
+    if (!activeCardId || !visibleChecks.some((c) => c.id === activeCardId)) {
+      activeCardId = visibleChecks[0].id;
+    }
+
+    for (const check of visibleChecks) {
+      const rev = getCheckReview(check.id);
+      const shots = getCardScreenshots(check);
+      const diagnostics = getDiagnostics(check);
+      const assertions = Array.isArray(check.assertions) ? check.assertions : [];
+      const healthIssues = (check.healthFindings || []).flatMap((h) => (h.issues || []).map((issue) => `${h.route}: ${issue}`));
+      const autoExpandDiag = check.status === "fail" || check.status === "warn";
+
+      const article = document.createElement("article");
+      article.className = "check-card" + (check.id === activeCardId ? " is-active" : "") + (rev.state === "verified" ? " state-verified" : rev.state === "flagged" ? " state-flagged" : "");
+      article.tabIndex = -1;
+      article.dataset.checkId = check.id;
+
+      const labelText = check.label || `(${check.viewport || "desktop"}|${check.section || "global"}|${check.page || check.id}): ${check.expectation || check.id}`;
+      const status = String(check.status || "pass").toLowerCase();
+
+      article.innerHTML = `
+        <div class="card-head">
+          <div class="card-title-group">
+            <div class="card-label-row">
+              <span class="badge ${esc(status)}">${esc(status.toUpperCase())}</span>
+              <span class="card-label">${esc(labelText)}</span>
+            </div>
+            <div class="card-meta">
+              <span>route: ${esc(check.route || "/")}</span>
+              <span>id: ${esc(check.id)}</span>
+              <span>${esc(fmtMs(check.durationMs ?? check.duration_ms ?? 0))}</span>
+              ${check.telemetry && check.telemetry.toleratedCount ? `<span>tolerated: ${esc(check.telemetry.toleratedCount)}</span>` : ""}
             </div>
           </div>
-          <div>
-            <div class="img-tabs" data-idx="${idx}">
-              ${imgKeys.map((k, i) => `<button class="pill ${i === 0 ? "active" : ""}" data-src="${esc(c.images[k])}">${k}</button>`).join("")}
-            </div>
-            <div class="img-frame" id="img-${idx}">
-              ${imgKeys.length
-                ? `<img src="${esc(c.images[imgKeys[0]])}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'img-empty',textContent:'Image not found: '+this.getAttribute('src')}))" />`
-                : `<div class="img-empty">No screenshot captured</div>`}
-            </div>
+          <div class="card-actions">
+            <button type="button" class="btn btn-sm" data-act="verify" aria-pressed="false">Verified &#10003;</button>
+            <button type="button" class="btn btn-sm" data-act="flag" aria-pressed="false">Flag &#9873;</button>
+            <button type="button" class="btn btn-sm" data-act="investigate" aria-expanded="false">Investigate &#9662;</button>
           </div>
         </div>
-      </details>
-    `;
-  }).join("") || `<div class="img-empty">No checks match this filter.</div>`;
-}
+        <div class="investigate-panel" hidden>
+          <div class="inv-grid">
+            <div>
+              <label class="field-label" for="notes-${esc(check.id)}">Additional notes</label>
+              <textarea class="notes-input" id="notes-${esc(check.id)}" placeholder="Add context, repro steps, or what looked wrong..."></textarea>
+            </div>
+            <div>
+              <span class="field-label">Live prompt preview</span>
+              <pre class="prompt-preview"></pre>
+            </div>
+          </div>
+          <div class="inv-actions">
+            <button type="button" class="btn btn-sm primary" data-act="copy-prompt">Copy Prompt</button>
+            <span class="plugin-investigate-slot" style="display:inline-flex;flex-wrap:wrap;gap:6px;"></span>
+            <span class="inv-status" role="status"></span>
+          </div>
+          <div class="inv-fallback" hidden>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span class="field-label" style="margin:0;" data-role="fallback-label">Manual copy</span>
+              <button type="button" class="btn btn-sm" data-act="copy-fallback">Copy</button>
+            </div>
+            <textarea readonly data-role="fallback-text"></textarea>
+          </div>
+        </div>
+        <div class="card-body">
+          ${shots.length ? `
+            <div>
+              <div class="shots-toolbar">
+                <div class="shot-tabs">
+                  ${shots.map((s, i) => `<button type="button" class="btn btn-sm" data-shot-idx="${i}">${esc(s.label || `shot ${i + 1}`)}</button>`).join("")}
+                </div>
+                <div class="theme-seg" role="group" aria-label="Screenshot theme">
+                  <button type="button" class="btn btn-sm" data-shot-theme="light">Light</button>
+                  <button type="button" class="btn btn-sm" data-shot-theme="dark">Dark</button>
+                </div>
+              </div>
+              <div class="shot-frame">
+                <button type="button" class="shot-zoom-btn" aria-label="Zoom screenshot">
+                  <img alt="" />
+                </button>
+                <div class="shot-empty" hidden></div>
+              </div>
+            </div>
+          ` : `<div class="shot-empty" style="border:1px solid var(--border);border-radius:6px;background:var(--bg);">No screenshots captured for this check.</div>`}
+          <details class="diag-details" ${autoExpandDiag ? "open" : ""}>
+            <summary>Assertions &amp; Telemetry (${assertions.length} assertion${assertions.length === 1 ? "" : "s"}, ${diagnostics.length} issue${diagnostics.length === 1 ? "" : "s"})</summary>
+            <div class="diag-body">
+              ${diagnostics.length
+                ? `<pre class="diag-log ${status === "fail" ? "err" : "warn"}">${esc(diagnostics.join("\n"))}</pre>`
+                : `<pre class="diag-log">0 console errors · 0 page errors · 0 unexpected 4xx/5xx requests</pre>`}
+              ${assertions.length ? `<pre class="diag-log">${esc(assertions.map((a) => `${a.ok ? "PASS" : "FAIL"}: ${a.label}${a.detail ? ` — ${a.detail}` : ""}`).join("\n"))}</pre>` : ""}
+              ${healthIssues.length ? `<pre class="diag-log warn">${esc("Health findings:\n" + healthIssues.join("\n"))}</pre>` : ""}
+              <div class="cmd-bar">
+                <code>${esc(check.rerun || `node e2e/run.cjs ${check.id}`)}</code>
+                <button type="button" class="btn btn-sm" data-act="copy-rerun">Copy rerun</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      `;
 
-document.addEventListener("click", (e) => {
-  if (e.target.matches("[data-f]")) {
-    activeFilter = e.target.dataset.f;
-    renderChecks();
-  } else if (e.target.matches("[data-copy]")) {
-    navigator.clipboard.writeText(e.target.dataset.copy);
-    e.target.textContent = "Copied";
-    setTimeout(() => (e.target.textContent = "Copy"), 1200);
-  } else if (e.target.matches(".img-tabs .pill")) {
-    const bar = e.target.parentElement;
-    bar.querySelectorAll(".pill").forEach((b) => b.classList.remove("active"));
-    e.target.classList.add("active");
-    const frame = document.getElementById("img-" + bar.dataset.idx);
-    const src = e.target.dataset.src;
-    frame.innerHTML = `<img src="${esc(src)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'img-empty',textContent:'Image not found: '+this.getAttribute('src')}))" />`;
+      const ref = {
+        check,
+        shots,
+        article,
+        verifyBtn: article.querySelector('[data-act="verify"]'),
+        flagBtn: article.querySelector('[data-act="flag"]'),
+        invBtn: article.querySelector('[data-act="investigate"]'),
+        invPanel: article.querySelector(".investigate-panel"),
+        notesInput: article.querySelector(".notes-input"),
+        promptPre: article.querySelector(".prompt-preview"),
+        copyPromptBtn: article.querySelector('[data-act="copy-prompt"]'),
+        pluginActionsSlot: article.querySelector(".plugin-investigate-slot"),
+        invStatus: article.querySelector(".inv-status"),
+        fallbackBox: article.querySelector(".inv-fallback"),
+        fallbackLabel: article.querySelector('[data-role="fallback-label"]'),
+        fallbackText: article.querySelector('[data-role="fallback-text"]'),
+        copyFallbackBtn: article.querySelector('[data-act="copy-fallback"]'),
+        copyRerunBtn: article.querySelector('[data-act="copy-rerun"]'),
+        tabBtns: [...article.querySelectorAll("[data-shot-idx]")],
+        lightBtn: article.querySelector('[data-shot-theme="light"]'),
+        darkBtn: article.querySelector('[data-shot-theme="dark"]'),
+        zoomBtn: article.querySelector(".shot-zoom-btn"),
+        imgEl: article.querySelector(".shot-frame img"),
+        emptyEl: article.querySelector(".shot-empty"),
+      };
+      cardRefs.set(check.id, ref);
+
+      article.addEventListener("pointerdown", () => setActiveCard(check.id, false));
+
+      ref.verifyBtn.addEventListener("click", () => {
+        const next = getCheckReview(check.id).state === "verified" ? "unchecked" : "verified";
+        setCheckReview(check.id, { state: next });
+        updateCardReviewUI(check.id);
+        updateSummaryAndFilters();
+      });
+
+      ref.flagBtn.addEventListener("click", () => {
+        const next = getCheckReview(check.id).state === "flagged" ? "unchecked" : "flagged";
+        setCheckReview(check.id, { state: next });
+        updateCardReviewUI(check.id);
+        updateSummaryAndFilters();
+      });
+
+      ref.invBtn.addEventListener("click", () => toggleInvestigate(check.id));
+
+      ref.notesInput.addEventListener("input", () => {
+        const notes = ref.notesInput.value;
+        setCheckReview(check.id, { notes });
+        ref.promptPre.textContent = buildPrompt(check, notes);
+      });
+
+      ref.copyPromptBtn.addEventListener("click", async () => {
+        const prompt = buildPrompt(check, ref.notesInput.value);
+        const ok = await copyText(prompt);
+        if (ok) {
+          ref.invStatus.textContent = "Prompt copied";
+          ref.invStatus.className = "inv-status ok";
+          ref.fallbackBox.hidden = true;
+        } else {
+          ref.invStatus.textContent = "Clipboard unavailable — copy manually below";
+          ref.invStatus.className = "inv-status warn";
+          ref.fallbackBox.hidden = false;
+          ref.fallbackLabel.textContent = "Investigation prompt";
+          ref.fallbackText.value = prompt;
+        }
+      });
+
+      ref.copyFallbackBtn.addEventListener("click", async () => {
+        const ok = await copyText(ref.fallbackText.value);
+        ref.invStatus.textContent = ok ? "Copied" : "Select and copy the text below";
+        ref.invStatus.className = "inv-status " + (ok ? "ok" : "warn");
+      });
+
+      ref.copyRerunBtn.addEventListener("click", async () => {
+        const cmd = check.rerun || `node e2e/run.cjs ${check.id}`;
+        const ok = await copyText(cmd);
+        showHeaderStatus(ok ? "Rerun command copied" : "Copy failed", !ok);
+      });
+
+      if (shots.length) {
+        ref.tabBtns.forEach((btn, i) => {
+          btn.addEventListener("click", () => {
+            cardShotIndex.set(check.id, i);
+            updateCardScreenshotUI(check.id);
+          });
+        });
+        ref.lightBtn.addEventListener("click", () => {
+          cardShotTheme.set(check.id, "light");
+          updateCardScreenshotUI(check.id);
+        });
+        ref.darkBtn.addEventListener("click", () => {
+          cardShotTheme.set(check.id, "dark");
+          updateCardScreenshotUI(check.id);
+        });
+        ref.zoomBtn.addEventListener("click", () => openLightbox(check.id));
+        updateCardScreenshotUI(check.id);
+      }
+
+      updateCardReviewUI(check.id);
+      renderCardPluginButtons(check.id);
+      if (openInvestigateIds.has(check.id)) {
+        toggleInvestigate(check.id, true);
+      }
+      container.appendChild(article);
+    }
   }
-});
 
-renderChecks();
+  // Header & Dialog listeners
+  document.getElementById("btn-theme-toggle").addEventListener("click", toggleColorTheme);
+
+  document.getElementById("btn-copy-md").addEventListener("click", async () => {
+    const md = buildMarkdownSignOff();
+    const ok = await copyText(md);
+    showHeaderStatus(ok ? "Markdown sign-off copied" : "Clipboard unavailable", !ok);
+  });
+
+  document.getElementById("btn-export-json").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(reviewState, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `e2e-review-${STAMP}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showHeaderStatus("Review JSON exported");
+  });
+
+  const importInput = document.getElementById("input-import-json");
+  document.getElementById("btn-import-json").addEventListener("click", () => importInput.click());
+  importInput.addEventListener("change", async () => {
+    const file = importInput.files && importInput.files[0];
+    importInput.value = "";
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== "object" || typeof parsed.checks !== "object") {
+        throw new Error("Expected a review JSON object with a checks field");
+      }
+      reviewState = {
+        stamp: STAMP,
+        updatedAt: new Date().toISOString(),
+        iaParity: parsed.iaParity && typeof parsed.iaParity === "object"
+          ? { state: parsed.iaParity.state || "unchecked", notes: parsed.iaParity.notes || "" }
+          : { state: "unchecked", notes: "" },
+        checks: parsed.checks,
+      };
+      saveReviewState();
+      renderIaParity();
+      updateSummaryAndFilters();
+      renderChecks();
+      showHeaderStatus("Review JSON imported");
+    } catch (err) {
+      showHeaderStatus(`Import failed: ${err && err.message ? err.message : err}`, true);
+    }
+  });
+
+  const resetDialog = document.getElementById("reset-dialog");
+  document.getElementById("btn-reset-ticks").addEventListener("click", () => resetDialog.showModal());
+  document.getElementById("reset-cancel").addEventListener("click", () => resetDialog.close());
+  document.getElementById("reset-confirm").addEventListener("click", () => {
+    reviewState = emptyReviewState();
+    try { localStorage.removeItem(REVIEW_KEY); } catch {}
+    resetDialog.close();
+    renderIaParity();
+    updateSummaryAndFilters();
+    renderChecks();
+    showHeaderStatus("Review ticks cleared");
+  });
+
+  document.getElementById("filter-bar").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-filter]");
+    if (!btn) return;
+    activeFilter = btn.dataset.filter;
+    updateSummaryAndFilters();
+    renderChecks();
+  });
+
+  document.getElementById("ia-toggle-mismatches").addEventListener("click", () => {
+    iaMismatchesOnly = !iaMismatchesOnly;
+    renderIaParity();
+  });
+  document.getElementById("ia-btn-verify").addEventListener("click", () => {
+    reviewState.iaParity.state = reviewState.iaParity.state === "verified" ? "unchecked" : "verified";
+    saveReviewState();
+    renderIaParity();
+  });
+  document.getElementById("ia-btn-flag").addEventListener("click", () => {
+    reviewState.iaParity.state = reviewState.iaParity.state === "flagged" ? "unchecked" : "flagged";
+    saveReviewState();
+    renderIaParity();
+  });
+
+  // Lightbox controls & closedby fallback
+  const lightbox = document.getElementById("lightbox");
+  document.getElementById("lb-close").addEventListener("click", () => lightbox.close());
+  document.getElementById("lb-theme-light").addEventListener("click", () => {
+    if (!lightboxCtx) return;
+    lightboxCtx.theme = "light";
+    cardShotTheme.set(lightboxCtx.checkId, "light");
+    updateCardScreenshotUI(lightboxCtx.checkId);
+    syncLightbox();
+  });
+  document.getElementById("lb-theme-dark").addEventListener("click", () => {
+    if (!lightboxCtx) return;
+    lightboxCtx.theme = "dark";
+    cardShotTheme.set(lightboxCtx.checkId, "dark");
+    updateCardScreenshotUI(lightboxCtx.checkId);
+    syncLightbox();
+  });
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (e, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dlg.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dlg); });
+      dlg.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+    }
+  }
+
+  // Keyboard navigation
+  function isTypingTarget(el) {
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (lightbox.open) {
+        lightbox.close();
+        return;
+      }
+      if (resetDialog.open) {
+        resetDialog.close();
+        return;
+      }
+      if (openInvestigateIds.size) {
+        for (const id of [...openInvestigateIds]) toggleInvestigate(id, false);
+      }
+      return;
+    }
+
+    if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(document.activeElement)) return;
+    if (lightbox.open || resetDialog.open) return;
+
+    const ids = [...cardRefs.keys()];
+    if (!ids.length) return;
+    const key = e.key.toLowerCase();
+
+    if (key === "j" || key === "k") {
+      e.preventDefault();
+      const idx = Math.max(0, ids.indexOf(activeCardId));
+      const nextIdx = key === "j" ? Math.min(ids.length - 1, idx + 1) : Math.max(0, idx - 1);
+      setActiveCard(ids[nextIdx], true);
+    } else if (key === "v" && activeCardId && cardRefs.has(activeCardId)) {
+      e.preventDefault();
+      const next = getCheckReview(activeCardId).state === "verified" ? "unchecked" : "verified";
+      setCheckReview(activeCardId, { state: next });
+      updateCardReviewUI(activeCardId);
+      updateSummaryAndFilters();
+    } else if (key === "f" && activeCardId && cardRefs.has(activeCardId)) {
+      e.preventDefault();
+      const next = getCheckReview(activeCardId).state === "flagged" ? "unchecked" : "flagged";
+      setCheckReview(activeCardId, { state: next });
+      updateCardReviewUI(activeCardId);
+      updateSummaryAndFilters();
+    } else if (key === "t") {
+      e.preventDefault();
+      const current = (activeCardId && cardShotTheme.get(activeCardId)) || globalShotTheme;
+      const next = current === "light" ? "dark" : "light";
+      globalShotTheme = next;
+      for (const id of cardRefs.keys()) {
+        cardShotTheme.set(id, next);
+        updateCardScreenshotUI(id);
+      }
+    }
+  });
+
+  // Expose public plugin API before local plugin scripts run.
+  window.E2EReport = {
+    data: R,
+    buildPrompt,
+    registerInvestigateAction(action) {
+      if (!action || !action.id || !action.label || typeof action.run !== "function") return;
+      const existing = investigateActions.findIndex((a) => a.id === action.id);
+      if (existing >= 0) investigateActions[existing] = action;
+      else investigateActions.push(action);
+      for (const id of cardRefs.keys()) renderCardPluginButtons(id);
+    },
+    registerToolbarAction(action) {
+      if (!action || !action.id || !action.label || typeof action.onClick !== "function") return;
+      const existing = toolbarActions.findIndex((a) => a.id === action.id);
+      if (existing >= 0) toolbarActions[existing] = action;
+      else toolbarActions.push(action);
+      renderToolbarPlugins();
+    },
+  };
+
+  syncThemeButton();
+  renderHeaderMeta();
+  renderIaParity();
+  updateSummaryAndFilters();
+  renderChecks();
+  renderToolbarPlugins();
+})();
 </script>
+<!--__E2E_PLUGINS__-->
 </body>
 </html>

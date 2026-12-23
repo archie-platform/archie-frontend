@@ -3,6 +3,7 @@ dist/
 .vite/
 *.tsbuildinfo
 e2e/out/
+e2e/plugins/*.local.js
 # Vale synced packages (recreated by `vale sync`). House rules and vocabulary
 # stay tracked.
 /.vale/styles/*
