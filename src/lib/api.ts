@@ -165,13 +165,30 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   } catch (cause) {
     // A caller's own abort (stopping a chat turn) is not a failure to report.
     if (cause instanceof Error && cause.name === "AbortError") throw cause;
-    noteReachability(false);
+    noteReachability(false, {
+      kind: "network",
+      status: 0,
+      endpoint: path,
+      message: errors.common.network,
+      at: Date.now(),
+    });
     throw new ApiError(errors.common.network, 0);
   }
   authenticationStateHandler?.(res.status === 401);
   if (!res.ok) {
     const outcome = await errorOutcome(res);
-    noteReachability(outcome.reached);
+    noteReachability(
+      outcome.reached,
+      outcome.reached
+        ? undefined
+        : {
+            kind: "http",
+            status: res.status,
+            endpoint: path,
+            message: outcome.message,
+            at: Date.now(),
+          },
+    );
     throw new ApiError(outcome.message, res.status, outcome.details, outcome.code);
   }
   noteReachability(true);

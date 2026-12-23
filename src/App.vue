@@ -17,10 +17,11 @@ import SectionCrumb from "@/components/topbar/SectionCrumb.vue";
 import Brand from "@/components/topbar/Brand.vue";
 import Logo from "@/components/topbar/Logo.vue";
 import ConnectionPill from "@/components/topbar/ConnectionPill.vue";
+import OfflineRecovery from "@/components/OfflineRecovery.vue";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { unreachable } from "@/lib/reachability";
+import { api } from "@/lib/api";
+import { createReconnectController, lastFailure, resolveOrgCrumb, unreachable } from "@/lib/reachability";
 import { Card } from "@/components/ui/card";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { layoutComponent, resolveLayout } from "@/layouts";
@@ -28,15 +29,18 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { hiddenPaths, navTree } from "@/lib/nav";
 import { detailName } from "@/lib/detail-name";
 import { pageTitle } from "@/lib/page-title";
+import { useOrgStore } from "@/stores/org";
 import { useSessionStore } from "@/stores/session";
 import { Toaster } from "vue-sonner";
 import "vue-sonner/style.css";
 
 const reauthenticate=new URLSearchParams(window.location.search).has("reauth");
 const accounts=useAccountsStore();
+const orgStore = useOrgStore();
 const session = useSessionStore();
 const route = useRoute();
 const router = useRouter();
+const orgCrumbLabel = computed(() => resolveOrgCrumb(orgStore.orgs, orgStore.homeOrg, orgStore.org));
 const canvasLayout = computed(() => resolveLayout(route.meta) === "canvas");
 const hidden = computed(() => hiddenPaths(session.sections));
 const sectionLink = computed(() =>
@@ -62,9 +66,27 @@ void router.isReady().then(() => {
   routerReady.value = true;
 });
 const main = ref<HTMLElement | null>(null);
-// A fresh page asks every panel again, which is the only thing that fills the
-// ones the restart emptied.
-const reload = () => window.location.reload();
+const fullPageUnavailable = computed(() => unreachable.value && !orgStore.org);
+const reconnect = createReconnectController({
+  async probe() {
+    if (!accounts.status) {
+      await accounts.load();
+      return !accounts.error;
+    }
+    await api.systemHealth();
+    return true;
+  },
+  async onRecovered() {
+    if (accounts.status?.user && !reauthenticate) {
+      await Promise.allSettled([
+        orgStore.loadOrg(true),
+        session.loadCapabilities(),
+      ]);
+      session.connectionRevision += 1;
+    }
+  },
+});
+const retryNow = () => void reconnect.retryNow();
 // A page the caller may not open is not reachable by URL either: the nav drops
 // it, so a bookmark or a chat link must not land on a form whose saves the
 // control plane refuses.
@@ -92,17 +114,21 @@ router.afterEach(async (to, from) => {
 });
 
 onMounted(() => {void accounts.load();});
-// A failed startup read retries on an interval, so a proxy or daemon that
-// comes back does not need a manual reload.
-let retryTimer: ReturnType<typeof setInterval> | undefined;
-watch(() => accounts.error, (message) => {
-  if (message && retryTimer === undefined) retryTimer = setInterval(() => void accounts.load(), 5000);
-  if (!message && retryTimer !== undefined) { clearInterval(retryTimer); retryTimer = undefined; }
-});
-onBeforeUnmount(() => { if (retryTimer !== undefined) clearInterval(retryTimer); });
+// Start bounded backoff polling whenever startup or runtime requests cannot
+// reach the backend, and stop as soon as it recovers or the shell unmounts.
+watch(
+  () => Boolean(accounts.error) || unreachable.value,
+  (isDown) => {
+    if (isDown) reconnect.start();
+    else reconnect.stop();
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => { reconnect.stop(); });
 watch(() => accounts.status?.user, (user) => {
  if (!user || reauthenticate) return;
  session.initialize();
+  void orgStore.loadOrg().catch(() => undefined);
   // Asked for once, after the shell is up: the nav paints immediately and
   // loses the entries this process cannot back a moment later, rather than
   // holding the page behind a request. A failed read hides nothing.
@@ -111,15 +137,20 @@ watch(() => accounts.status?.user, (user) => {
 </script>
 
 <template>
-  <main v-if="!accounts.status" class="mx-auto flex min-h-[90dvh] max-w-md flex-col justify-center px-5 py-10">
-    <Card class="gap-0 px-6 py-6 shadow-sm">
+  <main v-if="!accounts.status" class="flex min-h-[90dvh] flex-col items-center justify-center px-5 py-10">
+    <OfflineRecovery
+      v-if="accounts.error"
+      variant="card"
+      show-logo
+      :retry-in-seconds="reconnect.retryInSeconds.value"
+      :retrying="reconnect.retrying.value"
+      :failure="lastFailure"
+      :fallback-message="accounts.error"
+      @retry="retryNow"
+    />
+    <Card v-else class="w-full max-w-md gap-0 px-6 py-6 shadow-sm">
       <div class="mb-2"><Logo /></div>
-      <template v-if="accounts.error">
-        <h1 class="text-title font-medium">{{ errors.app.unreachable }}</h1>
-        <Alert variant="destructive" class="mt-4"><AlertDescription>{{ accounts.error }}</AlertDescription></Alert>
-        <p class="text-caption mt-3 text-fg-muted">{{ errors.app.retrying }}</p>
-      </template>
-      <p v-else class="mt-2" role="status">Connecting…</p>
+      <p class="mt-2" role="status">Connecting…</p>
     </Card>
   </main>
   <AccountEntry v-else-if="!accounts.status.user || accounts.status.setup_required || reauthenticate" />
@@ -132,8 +163,10 @@ watch(() => accounts.status?.user, (user) => {
           <Brand />
           <Breadcrumb class="max-md:min-w-0">
             <BreadcrumbList class="flex-nowrap gap-1 sm:gap-1">
-              <BreadcrumbSeparator class="max-sm:hidden" />
-              <BreadcrumbItem class="max-sm:hidden"><OrgCrumb /></BreadcrumbItem>
+              <template v-if="orgCrumbLabel">
+                <BreadcrumbSeparator class="max-sm:hidden" />
+                <BreadcrumbItem class="max-sm:hidden"><OrgCrumb :label="orgCrumbLabel" /></BreadcrumbItem>
+              </template>
               <BreadcrumbSeparator />
               <template v-if="inExtensionsRoute">
                 <BreadcrumbItem>
@@ -162,14 +195,27 @@ watch(() => accounts.status?.user, (user) => {
         <!-- Archie not answering is one fact about the deployment, not one per
              panel, so it is said once here and the panels it emptied stay
              quiet until it is back. -->
-        <Alert v-if="unreachable" variant="destructive" class="rounded-none border-x-0">
-          <AlertDescription class="flex flex-wrap items-center gap-2">
-            <span class="min-w-0 flex-1 text-label">{{ errors.common.unavailable }}</span>
-            <Button size="xs" variant="outline" @click="reload">Reload</Button>
-          </AlertDescription>
-        </Alert>
+        <OfflineRecovery
+          v-if="unreachable && !fullPageUnavailable"
+          variant="bar"
+          :retry-in-seconds="reconnect.retryInSeconds.value"
+          :retrying="reconnect.retrying.value"
+          :failure="lastFailure"
+          :fallback-message="errors.common.unavailable"
+          @retry="retryNow"
+        />
         <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
           :class="canvasLayout ? 'max-md:flex max-md:min-h-0 max-md:flex-col' : 'max-w-7xl'">
+          <div v-if="fullPageUnavailable" class="flex min-h-[60dvh] items-center justify-center py-8">
+            <OfflineRecovery
+              variant="card"
+              :retry-in-seconds="reconnect.retryInSeconds.value"
+              :retrying="reconnect.retrying.value"
+              :failure="lastFailure"
+              :fallback-message="errors.common.unavailable"
+              @retry="retryNow"
+            />
+          </div>
           <!--
             Keyed on the path and its parameters but not the query: a query-only
             change is an entry state, so the page keeps the operator's filters,
@@ -177,7 +223,7 @@ watch(() => accounts.status?.user, (user) => {
             the second id diffs the first one in place and the previous task's
             open tab stays open on the next.
           -->
-          <RouterView v-slot="{ Component, route }">
+          <RouterView v-else v-slot="{ Component, route }">
             <component :is="layoutComponent(route.meta)">
               <component :is="Component" :key="route.path" />
             </component>
