@@ -90,7 +90,7 @@ async function errorOutcome(res: Response): Promise<{ message: string; reached: 
     }
   }
   if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
-    return { message: errors.common.restarting, reached: false };
+    return { message: errors.common.unavailable, reached: false };
   }
   return { message: errors.common.noReason(res.status), reached: true };
 }

@@ -164,7 +164,7 @@ watch(() => accounts.status?.user, (user) => {
              quiet until it is back. -->
         <Alert v-if="unreachable" variant="destructive" class="rounded-none border-x-0">
           <AlertDescription class="flex flex-wrap items-center gap-2">
-            <span class="min-w-0 flex-1 text-label">{{ errors.common.restarting }}</span>
+            <span class="min-w-0 flex-1 text-label">{{ errors.common.unavailable }}</span>
             <Button size="xs" variant="outline" @click="reload">Reload</Button>
           </AlertDescription>
         </Alert>
