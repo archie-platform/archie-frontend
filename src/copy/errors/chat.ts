@@ -17,13 +17,13 @@ export const chat = {
   turn: {
     // The server sends a sentence the reader can act on; this is for a failure
     // that never reached it, such as a dropped connection.
-    failed: "Archie couldn't reply. Try again in a moment.",
+    failed: "Could not send a reply. Try again.",
     failedStatus: "Error. Retry available.",
     stop: (detail: string) => `Could not stop the turn: ${detail}`,
   },
   stream: {
     noBody: "the chat stream returned no body",
     endedEarly: "chat stream ended before completion",
-    timedOut: (detail: string) => `Archie stopped responding: no activity for ${detail}. Try again.`,
+    timedOut: (detail: string) => `Timed out after ${detail} with no activity. Try again.`,
   },
 } as const;

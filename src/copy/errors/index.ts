@@ -9,7 +9,6 @@ import { chat } from "./chat.ts";
 import { codes } from "./codes.ts";
 import { common } from "./common.ts";
 import { components } from "./components.ts";
-import { dashboard } from "./dashboard.ts";
 import { org } from "./org.ts";
 import { settings } from "./settings.ts";
 import { stores } from "./stores.ts";
@@ -25,7 +24,6 @@ export const errors = {
   codes,
   common,
   components,
-  dashboard,
   org,
   settings,
   stores,

@@ -75,7 +75,7 @@ async function openAccountWhenReady(): Promise<void> {
     } catch (cause) {
       if (!(cause instanceof ApiError) || cause.status !== 404) throw cause;
       if (Date.now() >= deadline) {
-        throw new Error("Archie hasn't finished starting. Try opening your account again.");
+        throw new Error("Setup is still finishing. Try opening your account again.");
       }
       await new Promise((resolve) => window.setTimeout(resolve, 500));
     }
@@ -106,7 +106,7 @@ async function signInPasskey() {
         }}
       </h1>
       <div v-if="ownerCreated" class="mt-6 space-y-4">
-        <p role="status">Your account is ready. Archie is starting.</p>
+        <p role="status">Your account is ready. Finishing setup…</p>
         <ActionError v-if="error" :message="error" />
         <Button v-if="!busy" class="w-full" @click="submit">Open your account</Button>
       </div>

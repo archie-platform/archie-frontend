@@ -119,7 +119,7 @@ watch(() => accounts.status?.user, (user) => {
         <Alert variant="destructive" class="mt-4"><AlertDescription>{{ accounts.error }}</AlertDescription></Alert>
         <p class="text-caption mt-3 text-fg-muted">{{ errors.app.retrying }}</p>
       </template>
-      <p v-else class="mt-2" role="status">Connecting to Archie…</p>
+      <p v-else class="mt-2" role="status">Connecting…</p>
     </Card>
   </main>
   <AccountEntry v-else-if="!accounts.status.user || accounts.status.setup_required || reauthenticate" />

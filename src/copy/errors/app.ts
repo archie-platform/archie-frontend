@@ -1,4 +1,4 @@
 export const app = {
-  unreachable: "Can't reach Archie",
-  retrying: "Retrying automatically…",
+  unreachable: "Service unavailable",
+  retrying: "Retrying…",
 } as const;

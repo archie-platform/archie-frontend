@@ -6,9 +6,6 @@ export const tasks = {
     notInRecentList: (id: string) =>
       `Task ${id} is not in the recent tasks list, so its status and operator controls are unavailable.`,
   },
-  panels: {
-    noAnswer: "Archie did not answer.",
-  },
   attemptConfig: {
     loadFailed: "Could not load this task's events",
   },
@@ -35,7 +32,6 @@ export const tasks = {
   rowActions: {
     authRequired: "Authentication required",
     sessionExpired: "Dashboard authentication is required.",
-    broken: (message: string) => `${message}. Try again, or check the daemon.`,
     unavailable: (label: string) => `${label} is unavailable`,
   },
 } as const;
