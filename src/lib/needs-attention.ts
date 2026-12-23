@@ -30,3 +30,15 @@ export function needsAttention(
   const open = (proposals ?? []).filter((p) => proposalWaits(p)).length;
   return pending + parked + open;
 }
+
+/** needsAttentionAction returns the card header link for Needs attention:
+ * "All proposals" when pending proposals are present, otherwise null so the
+ * card never links to Runs. */
+export function needsAttentionAction(
+  items: readonly { kind: "approval" | "run" | "proposal" }[],
+): { label: string; to: "/proposals" } | null {
+  if (items.some((item) => item.kind === "proposal")) {
+    return { label: "All proposals", to: "/proposals" };
+  }
+  return null;
+}

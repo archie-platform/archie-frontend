@@ -204,8 +204,8 @@ watch(() => accounts.status?.user, (user) => {
           :fallback-message="errors.common.unavailable"
           @retry="retryNow"
         />
-        <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
-          :class="canvasLayout ? 'max-md:flex max-md:min-h-0 max-md:flex-col' : 'max-w-7xl'">
+        <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 lg:px-8 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
+          :class="canvasLayout && 'max-md:flex max-md:min-h-0 max-md:flex-col'">
           <div v-if="fullPageUnavailable" class="flex min-h-[60dvh] items-center justify-center py-8">
             <OfflineRecovery
               variant="card"

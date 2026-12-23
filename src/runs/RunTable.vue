@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { ExternalLink, Workflow } from "@lucide/vue";
 import { useRouter } from "vue-router";
 
@@ -11,20 +12,52 @@ import type { Run } from "@/lib/api";
 import { stateLabel, stateTone } from "./state";
 
 /** Workflow runs as a table. A workflow's own page leaves its name column out. */
-const props = defineProps<{ rows: Run[]; storageKey: string; withWorkflow?: boolean; stickyHeader?: boolean }>();
+const props = defineProps<{
+  rows: Run[];
+  storageKey: string;
+  withWorkflow?: boolean;
+  stickyHeader?: boolean;
+  /** Collapses the Error column when no visible row has an error, and bounds
+   * its width when errors are present so it never dominates the table. */
+  collapseEmptyError?: boolean;
+}>();
 const router = useRouter();
 
 const time = (at?: string) => (at ? Date.parse(at) : 0);
 const took = (run: Run) => (run.finished_at ? time(run.finished_at) - time(run.created_at) : -1);
-const columns: DataTableColumn<Run>[] = [
-  ...(props.withWorkflow ? [{ id: "workflow", label: "Workflow", fixed: true, width: "18rem", sort: (r: Run) => r.workflow }] : []),
-  { id: "state", label: "State", fixed: true, width: "9.5rem", sort: (r) => r.state },
-  { id: "created", label: "Started", hide: "sm", width: "8rem", sort: (r) => time(r.created_at) },
-  { id: "duration", label: "Took", hide: "sm", width: "6rem", sort: took },
-  { id: "error", label: "Error", width: "auto", hide: "md" },
-  { id: "attempts", label: "Attempts", hidden: true, width: "7rem", sort: (r) => r.attempts },
-  { id: "id", label: "Run", hidden: true, width: "14rem" },
-];
+const hasErrors = computed(() => props.rows.some((r) => Boolean(r.error)));
+const columns = computed<DataTableColumn<Run>[]>(() => {
+  const showError = !props.collapseEmptyError || hasErrors.value;
+  return [
+    ...(props.withWorkflow
+      ? [
+          {
+            id: "workflow",
+            label: "Workflow",
+            fixed: true,
+            width: props.collapseEmptyError ? "auto" : "18rem",
+            sort: (r: Run) => r.workflow,
+          },
+        ]
+      : []),
+    { id: "state", label: "State", fixed: true, width: "9.5rem", sort: (r) => r.state },
+    { id: "created", label: "Started", hide: "sm", width: "8rem", sort: (r) => time(r.created_at) },
+    { id: "duration", label: "Took", hide: "sm", width: "6rem", sort: took },
+    ...(showError
+      ? [
+          {
+            id: "error",
+            label: "Error",
+            fixed: props.collapseEmptyError && hasErrors.value ? true : undefined,
+            width: props.collapseEmptyError ? "16rem" : "auto",
+            hide: "md" as const,
+          },
+        ]
+      : []),
+    { id: "attempts", label: "Attempts", hidden: true, width: "7rem", sort: (r) => r.attempts },
+    { id: "id", label: "Run", hidden: true, width: "14rem" },
+  ];
+});
 </script>
 
 <template>

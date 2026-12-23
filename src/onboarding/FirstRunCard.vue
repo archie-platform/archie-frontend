@@ -81,18 +81,18 @@ const rows = computed<Row[]>(() => {
 
 <template>
   <ReadError v-if="error && !dismissed" :message="error" retry-label="Retry" @retry="reload" />
-  <Section v-else-if="rows.length" title="Get started">
+  <Section v-else-if="rows.length" title="Get started" class="mb-0">
     <template #action>
-      <Button variant="ghost" size="xs" @click="dismiss">Dismiss</Button>
+      <Button variant="ghost" size="xs" class="text-fg-muted hover:text-foreground" @click="dismiss">Dismiss</Button>
     </template>
-    <ItemGroup>
-      <Item v-for="row in rows" :key="row.key" as="li" variant="outline" size="xs">
+    <ItemGroup class="gap-0 divide-y divide-border">
+      <Item v-for="row in rows" :key="row.key" as="li" size="xs" class="rounded-none border-0 px-0 py-2.5 transition-colors hover:bg-muted/40 first:pt-0 last:pb-0">
         <ItemContent class="min-w-0">
           <ItemTitle>{{ row.title }}</ItemTitle>
           <ItemDescription v-if="row.detail">{{ row.detail }}</ItemDescription>
         </ItemContent>
         <ItemActions>
-          <Button as-child variant="outline" size="sm">
+          <Button as-child variant="outline" size="xs">
             <RouterLink :to="row.to" :aria-label="`Open: ${row.title}`">Open</RouterLink>
           </Button>
         </ItemActions>

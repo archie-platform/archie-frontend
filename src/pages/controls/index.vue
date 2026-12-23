@@ -39,7 +39,7 @@ const activeTab = ref("policies");
         <TabsTrigger value="policies">Policies</TabsTrigger>
         <TabsTrigger value="chat-tools">Chat tools</TabsTrigger>
       </TabsList>
-      <TabsContent value="policies" class="space-y-4">
+      <TabsContent value="policies" class="max-w-4xl space-y-4">
         <p class="text-caption text-fg-muted">
           Evaluation order: <span class="font-medium text-foreground">Hard rules → Guards → Change-request rules → Basic policy</span>
         </p>

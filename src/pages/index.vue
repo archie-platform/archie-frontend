@@ -15,16 +15,21 @@ import FirstRunCard from "@/onboarding/FirstRunCard.vue";
 import NeedsAttentionCard from "@/dashboard/NeedsAttentionCard.vue";
 import RecentRunsCard from "@/dashboard/RecentRunsCard.vue";
 
-/** What is wrong, what waits on you, then what ran. */
+/** Two-column ops console: primary work queue and runs on the left, health and
+ * onboarding on the right rail, stacked on smaller screens. */
 const { data: health, error, reload } = useSystemHealth();
 </script>
 
 <template>
   <h1 class="sr-only">Home</h1>
-  <div class="grid min-w-0 gap-4">
-    <FirstRunCard />
-    <HealthCard :health="health" :error="error" @retry="reload" />
-    <NeedsAttentionCard />
-    <RecentRunsCard />
+  <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:items-start">
+    <div class="grid min-w-0 gap-4">
+      <NeedsAttentionCard />
+      <RecentRunsCard />
+    </div>
+    <div class="grid min-w-0 gap-4">
+      <HealthCard :health="health" :error="error" @retry="reload" />
+      <FirstRunCard />
+    </div>
   </div>
 </template>

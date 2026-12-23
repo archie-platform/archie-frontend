@@ -33,7 +33,7 @@ const wide = computed(() => route.meta.wide === true);
          viewport's bottom edge rather than under the last setting. -->
     <div
       :class="
-        cn('flex min-h-screen w-full min-w-0 flex-1 flex-col', !wide && 'max-w-[80ch]')
+        cn('flex min-h-screen w-full min-w-0 flex-1 flex-col', !wide && 'max-w-4xl')
       "
     >
       <!-- Room below the last setting, so it can be scrolled up to eye level. -->

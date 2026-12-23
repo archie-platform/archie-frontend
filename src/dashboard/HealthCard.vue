@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { ChevronRight } from "@lucide/vue";
 import { RouterLink } from "vue-router";
 
 import { Badge } from "@/components/ui/badge";
@@ -37,20 +38,30 @@ const problems = computed<Problem[]>(() => {
 
 <template>
   <ReadError v-if="error && !health" :message="error" retry-label="Retry" @retry="$emit('retry')" />
-  <div v-else-if="health && !problems.length" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2 text-label">
+  <div v-else-if="health && !problems.length" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 text-label">
     <span class="flex items-center gap-2">
       <StatusDot tone="ok" />
-      <span>Service running</span>
+      <span class="font-medium">Service running</span>
       <span class="font-mono text-caption text-fg-muted">{{ health.version }}</span>
     </span>
-    <Button variant="ghost" size="xs" as-child><RouterLink to="/settings/status">Status</RouterLink></Button>
+    <Button variant="ghost" size="xs" class="text-fg-muted hover:text-foreground" as-child>
+      <RouterLink to="/settings/status" class="inline-flex items-center gap-0.5 hover:underline">
+        <span>Status</span>
+        <ChevronRight class="size-3.5" aria-hidden="true" />
+      </RouterLink>
+    </Button>
   </div>
   <Section v-else-if="health" title="Health" class="mb-0">
     <template #action>
-      <Button variant="ghost" size="sm" as-child><RouterLink to="/settings/status">Status</RouterLink></Button>
+      <Button variant="ghost" size="xs" class="text-fg-muted hover:text-foreground" as-child>
+        <RouterLink to="/settings/status" class="inline-flex items-center gap-0.5 hover:underline">
+          <span>Status</span>
+          <ChevronRight class="size-3.5" aria-hidden="true" />
+        </RouterLink>
+      </Button>
     </template>
-    <ItemGroup class="mt-2">
-      <Item v-for="problem in problems" :key="problem.key" as="li" variant="outline" size="xs">
+    <ItemGroup class="gap-0 divide-y divide-border">
+      <Item v-for="problem in problems" :key="problem.key" as="li" size="xs" class="rounded-none border-0 px-0 py-2.5 first:pt-0 last:pb-0">
         <Badge variant="danger">unhealthy</Badge>
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium font-mono">{{ problem.label }}</p>

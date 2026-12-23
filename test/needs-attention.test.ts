@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { needsAttention, proposalWaits, waitsOnPerson } from "../src/lib/needs-attention.ts";
+import { needsAttention, needsAttentionAction, proposalWaits, waitsOnPerson } from "../src/lib/needs-attention.ts";
 
 // Guards #2145: the shell used to count what needs a person from the task
 // board's summary, which the binary does not serve, so the count went with the
@@ -33,4 +33,16 @@ test("a pending proposal waits on a person, and an answered one does not", () =>
   const runs = [{ state: "parked" }] as never[];
   const proposals = [{ state: "pending" }, { state: "pending" }, { state: "approved" }] as never[];
   assert.equal(needsAttention(approvals, runs, proposals), 4);
+});
+
+test("needsAttentionAction links to proposals only when proposals wait, never runs", () => {
+  const cases = [
+    { name: "empty list", items: [] as const, want: null },
+    { name: "approvals and parked runs only", items: [{ kind: "approval" as const }, { kind: "run" as const }], want: null },
+    { name: "proposal only", items: [{ kind: "proposal" as const }], want: { label: "All proposals", to: "/proposals" as const } },
+    { name: "mixed including proposal", items: [{ kind: "approval" as const }, { kind: "proposal" as const }], want: { label: "All proposals", to: "/proposals" as const } },
+  ];
+  for (const c of cases) {
+    assert.deepEqual(needsAttentionAction(c.items), c.want, c.name);
+  }
 });
