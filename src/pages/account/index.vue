@@ -35,7 +35,7 @@ const remove=(id:string)=>run(async()=>{await api.deletePasskey(id);await load()
 const change=()=>run(async()=>{await api.changePassword(current.value,next.value);current.value=next.value="";window.location.assign("/")});
 </script>
 <template>
- <div class="max-w-[80ch]">
+ <div>
   <PageHeader title="Your account"><span class="text-label text-fg-muted">{{accounts.status?.user?.display_name}}</span></PageHeader>
   <Alert v-if="$route.query.welcome" class="mb-4">
    <AlertDescription>
@@ -47,7 +47,7 @@ const change=()=>run(async()=>{await api.changePassword(current.value,next.value
   <LinkedChannels :welcome="Boolean($route.query.welcome)" />
   <Section title="Passkeys">
    <ItemGroup v-if="keys.length" class="mb-3"><Item v-for="key in keys" :key="key.id" as="li" variant="outline" size="xs"><ItemContent class="min-w-0 truncate"><span class="truncate">{{key.name}}</span></ItemContent><ItemActions><Button variant="ghost" size="sm" class="text-danger" :disabled="busy" @click="pending = key">Remove</Button></ItemActions></Item></ItemGroup>
-   <form v-if="eligible" class="flex flex-wrap items-center gap-2" @submit.prevent="enroll"><Input v-model="keyName" aria-label="Passkey name" placeholder="Passkey name (optional)" maxlength="200" class="min-w-40 flex-1"/><Button type="submit" size="sm" :disabled="busy">Add passkey</Button></form>
+   <form v-if="eligible" class="flex flex-wrap items-center gap-2" @submit.prevent="enroll"><Input v-model="keyName" aria-label="Passkey name" placeholder="Passkey name (optional)" maxlength="200" class="min-w-40 max-w-sm flex-1"/><Button type="submit" size="sm" :disabled="busy">Add passkey</Button></form>
    <p v-else class="flex flex-wrap items-center gap-x-1 text-label text-fg-muted"><span>Passkeys need an HTTPS domain or localhost.</span><RouterLink class="underline" to="/settings/authentication">Set the instance URL</RouterLink><span>in Authentication settings.</span></p>
   </Section>
   <PersonalTokensCard />
@@ -57,8 +57,8 @@ const change=()=>run(async()=>{await api.changePassword(current.value,next.value
   </Section>
   <Section title="Change password" description="Changing your password signs out all your sessions.">
    <form @submit.prevent="change">
-    <SettingRow label="Current password" for="current-password"><Input id="current-password" v-model="current" type="password" autocomplete="current-password" required /></SettingRow>
-    <SettingRow label="New password" for="new-password"><Input id="new-password" v-model="next" type="password" autocomplete="new-password" required minlength="15" maxlength="1024" /></SettingRow>
+    <SettingRow label="Current password" for="current-password"><Input id="current-password" v-model="current" type="password" autocomplete="current-password" required class="max-w-md" /></SettingRow>
+    <SettingRow label="New password" for="new-password"><Input id="new-password" v-model="next" type="password" autocomplete="new-password" required minlength="15" maxlength="1024" class="max-w-md" /></SettingRow>
     <div class="flex justify-end border-t border-border pt-3"><Button type="submit" size="sm" :disabled="busy">Change password</Button></div>
    </form>
   </Section>

@@ -11,7 +11,6 @@ definePage({
 
 import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { ReadError } from "@/components/ui/read-error";
-import PageHeader from "@/base/PageHeader.vue";
 import { Section } from "@/components/ui/section";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref } from "vue";
@@ -155,7 +154,6 @@ async function rename(): Promise<void> {
 
 <template>
   <div>
-    <PageHeader title="Workspaces" />
 
     <ReadError v-if="loadError" :message="loadError" retry-label="Retry" class="mb-4" @retry="load" />
     <ActionError v-if="error" :message="error" class="mb-4" />

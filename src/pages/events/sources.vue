@@ -12,8 +12,8 @@ definePage({
 import { Plus } from "@lucide/vue";
 import { ref } from "vue";
 
-import PageHeader from "@/base/PageHeader.vue";
 import { Button } from "@/components/ui/button";
+import EventsFrame from "@/pages/events/components/EventsFrame.vue";
 import SourceList from "@/pages/events/components/SourceList.vue";
 
 // The page's title and its one action: the dialog belongs to the list, so the
@@ -22,10 +22,10 @@ const list = ref<InstanceType<typeof SourceList> | null>(null);
 </script>
 
 <template>
-  <div>
-    <PageHeader title="Sources">
+  <EventsFrame title="Sources">
+    <template #actions>
       <Button size="sm" @click="list?.openAdd()"><Plus data-icon="inline-start" />New source</Button>
-    </PageHeader>
+    </template>
     <SourceList ref="list" />
-  </div>
+  </EventsFrame>
 </template>

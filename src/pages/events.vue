@@ -11,21 +11,18 @@ definePage({
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import NavStrip from "@/base/NavStrip.vue";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useSessionStore } from "@/stores/session";
 import { activeTab, availableTabs, tabPath } from "@/pages/events/lib/tab-selection";
 
 /**
  * The Events section: what arrived, where it comes from, what runs, and the
- * payloads captured for it.
- *
- * The strip above the route is the section's navigation and wears each page's
- * own name, so the strip, the sidebar and the address agree; the page below
- * names itself and carries its own actions. The open page is the path's, which
- * makes a step a link that survives a reload and can be opened on its own. A
- * capture's own selection rides alongside it (`?capture=`), so returning to the
- * Inspector lands on the record that was open.
+ * payloads captured for it. Each page wears its own frame (EventsFrame), which
+ * renders the page's h1 above the section's tab strip; this route only decides
+ * which pages exist and replaces an address that names a step this composition
+ * cannot back, so the address bar never describes a panel that is not there.
+ * A capture's own selection rides alongside the path (`?capture=`), so
+ * returning to the Inspector lands on the record that was open.
  *
  * Which pages exist, and which one is showing, is decided in tab-selection.ts.
  */
@@ -34,9 +31,6 @@ const router = useRouter();
 
 const session = useSessionStore();
 const tabs = computed(() => availableTabs(session.sections));
-const items = computed(() =>
-  tabs.value.map((tab) => ({ path: tabPath(tab.id), label: tab.label })),
-);
 const requested = computed(() => {
   const segment = route.path.replace(/^\/events\/?/, "").split("/")[0];
   return segment || "events";
@@ -58,14 +52,6 @@ watch(
 
 <template>
   <div>
-    <NavStrip
-      v-if="items.length"
-      label="How events become work"
-      variant="line"
-      :items="items"
-      class="mb-4"
-    />
-
     <RouterView v-if="tabs.length" />
     <Empty v-else>
       <EmptyHeader>

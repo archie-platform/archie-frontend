@@ -117,7 +117,7 @@ function describeChange(event: OrgEvent): string {
 
 <template>
   <div>
-    <PageHeader title="Organisation">
+    <PageHeader title="Overview" as="h2">
       <Button v-if="canRename" variant="outline" @click="openRename">
         <Pencil data-icon="inline-start" /><span>Rename</span>
       </Button>

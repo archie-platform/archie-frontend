@@ -12,8 +12,8 @@ definePage({
 import { Plus } from "@lucide/vue";
 import { ref } from "vue";
 
-import PageHeader from "@/base/PageHeader.vue";
 import { Button } from "@/components/ui/button";
+import EventsFrame from "@/pages/events/components/EventsFrame.vue";
 import TriggerList from "@/pages/events/components/TriggerList.vue";
 
 // The page's title and its one action: the dialog belongs to the list, so the
@@ -22,10 +22,10 @@ const list = ref<InstanceType<typeof TriggerList> | null>(null);
 </script>
 
 <template>
-  <div>
-    <PageHeader title="Triggers">
+  <EventsFrame title="Triggers">
+    <template #actions>
       <Button size="sm" @click="list?.open()"><Plus data-icon="inline-start" />New trigger</Button>
-    </PageHeader>
+    </template>
     <TriggerList ref="list" />
-  </div>
+  </EventsFrame>
 </template>

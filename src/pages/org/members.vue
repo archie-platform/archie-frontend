@@ -174,7 +174,7 @@ const remove = (member: Member) =>
 
 <template>
   <div>
-    <PageHeader title="Members">
+    <PageHeader title="Members" as="h2">
       <span v-if="org && org.id !== identities.org?.id" class="text-label text-fg-muted">{{ org.name }}</span>
       <Button v-if="selected" as-child variant="outline" size="sm"><RouterLink :to="{ name: 'org-members' }">All members</RouterLink></Button>
     </PageHeader>

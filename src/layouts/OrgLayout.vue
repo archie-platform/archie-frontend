@@ -3,7 +3,7 @@ import SettingsShell from "@/settings/SettingsShell.vue";
 </script>
 
 <template>
-  <SettingsShell scope="org">
+  <SettingsShell>
     <slot />
   </SettingsShell>
 </template>

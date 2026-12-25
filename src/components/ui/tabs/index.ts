@@ -12,7 +12,11 @@ export const tabsListVariants = cva(
     variants: {
       variant: {
         default: "bg-muted",
-        line: "gap-1 bg-transparent",
+        // A page's tab strip: the full container width with one continuous
+        // bottom border, so the strip reads as a row of the page frame rather
+        // than a floating pill. Toolbars that sit a tab list inline (the
+        // workflow editor) opt out with `w-fit border-b-0`.
+        line: "flex w-full justify-start gap-1 border-b border-border bg-transparent",
       },
     },
     defaultVariants: {

@@ -36,7 +36,7 @@ export const orgSpecs: NavSpec[] = [
   { kind: "link", path: "/org", label: "Overview" },
   {
     kind: "group",
-    label: "Organisation",
+    label: "Org settings",
     sections: [
       {
         label: "People & access",

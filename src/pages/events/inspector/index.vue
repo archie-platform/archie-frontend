@@ -13,8 +13,8 @@ import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
+import EventsFrame from "@/pages/events/components/EventsFrame.vue";
 import CaptureDetail from "@/pages/events/inspector/components/CaptureDetail.vue";
 import CapturesCard from "@/pages/events/inspector/components/CapturesCard.vue";
 import EventTypesCard from "@/pages/events/inspector/components/EventTypesCard.vue";
@@ -104,20 +104,22 @@ watch(selected, (capture) => {
 </script>
 
 <template>
-  <PageHeader title="Inspector">
-    <Badge v-if="!captureLoading && !captureEnabled" variant="warn">Capture off</Badge>
-  </PageHeader>
-  <!-- Split only when there is a capture to show beside the list. -->
-  <div
-    class="grid min-w-0 items-start gap-4"
-    :class="captures.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''"
-  >
-    <div ref="listColumn" class="min-w-0">
-      <CapturesCard />
+  <EventsFrame title="Inspector">
+    <template #actions>
+      <Badge v-if="!captureLoading && !captureEnabled" variant="warn">Capture off</Badge>
+    </template>
+    <!-- Split only when there is a capture to show beside the list. -->
+    <div
+      class="grid min-w-0 items-start gap-4"
+      :class="captures.length ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''"
+    >
+      <div ref="listColumn" class="min-w-0">
+        <CapturesCard />
+      </div>
+      <CaptureDetail :max-height="paneCap" />
     </div>
-    <CaptureDetail :max-height="paneCap" />
-  </div>
-  <div class="mt-4">
-    <EventTypesCard />
-  </div>
+    <div class="mt-4">
+      <EventTypesCard />
+    </div>
+  </EventsFrame>
 </template>

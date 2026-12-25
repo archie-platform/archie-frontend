@@ -13,7 +13,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { ReadError } from "@/components/ui/read-error";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import PageHeader from "@/base/PageHeader.vue";
 import { computed, onMounted, ref } from "vue";
 
 import { Badge } from "@/components/ui/badge";
@@ -182,7 +181,6 @@ onMounted(load);
 
 <template>
   <div>
-    <PageHeader title="Policies" />
 
     <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="load" />
 

@@ -6,7 +6,6 @@ definePage({
     label: "Access decisions",
     navPath: "/org",
     description: "Access requests the policy chain allowed or refused, newest first.",
-    wide: true,
   },
 });
 
@@ -56,7 +55,7 @@ onMounted(() => void store.load());
 
 <template>
   <div>
-    <PageHeader title="Access decisions">
+    <PageHeader title="Access decisions" as="h2">
       <Button variant="outline" size="sm" :disabled="loading" @click="store.load()">Refresh</Button>
     </PageHeader>
 

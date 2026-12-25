@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePage({
   meta: {
-    label: "Organisation",
+    label: "Org settings",
     description: "People, access, policies and agent instructions.",
     navPath: "/org",
     section: "org",
@@ -16,16 +16,22 @@ import { storeToRefs } from "pinia";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import PageHeader from "@/base/PageHeader.vue";
+import NavStrip from "@/base/NavStrip.vue";
 import { Button } from "@/components/ui/button";
+import { hiddenPaths, orgNav } from "@/lib/nav";
 import { useOrgStore } from "@/stores/org";
+import { useSessionStore } from "@/stores/session";
 
 /**
- * The Organisation area's frame: the org every section below is about. The
- * topbar switches the org you act in; an instance admin opens any other org
- * from Instance > Organisations.
+ * The Organisation area's frame: the section's own h1 and tab strip, then the
+ * org every section below is about. The topbar switches the org you act in; an
+ * instance admin opens any other org from Instance > Organisations.
  */
 const orgStore = useOrgStore();
 const { homeOrg, org } = storeToRefs(orgStore);
+const session = useSessionStore();
+const items = computed(() => orgNav(hiddenPaths(session.sections)));
 const error = ref("");
 
 // Policies and models act on the caller's own org server-side, so an instance
@@ -51,6 +57,9 @@ onMounted(load);
 
 <template>
   <div>
+    <PageHeader title="Org settings" />
+    <NavStrip label="Org settings" variant="line" :items="items" class="mb-4" />
+
     <!-- The topbar names the org you act in. Only an instance admin who
          opened another org from Instance > Organisations needs it named here,
          with the way back. -->

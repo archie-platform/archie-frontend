@@ -14,11 +14,6 @@ import { useAttentionStore } from "@/stores/attention";
 
 const props = defineProps<{ hidden: string[] }>();
 
-const SIDEBAR_LABELS: Record<string, string> = {
-  "/org": "Org settings",
-};
-const sidebarLabel = (entry: { path: string; label: string }) => SIDEBAR_LABELS[entry.path] ?? entry.label;
-
 const route = useRoute();
 const router = useRouter();
 const { open, toggleSidebar, isMobile } = useSidebar();
@@ -161,7 +156,7 @@ const currentPath = computed(() =>
                   <RouterLink
                     :to="entry.path"
                     :aria-current="entry.path === currentPath ? 'page' : undefined"
-                    :aria-label="open ? undefined : sidebarLabel(entry)"
+                    :aria-label="open ? undefined : entry.label"
                     :class="
                       cn(
                         'flex h-8 items-center gap-2.5 rounded-md px-2.5 text-label transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
@@ -171,11 +166,11 @@ const currentPath = computed(() =>
                     "
                   >
                     <component :is="navIcons[entry.path]" v-if="navIcons[entry.path]" class="size-4 shrink-0" aria-hidden="true" />
-                    <span v-if="open" class="truncate">{{ sidebarLabel(entry) }}</span>
+                    <span v-if="open" class="truncate">{{ entry.label }}</span>
                     <Badge v-if="open && entry.path === '/proposals' && attention.proposalsCount > 0" variant="warn" class="ml-auto tabular-nums" :aria-label="`${attention.proposalsCount} pending`">{{ attention.proposalsCount }}</Badge>
                   </RouterLink>
                 </TooltipTrigger>
-                <TooltipContent side="right">{{ sidebarLabel(entry) }}</TooltipContent>
+                <TooltipContent side="right">{{ entry.label }}</TooltipContent>
               </Tooltip>
             </li>
             <li v-if="node.items.some((e) => e.path === '/settings') && extensionsEntry && extensionChildren.length">

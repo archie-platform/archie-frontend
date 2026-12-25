@@ -348,7 +348,7 @@ function stageDuration(ms?: number): string {
     <Tabs v-model="view" class="space-y-1.5 max-md:min-h-0 max-md:flex-1">
       <div class="workflow-editor-toolbar flex shrink-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-[1fr_auto]">
         <div v-if="$slots.title" class="flex min-w-0 shrink items-center gap-2 max-lg:hidden"><slot name="title" /></div>
-        <TabsList variant="line" class="shrink-0 justify-start">
+        <TabsList variant="line" class="w-fit shrink-0 justify-start border-b-0">
           <TabsTrigger value="script">Script</TabsTrigger>
           <TabsTrigger v-if="runs.length || watched" value="run">Run</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>

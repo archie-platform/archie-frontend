@@ -30,6 +30,8 @@ const current = computed(() =>
 
 // A chip lights while the page is anywhere inside the section its link opens;
 // a line only lights for the page itself, because its items are pages too.
+// The line's underline rests on the strip's bottom border (the nav keeps pb-2
+// so the underline stays inside the scroll box), which the wrapper below draws.
 function linkClass(path: string): string {
   const here = line.value
     ? path === current.value
@@ -37,7 +39,7 @@ function linkClass(path: string): string {
   return cn(
     "relative flex h-8 shrink-0 items-center rounded-md px-3 text-label whitespace-nowrap text-fg-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
     line.value
-      ? "justify-center font-medium after:absolute after:inset-x-0 after:-bottom-[5px] after:h-0.5 after:bg-ring after:opacity-0 after:transition-opacity"
+      ? "justify-center font-medium after:absolute after:inset-x-0 after:-bottom-2 after:h-0.5 after:bg-ring after:opacity-0 after:transition-opacity"
       : "hover:bg-secondary",
     here &&
       (line.value
@@ -48,32 +50,36 @@ function linkClass(path: string): string {
 </script>
 
 <template>
-  <nav
-    :aria-label="props.label"
-    :class="
-      cn(
-        '-mx-4 scroll-fade-x overflow-x-auto px-4 pb-2 [scrollbar-width:none]',
-        !line && 'border-b',
-      )
-    "
-  >
-    <ul
+  <!-- The line variant's border lives on the wrapper, not the scrolling nav:
+       the nav's scroll-fade mask would fade the border at both edges. -->
+  <div :class="line && 'border-b border-border'">
+    <nav
+      :aria-label="props.label"
       :class="
         cn(
-          'flex flex-row items-center',
-          line ? 'justify-start gap-x-1' : 'gap-1',
+          '-mx-4 scroll-fade-x overflow-x-auto px-4 pb-2 [scrollbar-width:none]',
+          !line && 'border-b',
         )
       "
     >
-      <li v-for="item in props.items" :key="item.path" class="contents">
-        <RouterLink
-          :to="item.path"
-          :aria-current="item.path === current ? 'page' : undefined"
-          :class="linkClass(item.path)"
-        >
-          {{ item.label }}
-        </RouterLink>
-      </li>
-    </ul>
-  </nav>
+      <ul
+        :class="
+          cn(
+            'flex flex-row items-center',
+            line ? 'justify-start gap-x-1' : 'gap-1',
+          )
+        "
+      >
+        <li v-for="item in props.items" :key="item.path" class="contents">
+          <RouterLink
+            :to="item.path"
+            :aria-current="item.path === current ? 'page' : undefined"
+            :class="linkClass(item.path)"
+          >
+            {{ item.label }}
+          </RouterLink>
+        </li>
+      </ul>
+    </nav>
+  </div>
 </template>

@@ -101,7 +101,7 @@ watch([() => route.path, hidden], () => {
 // address the browser opened: writing one for the start location reads as a
 // missing page for as long as that takes.
 watch(() => [route.path, accounts.instance, routerReady.value], () => {
-  const scope = route.meta.org ? "Organisation" : route.meta.settings ? "Instance" : "";
+  const scope = route.meta.org ? "Org settings" : route.meta.settings ? "Instance" : "";
   const title = pageTitle(routerReady.value, typeof route.meta.label === "string" ? route.meta.label : "", scope, accounts.instance ?? "", errors.base.notFound.title);
   if (title) document.title = title;
 }, { immediate: true });
@@ -205,7 +205,7 @@ watch(() => accounts.status?.user, (user) => {
           @retry="retryNow"
         />
         <div id="main-content" ref="main" tabindex="-1" class="@container scroll-mt-16 w-full flex-1 px-6 py-5 lg:px-8 pb-[calc(var(--chat-dock-clear,6rem)+1rem)] outline-none max-lg:p-4 max-lg:pb-[calc(var(--chat-dock-clear,6rem)+1rem)]"
-          :class="canvasLayout && 'max-md:flex max-md:min-h-0 max-md:flex-col'">
+          :class="canvasLayout ? 'max-md:flex max-md:min-h-0 max-md:flex-col' : 'mx-auto max-w-[1440px]'">
           <div v-if="fullPageUnavailable" class="flex min-h-[60dvh] items-center justify-center py-8">
             <OfflineRecovery
               variant="card"

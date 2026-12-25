@@ -15,7 +15,6 @@ import ChangedBy from "@/components/ChangedBy.vue";
 import { ReadError } from "@/components/ui/read-error";
 import { Section } from "@/components/ui/section";
 import { Textarea } from "@/components/ui/textarea";
-import PageHeader from "@/base/PageHeader.vue";
 import { api } from "@/lib/api";
 import { useRead } from "@/lib/use-read";
 import { useSettingsStore } from "@/stores/settings";
@@ -58,7 +57,6 @@ const saveError = computed(() => store.pageErrorFor(KIND));
 
 <template>
   <div>
-    <PageHeader title="Instructions" />
     <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="reload" />
     <ActionError v-if="saveError" :message="saveError" class="mb-4" />
     <Section v-if="draft">

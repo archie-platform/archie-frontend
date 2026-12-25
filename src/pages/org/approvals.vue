@@ -13,7 +13,6 @@ import { Plus, Trash2 } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 
-import PageHeader from "@/base/PageHeader.vue";
 import { Button } from "@/components/ui/button";
 import { DurationInput } from "@/components/ui/duration-input";
 import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from "@/components/ui/number-field";
@@ -138,7 +137,6 @@ onMounted(load);
 
 <template>
   <div>
-    <PageHeader title="Approvals" />
     <ReadError v-if="loadError" :message="loadError" retry-label="Retry" @retry="load" />
     <form v-else-if="draft" @submit.prevent="save">
       <Section>
