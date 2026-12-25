@@ -207,8 +207,14 @@ function mockedApiResponse(pathname, origin) {
   if (/^\/api\/orgs\/[^/]+\/history$/.test(pathname)) {
     return { status: 200, body: { events: [] } };
   }
-  if (/^\/api\/orgs\/[^/]+\/(workspaces|members|member-candidates)$/.test(pathname)) {
-    return { status: 200, body: [] };
+  if (/^\/api\/orgs\/[^/]+\/members$/.test(pathname)) {
+    return { status: 200, body: { members: [] } };
+  }
+  if (/^\/api\/orgs\/[^/]+\/member-candidates$/.test(pathname)) {
+    return { status: 200, body: { identities: [] } };
+  }
+  if (/^\/api\/orgs\/[^/]+\/workspaces$/.test(pathname)) {
+    return { status: 200, body: { workspaces: [] } };
   }
   if (pathname === '/api/extensions/catalogue') {
     return { status: 503, body: { detail: 'Catalogue unavailable in mocked mode' } };
@@ -289,6 +295,9 @@ function mockedApiResponse(pathname, origin) {
   }
   if (pathname === '/api/settings/model-policy') {
     return { status: 200, body: { workflow_aliases: null, chat_aliases: null } };
+  }
+  if (pathname === '/api/settings') {
+    return { status: 200, body: { approval_deadline: '', default_owner: '', escalation: [] } };
   }
   if (pathname === '/api/settings/instructions') {
     return { status: 200, body: { text: '' } };
