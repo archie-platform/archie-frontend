@@ -247,9 +247,8 @@ const remove = (member: Member) =>
         </Table>
     </Section>
 
-    <CreateAccount v-if="!focused && org?.id===identities.homeOrg" @created="load" />
-    <div v-if="!focused && org" class="grid gap-4" :class="candidates.length ? 'lg:grid-cols-2' : ''">
-      <Section v-if="candidates.length" title="Add an identity" class="mb-0">
+    <template v-if="!focused && org">
+      <Section v-if="candidates.length" title="Add an identity">
         <form class="flex flex-wrap items-center gap-2" @submit.prevent="add">
           <Select v-model="picked">
             <SelectTrigger class="w-64" aria-label="Identity">
@@ -274,27 +273,33 @@ const remove = (member: Member) =>
         </form>
       </Section>
 
-      <Section title="Invite a person" class="mb-0">
-        <form class="flex flex-wrap items-center gap-2" @submit.prevent="addPerson">
-          <Input
-            v-model="person"
-            class="w-64"
-            aria-label="Email or provider subject"
-            placeholder="Email or provider subject"
-          />
-          <Select v-model="personRole">
-            <SelectTrigger class="w-36" aria-label="Role for the new person">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="role in ROLES" :key="role" :value="role">{{ ROLE_LABELS[role] }}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button type="submit" size="sm" :disabled="!person.trim() || busy !== ''">
-            <Plus data-icon="inline-start" /><span>Invite person</span></Button>
-        </form>
-      </Section>
-    </div>
+      <!-- The two ways to add a person sit side by side under the table, so
+           neither form strands its fields across the whole frame. -->
+      <div class="grid items-start gap-6" :class="org.id === identities.homeOrg ? 'lg:grid-cols-2' : ''">
+        <CreateAccount v-if="org.id === identities.homeOrg" class="mb-0" @created="load" />
+
+        <Section title="Invite a person" class="mb-0">
+          <form class="flex flex-wrap items-center gap-2" @submit.prevent="addPerson">
+            <Input
+              v-model="person"
+              class="w-64"
+              aria-label="Email or provider subject"
+              placeholder="Email or provider subject"
+            />
+            <Select v-model="personRole">
+              <SelectTrigger class="w-36" aria-label="Role for the new person">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="role in ROLES" :key="role" :value="role">{{ ROLE_LABELS[role] }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button type="submit" size="sm" :disabled="!person.trim() || busy !== ''">
+              <Plus data-icon="inline-start" /><span>Invite person</span></Button>
+          </form>
+        </Section>
+      </div>
+    </template>
   </div>
 <AlertDialog :open="pending !== null" @update:open="(v: boolean) => { if (!v) pending = null; }">
   <AlertDialogContent>

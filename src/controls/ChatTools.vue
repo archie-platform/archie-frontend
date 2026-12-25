@@ -65,7 +65,9 @@ async function toggle(tool: ChatTool, offered: boolean): Promise<void> {
     </Empty>
     <template v-else>
       <ActionError v-if="actionError" :message="actionError" class="mb-3" />
-      <div class="space-y-4">
+      <!-- Groups sit side by side on wide screens so a tool's switch stays
+           near its name instead of at the far edge of the frame. -->
+      <div class="grid items-start gap-4 lg:grid-cols-2">
         <div v-for="group in groups" :key="group.prefix" class="space-y-2">
           <p class="font-mono text-caption font-medium text-fg-muted">{{ group.label }}</p>
           <ItemGroup :aria-label="`${group.label} chat tools`">
