@@ -486,6 +486,7 @@
     margin-bottom: 8px;
   }
   .shot-tabs, .theme-seg { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .shot-tabs .btn.is-flagged { box-shadow: inset 0 -2px 0 var(--flag); color: var(--flag); }
   .shot-frame {
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -855,12 +856,17 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
     }
   }
 
+  // Review state is per check for verify and notes, but flags live on the
+  // individual pages (screenshots) of a check: flagging one page must not
+  // mark the whole suite. `flagged` maps a shot key to what the reviewer saw
+  // when they flagged it, so the prompt can name the page afterwards.
   function getCheckReview(id) {
     const entry = reviewState.checks[id];
-    if (!entry) return { state: "unchecked", notes: "" };
+    if (!entry) return { state: "unchecked", notes: "", flagged: {} };
     return {
-      state: entry.state === "verified" || entry.state === "flagged" ? entry.state : "unchecked",
+      state: entry.state === "verified" ? "verified" : "unchecked",
       notes: typeof entry.notes === "string" ? entry.notes : "",
+      flagged: entry.flagged && typeof entry.flagged === "object" ? entry.flagged : {},
     };
   }
 
@@ -869,8 +875,66 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
     reviewState.checks[id] = {
       state: patch.state !== undefined ? patch.state : current.state,
       notes: patch.notes !== undefined ? patch.notes : current.notes,
+      flagged: patch.flagged !== undefined ? patch.flagged : current.flagged,
     };
     saveReviewState();
+  }
+
+  function isFlagged(rev) {
+    return Object.keys(rev.flagged || {}).length > 0;
+  }
+
+  function shotKeyOf(shot) {
+    return shot.name || shot.label || "";
+  }
+
+  function describeShot(shot, theme) {
+    return {
+      key: shotKeyOf(shot),
+      label: shot.label || shot.name || "",
+      viewport: shot.viewport || null,
+      theme,
+    };
+  }
+
+  // The page the reviewer is looking at right now. Cards without screenshots
+  // fall back to a whole-check flag so the button still does something.
+  function activeShotFor(checkId, ref) {
+    const theme = cardShotTheme.get(checkId) || globalShotTheme;
+    if (!ref || !ref.shots || !ref.shots.length) {
+      return { key: "*", label: "(whole check)", viewport: null, theme };
+    }
+    const idx = Math.min(cardShotIndex.get(checkId) || 0, ref.shots.length - 1);
+    const active = ref.shots[idx];
+    return active ? describeShot(active, theme) : null;
+  }
+
+  function promptContextFor(checkId, ref) {
+    const rev = getCheckReview(checkId);
+    return { flagged: rev.flagged, viewing: activeShotFor(checkId, ref) };
+  }
+
+  function toggleActiveShotFlag(checkId, ref) {
+    const rev = getCheckReview(checkId);
+    const active = activeShotFor(checkId, ref);
+    if (!active) return;
+    const flagged = { ...rev.flagged };
+    if (flagged[active.key]) delete flagged[active.key];
+    else flagged[active.key] = { label: active.label, viewport: active.viewport, theme: active.theme };
+    setCheckReview(checkId, { flagged });
+    updateCardReviewUI(checkId);
+    updateSummaryAndFilters();
+  }
+
+  function updateShotFlagMarkers(checkId, ref) {
+    const rev = getCheckReview(checkId);
+    ref.tabBtns.forEach((btn, i) => {
+      const shot = ref.shots[i];
+      const key = shot ? shotKeyOf(shot) : "";
+      const flagged = !!key && !!rev.flagged[key];
+      btn.classList.toggle("is-flagged", flagged);
+      btn.title = flagged ? "Flagged page — view it, then Flag page to unflag" : "";
+    });
   }
 
   function getDiagnostics(check) {
@@ -891,22 +955,46 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
     return [...new Set(lines)];
   }
 
-  function buildPrompt(check, notes) {
+  function buildPrompt(check, notes, context) {
     const label = check.label || `(${check.viewport || "desktop"}|${check.section || "global"}|${check.page || check.id}): ${check.expectation || check.id}`;
     const trimmedNotes = String(notes || "").trim();
+    const status = check.status || "unknown";
+    const flagged = (context && context.flagged) || {};
+    const viewing = (context && context.viewing) || null;
+    const flaggedList = Object.values(flagged);
+    // The opening line has to match the automated status: a reviewer flagging
+    // a page of a passing check is not a validation failure, and the agent
+    // must not read it as one.
+    const opening = status === "fail"
+      ? "An e2e test has not passed its validation and needs to be investigated."
+      : flaggedList.length === 1
+        ? "A reviewer flagged a page of this e2e check for investigation."
+        : flaggedList.length > 1
+          ? `A reviewer flagged ${flaggedList.length} pages of this e2e check for investigation.`
+          : "An e2e check is under review.";
     const parts = [
-      "An e2e test has not passed its validation and needs to be investigated.",
+      opening,
       `Check: ${label}`,
     ];
     if (trimmedNotes) {
       parts.push("");
       parts.push(`Notes: ${trimmedNotes}`);
     }
+    const describe = (f) => {
+      if (f.key === "*") return "(whole check)";
+      const vp = f.viewport && f.viewport.width ? ` at ${f.viewport.width}x${f.viewport.height}` : "";
+      return `${f.label || "capture"}${vp} (${f.theme} theme)`;
+    };
     parts.push("");
     parts.push("Context:");
     parts.push(`- Route: ${check.route || "/"}`);
+    if (flaggedList.length) {
+      parts.push(`- Flagged ${flaggedList.length === 1 ? "page" : "pages"}: ${flaggedList.map(describe).join("; ")}`);
+    } else if (viewing && viewing.key !== "*") {
+      parts.push(`- Viewing: ${describe(viewing)}`);
+    }
     parts.push(`- Run: ${R.stamp || R.timestamp || "unknown"} (${R.gitSha || (R.repos && R.repos.frontend) || "unknown"}, ${R.mode || check.mode || "live"})`);
-    parts.push(`- Status: ${check.status || "unknown"}`);
+    parts.push(`- Status: ${status}`);
     const diagnostics = getDiagnostics(check);
     if (diagnostics.length) {
       parts.push(`- Diagnostics: ${diagnostics.join(" | ")}`);
@@ -968,7 +1056,7 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
   function buildMarkdownSignOff() {
     const checks = R.checks || [];
     const verified = checks.filter((c) => getCheckReview(c.id).state === "verified").length;
-    const flagged = checks.filter((c) => getCheckReview(c.id).state === "flagged").length;
+    const flagged = checks.filter((c) => isFlagged(getCheckReview(c.id))).length;
     const passed = checks.filter((c) => c.status === "pass").length;
     const warned = checks.filter((c) => c.status === "warn").length;
     const failed = checks.filter((c) => c.status === "fail").length;
@@ -990,9 +1078,10 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
     lines.push("## Checks", "");
     for (const c of checks) {
       const rev = getCheckReview(c.id);
-      const mark = rev.state === "verified" ? "x" : rev.state === "flagged" ? "!" : " ";
+      const mark = rev.state === "verified" ? "x" : isFlagged(rev) ? "!" : " ";
       const status = String(c.status || "pass").toUpperCase();
-      lines.push(`- [${mark}] \`${status}\` ${c.label || c.id}${rev.notes.trim() ? ` — ${rev.notes.trim()}` : ""}`);
+      const flaggedPages = Object.values(rev.flagged).map((f) => f.label).filter(Boolean);
+      lines.push(`- [${mark}] \`${status}\` ${c.label || c.id}${flaggedPages.length ? ` — flagged pages: ${flaggedPages.join(", ")}` : ""}${rev.notes.trim() ? ` — ${rev.notes.trim()}` : ""}`);
     }
     return lines.join("\n");
   }
@@ -1024,8 +1113,8 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
     const checks = R.checks || [];
     const total = checks.length;
     const verified = checks.filter((c) => getCheckReview(c.id).state === "verified").length;
-    const flagged = checks.filter((c) => getCheckReview(c.id).state === "flagged").length;
-    const unchecked = checks.filter((c) => getCheckReview(c.id).state === "unchecked").length;
+    const flagged = checks.filter((c) => isFlagged(getCheckReview(c.id))).length;
+    const unchecked = checks.filter((c) => { const rev = getCheckReview(c.id); return rev.state !== "verified" && !isFlagged(rev); }).length;
     const passed = checks.filter((c) => c.status === "pass").length;
     const warned = checks.filter((c) => c.status === "warn").length;
     const failed = checks.filter((c) => c.status === "fail").length;
@@ -1054,11 +1143,11 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
   }
 
   function matchesFilter(check) {
-    const state = getCheckReview(check.id).state;
-    if (activeFilter === "unchecked") return state === "unchecked";
+    const rev = getCheckReview(check.id);
+    if (activeFilter === "unchecked") return rev.state !== "verified" && !isFlagged(rev);
     if (activeFilter === "issue") return check.status === "fail" || check.status === "warn";
-    if (activeFilter === "flagged") return state === "flagged";
-    if (activeFilter === "verified") return state === "verified";
+    if (activeFilter === "flagged") return isFlagged(rev);
+    if (activeFilter === "verified") return rev.state === "verified";
     return true;
   }
 
@@ -1157,14 +1246,20 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
     const ref = cardRefs.get(checkId);
     if (!ref) return;
     const rev = getCheckReview(checkId);
+    const active = activeShotFor(checkId, ref);
+    const activeFlagged = !!(active && rev.flagged[active.key]);
+    const flaggedCount = Object.keys(rev.flagged).length;
     ref.article.classList.toggle("state-verified", rev.state === "verified");
-    ref.article.classList.toggle("state-flagged", rev.state === "flagged");
+    ref.article.classList.toggle("state-flagged", isFlagged(rev));
     ref.verifyBtn.classList.toggle("is-verified", rev.state === "verified");
     ref.verifyBtn.setAttribute("aria-pressed", rev.state === "verified" ? "true" : "false");
-    ref.flagBtn.classList.toggle("is-flagged", rev.state === "flagged");
-    ref.flagBtn.setAttribute("aria-pressed", rev.state === "flagged" ? "true" : "false");
+    ref.flagBtn.classList.toggle("is-flagged", activeFlagged);
+    ref.flagBtn.setAttribute("aria-pressed", activeFlagged ? "true" : "false");
+    ref.flagBtn.textContent = `Flag page ⚑${flaggedCount ? ` (${flaggedCount})` : ""}`;
+    ref.flagBtn.title = activeFlagged ? "Unflag this page" : "Flag this page";
     if (ref.notesInput.value !== rev.notes) ref.notesInput.value = rev.notes;
-    ref.promptPre.textContent = buildPrompt(ref.check, rev.notes);
+    ref.promptPre.textContent = buildPrompt(ref.check, rev.notes, promptContextFor(checkId, ref));
+    updateShotFlagMarkers(checkId, ref);
   }
 
   function renderCardPluginButtons(checkId) {
@@ -1180,9 +1275,16 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
       btn.addEventListener("click", async () => {
         const current = getCheckReview(checkId);
         const notes = ref.notesInput.value;
-        const prompt = buildPrompt(ref.check, notes);
+        const prompt = buildPrompt(ref.check, notes, promptContextFor(checkId, ref));
         const setFlagged = (flag = true) => {
-          setCheckReview(checkId, { state: flag ? "flagged" : "unchecked" });
+          const rev = getCheckReview(checkId);
+          const active = activeShotFor(checkId, ref);
+          const flagged = { ...rev.flagged };
+          if (active) {
+            if (flag) flagged[active.key] = { label: active.label, viewport: active.viewport, theme: active.theme };
+            else delete flagged[active.key];
+          }
+          setCheckReview(checkId, { flagged });
           updateCardReviewUI(checkId);
           updateSummaryAndFilters();
         };
@@ -1241,6 +1343,10 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
       ref.emptyEl.hidden = false;
       ref.emptyEl.textContent = `No ${theme} screenshot captured`;
     }
+    // Switching pages or themes changes what a copied prompt should name.
+    updateShotFlagMarkers(checkId, ref);
+    const rev = getCheckReview(checkId);
+    ref.promptPre.textContent = buildPrompt(ref.check, rev.notes, promptContextFor(checkId, ref));
   }
 
   function setActiveCard(checkId, scroll) {
@@ -1263,7 +1369,7 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
     ref.invBtn.classList.toggle("is-open", next);
     ref.invBtn.setAttribute("aria-expanded", next ? "true" : "false");
     if (next) {
-      ref.promptPre.textContent = buildPrompt(ref.check, ref.notesInput.value);
+      ref.promptPre.textContent = buildPrompt(ref.check, ref.notesInput.value, promptContextFor(checkId, ref));
     }
   }
 
@@ -1317,7 +1423,7 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
       const autoExpandDiag = check.status === "fail" || check.status === "warn";
 
       const article = document.createElement("article");
-      article.className = "check-card" + (check.id === activeCardId ? " is-active" : "") + (rev.state === "verified" ? " state-verified" : rev.state === "flagged" ? " state-flagged" : "");
+      article.className = "check-card" + (check.id === activeCardId ? " is-active" : "") + (rev.state === "verified" ? " state-verified" : isFlagged(rev) ? " state-flagged" : "");
       article.tabIndex = -1;
       article.dataset.checkId = check.id;
 
@@ -1340,7 +1446,7 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
           </div>
           <div class="card-actions">
             <button type="button" class="btn btn-sm" data-act="verify" aria-pressed="false">Verified &#10003;</button>
-            <button type="button" class="btn btn-sm" data-act="flag" aria-pressed="false">Flag &#9873;</button>
+            <button type="button" class="btn btn-sm" data-act="flag" aria-pressed="false" title="Flag this page">Flag page &#9873;</button>
             <button type="button" class="btn btn-sm" data-act="investigate" aria-expanded="false">Investigate &#9662;</button>
           </div>
         </div>
@@ -1441,23 +1547,18 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
         updateSummaryAndFilters();
       });
 
-      ref.flagBtn.addEventListener("click", () => {
-        const next = getCheckReview(check.id).state === "flagged" ? "unchecked" : "flagged";
-        setCheckReview(check.id, { state: next });
-        updateCardReviewUI(check.id);
-        updateSummaryAndFilters();
-      });
+      ref.flagBtn.addEventListener("click", () => toggleActiveShotFlag(check.id, ref));
 
       ref.invBtn.addEventListener("click", () => toggleInvestigate(check.id));
 
       ref.notesInput.addEventListener("input", () => {
         const notes = ref.notesInput.value;
         setCheckReview(check.id, { notes });
-        ref.promptPre.textContent = buildPrompt(check, notes);
+        ref.promptPre.textContent = buildPrompt(check, notes, promptContextFor(check.id, ref));
       });
 
       ref.copyPromptBtn.addEventListener("click", async () => {
-        const prompt = buildPrompt(check, ref.notesInput.value);
+        const prompt = buildPrompt(check, ref.notesInput.value, promptContextFor(check.id, ref));
         const ok = await copyText(prompt);
         if (ok) {
           ref.invStatus.textContent = "Prompt copied";
@@ -1669,10 +1770,7 @@ window.__REPORT__ = /*__REPORT_JSON__*/;
       updateSummaryAndFilters();
     } else if (key === "f" && activeCardId && cardRefs.has(activeCardId)) {
       e.preventDefault();
-      const next = getCheckReview(activeCardId).state === "flagged" ? "unchecked" : "flagged";
-      setCheckReview(activeCardId, { state: next });
-      updateCardReviewUI(activeCardId);
-      updateSummaryAndFilters();
+      toggleActiveShotFlag(activeCardId, cardRefs.get(activeCardId));
     } else if (key === "t") {
       e.preventDefault();
       const current = (activeCardId && cardShotTheme.get(activeCardId)) || globalShotTheme;
