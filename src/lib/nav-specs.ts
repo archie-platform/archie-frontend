@@ -64,8 +64,8 @@ export const settings: NavSpec = {
       label: "Connections & channels",
       paths: [
         "/settings/extensions",
-        "/settings/extensions/packages",
         "/settings/extensions/marketplace",
+        "/settings/extensions/packages",
         "/settings/secret-engines",
         "/settings/credentials",
       ],
@@ -73,6 +73,18 @@ export const settings: NavSpec = {
     { paths: ["/settings/status", "/settings/organisations", "/settings/authentication", "/settings/bundles"] },
   ],
 };
+
+/**
+ * The Extensions pages, in the order the Instance surfaces group them under
+ * their own "Extensions" label (the sidebar accordion and the breadcrumb
+ * switcher's submenu). Labels come from each page's route meta, so this list
+ * names only addresses.
+ */
+export const extensionPaths = [
+  "/settings/extensions",
+  "/settings/extensions/marketplace",
+  "/settings/extensions/packages",
+] as const;
 
 /** Reached from elsewhere, and by Jump to, but not from a sidebar. */
 export const unlisted = ["/account", "/account/appearance", "/memory"];

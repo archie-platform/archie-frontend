@@ -32,14 +32,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { MoreMenu } from "@/components/ui/more-menu";
 import { api, describeError } from "@/lib/api";
@@ -80,6 +74,18 @@ const personRole = ref<Role>("viewer");
 const pending = ref<Member | null>(null);
 const statusOf = (member: Member) =>
   MEMBER_STATUS[member.status] ?? { label: member.status || "–", tone: "idle" as const };
+
+// The same columns the Runs and Guards tables wear: the member and the role
+// stay put, the rest the operator can pick, and narrow screens drop the
+// widest ones rather than scrolling sideways.
+const columns: DataTableColumn<Member>[] = [
+  { id: "member", label: "Member", fixed: true, width: "auto" },
+  { id: "kind", label: "Kind", width: "7rem", hide: "sm" },
+  { id: "workspace", label: "Workspace", width: "11rem", hide: "md" },
+  { id: "role", label: "Role", fixed: true, width: "10rem" },
+  { id: "status", label: "Status", width: "7rem", hide: "sm" },
+  { id: "last-sign-in", label: "Last sign-in", width: "9rem", hide: "md" },
+];
 
 let loadRevision = 0;
 async function load(): Promise<void> {
@@ -180,72 +186,62 @@ const remove = (member: Member) =>
     </PageHeader>
 
     <ReadError v-if="loadError" :message="loadError" retry-label="Retry" class="mb-4" @retry="load" />
-    <ActionError v-if="error" :message="error" class="mb-4" />
-
-    <Section>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead class="w-full">Member</TableHead>
-              <TableHead class="w-28">Kind</TableHead>
-              <TableHead class="w-44">Workspace</TableHead>
-              <TableHead class="w-44">Role</TableHead>
-              <TableHead class="w-28">Status</TableHead>
-              <TableHead class="w-40">Last sign-in</TableHead>
-              <TableHead v-if="!focused" class="w-28 text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow v-for="member in visibleMembers" :key="member.identity_id + (member.workspace_id ?? '')">
-              <TableCell class="font-medium">
-                <UserReference v-if="!focused" :id="member.identity_id" :name="member.display_name" :kind="member.kind" :org-id="org?.id" />
-                <template v-else>{{ member.display_name || member.identity_id }}</template>
-              </TableCell>
-              <TableCell class="text-fg-subtle">{{ KIND_LABELS[member.kind] ?? member.kind }}</TableCell>
-              <TableCell class="font-mono text-caption text-fg-subtle">{{ member.workspace_id ?? "–" }}</TableCell>
-              <TableCell>
-                <span v-if="focused">{{ ROLE_LABELS[member.role] }}</span>
-                <Select v-else :model-value="member.role" @update:model-value="setRole(member, $event)">
-                  <SelectTrigger class="w-36" :aria-label="`Role for ${member.display_name}`">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem v-for="role in ROLES" :key="role" :value="role">{{ ROLE_LABELS[role] }}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </TableCell>
-              <TableCell><Badge :variant="statusOf(member).tone">{{ statusOf(member).label }}</Badge></TableCell>
-              <TableCell class="text-label text-fg-subtle"><Timestamp v-if="member.last_sign_in" :at="member.last_sign_in" /><template v-else>–</template></TableCell>
-              <TableCell v-if="!focused" class="text-right">
-                <MoreMenu :label="`${member.display_name} actions`">
-                  <DropdownMenuItem
-                    v-if="!member.workspace_id && member.kind !== 'system'"
-                    :disabled="busy !== ''"
-                    @select="toggleStatus(member)"
-                  >
-                    <Play v-if="member.status === 'suspended'" /><Pause v-else />{{ member.status === "suspended" ? "Reactivate" : "Suspend" }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" :disabled="busy !== ''" @select="pending = member">
-                    <Trash2 />Remove
-                  </DropdownMenuItem>
-                </MoreMenu>
-              </TableCell>
-            </TableRow>
-            <TableRow v-if="loading">
-              <TableCell :colspan="focused ? 6 : 7" class="text-label text-fg-muted" role="status">Loading members…</TableCell>
-            </TableRow>
-            <TableRow v-else-if="!visibleMembers.length && !error">
-              <TableCell :colspan="focused ? 6 : 7">
-                <Empty class="py-6">
-                  <EmptyHeader>
-                    <EmptyTitle>{{ selected ? 'Member not found in this organisation' : 'No members yet' }}</EmptyTitle>
-                  </EmptyHeader>
-                </Empty>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-    </Section>
+    <template v-else>
+      <ActionError v-if="error" :message="error" class="mb-4" />
+      <Skeleton v-if="loading" class="h-16 w-full" />
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="visibleMembers"
+        :row-key="(member) => member.identity_id + (member.workspace_id ?? '')"
+        storage-key="org-members"
+      >
+        <template #cell-member="{ row }">
+          <span class="font-medium">
+            <UserReference v-if="!focused" :id="row.identity_id" :name="row.display_name" :kind="row.kind" :org-id="org?.id" />
+            <template v-else>{{ row.display_name || row.identity_id }}</template>
+          </span>
+        </template>
+        <template #cell-kind="{ row }"><span class="text-fg-subtle">{{ KIND_LABELS[row.kind] ?? row.kind }}</span></template>
+        <template #cell-workspace="{ row }"><span class="font-mono text-caption text-fg-subtle">{{ row.workspace_id ?? "–" }}</span></template>
+        <template #cell-role="{ row }">
+          <span v-if="focused">{{ ROLE_LABELS[row.role] }}</span>
+          <Select v-else :model-value="row.role" @update:model-value="setRole(row, $event)">
+            <SelectTrigger class="w-36" :aria-label="`Role for ${row.display_name}`">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="role in ROLES" :key="role" :value="role">{{ ROLE_LABELS[role] }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </template>
+        <template #cell-status="{ row }"><Badge :variant="statusOf(row).tone">{{ statusOf(row).label }}</Badge></template>
+        <template #cell-last-sign-in="{ row }">
+          <span class="text-label text-fg-subtle"><Timestamp v-if="row.last_sign_in" :at="row.last_sign_in" /><template v-else>–</template></span>
+        </template>
+        <template v-if="!focused" #actions="{ row }">
+          <MoreMenu :label="`${row.display_name} actions`">
+            <DropdownMenuItem
+              v-if="!row.workspace_id && row.kind !== 'system'"
+              :disabled="busy !== ''"
+              @select="toggleStatus(row)"
+            >
+              <Play v-if="row.status === 'suspended'" /><Pause v-else />{{ row.status === "suspended" ? "Reactivate" : "Suspend" }}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" :disabled="busy !== ''" @select="pending = row">
+              <Trash2 />Remove
+            </DropdownMenuItem>
+          </MoreMenu>
+        </template>
+        <template #empty>
+          <Empty class="py-6">
+            <EmptyHeader>
+              <EmptyTitle>{{ selected ? 'Member not found in this organisation' : 'No members yet' }}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        </template>
+      </DataTable>
+    </template>
 
     <template v-if="!focused && org">
       <Section v-if="candidates.length" title="Add an identity">

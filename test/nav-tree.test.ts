@@ -69,6 +69,21 @@ test("jump targets add unlisted pages to what the bar reaches", () => {
   assert.deepEqual(buildNav(table, specs, ["/logs"], ["/logs"]).jumpTargets.map((e) => e.path).includes("/logs"), false);
 });
 
+test("jump targets skip a route that only redirects, but the tree keeps it", () => {
+  const redirectTable: NavRoute[] = [
+    { path: "/settings", redirect: "/settings/models", meta: { label: "Instance" } },
+    { path: "/settings/models", meta: { label: "Models" } },
+  ];
+  const redirectSpecs: NavSpec[] = [
+    { kind: "group", label: "Instance", sections: [{ paths: ["/settings", "/settings/models"] }] },
+  ];
+  const nav = buildNav(redirectTable, redirectSpecs);
+  assert.deepEqual(nav.jumpTargets.map((e) => e.path), ["/settings/models"]);
+  const group = nav.tree.find((n) => n.kind === "group");
+  assert.ok(group && group.kind === "group");
+  assert.deepEqual(group.items.map((i) => i.path), ["/settings", "/settings/models"]);
+});
+
 test("a spec naming a missing route fails loudly", () => {
   assert.throws(() => buildNav(table, [{ kind: "link", path: "/nope" }]), /\/nope/);
 });

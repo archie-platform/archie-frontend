@@ -21,6 +21,10 @@ export type NavNode = NavLink | NavGroup;
 
 export interface NavRoute {
   path: string;
+  /** Set on a route that only sends the operator elsewhere. The sidebars
+   * render it as a section root, and Jump to skips it: it is not a
+   * destination of its own. */
+  redirect?: string;
   meta?: {
     label?: string;
     description?: string;
@@ -173,5 +177,16 @@ export function buildNav(
     node.kind === "link" ? [node.entry] : node.items,
   );
   const extra = unlisted.filter(visible).map(entryFor);
-  return { tree, jumpTargets: [...reached, ...extra] };
+  // One destination appears once even when two specs name it: the main
+  // sidebar and the Organisation strip both name /org, and Jump to should
+  // offer it a single time, under the main sidebar's label. A route that only
+  // redirects elsewhere is not a destination of its own either -- Jump to
+  // already lists where it leads.
+  const seen = new Set<string>();
+  const jumpTargets = [...reached, ...extra].filter((entry) => {
+    if (seen.has(entry.path)) return false;
+    seen.add(entry.path);
+    return !table.find((route) => route.path === entry.path)?.redirect;
+  });
+  return { tree, jumpTargets };
 }

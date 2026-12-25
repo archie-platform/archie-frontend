@@ -21,7 +21,7 @@ const { data: health, error, reload } = useSystemHealth();
 </script>
 
 <template>
-  <h1 class="sr-only">Home</h1>
+  <h1 class="sr-only">Dashboard</h1>
   <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:items-start">
     <div class="grid min-w-0 gap-4">
       <NeedsAttentionCard />

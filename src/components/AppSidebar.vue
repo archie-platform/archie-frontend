@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSidebar } from "@/components/ui/sidebar/utils";
-import { activeNavPath, currentNavPath, navTree, pageNavPath, settingsNav } from "@/lib/nav";
+import { activeNavPath, currentNavPath, extensionsNav, instanceNav, navTree, pageNavPath, settingsNav } from "@/lib/nav";
 import { navIcons } from "@/lib/nav-icons";
 import { cn } from "@/lib/utils";
 import { useAttentionStore } from "@/stores/attention";
@@ -30,7 +30,7 @@ const activePath = computed(() =>
 // opens on arrival inside the section, and a collapsed rail expands the
 // sidebar first so the children have somewhere to show.
 const settingsOpen = ref(false);
-const inExtensions = computed(() => extensionPaths.has(route.path) || route.path.startsWith("/settings/extensions"));
+const inExtensions = computed(() => route.path.startsWith("/settings/extensions"));
 const inSettings = computed(() => route.path.startsWith("/settings") && !inExtensions.value);
 watch(inSettings, (inside) => { if (inside) settingsOpen.value = true; }, { immediate: true });
 function toggleSettings(): void {
@@ -42,22 +42,14 @@ function toggleSettings(): void {
   settingsOpen.value = !settingsOpen.value;
 }
 
-// Extensions is its own top-level accordion in Administration: Installed,
-// Marketplace and Packages. Its label opens the first available child
+// Extensions is its own accordion in Administration: Installed, Marketplace
+// and Packages, from the shared nav definition so the breadcrumb switcher
+// groups them the same way. Its label opens the first available child
 // (Installed), and the chevron opens the list.
 const EXTENSIONS_LABEL = "Extensions";
-const EXTENSION_CHILDREN = [
-  { path: "/settings/extensions", label: "Installed" },
-  { path: "/settings/extensions/marketplace", label: "Marketplace" },
-  { path: "/settings/extensions/packages", label: "Packages" },
-] as const;
-const extensionPaths = new Set<string>(EXTENSION_CHILDREN.map((child) => child.path));
-// The installed list is the entry the settings list holds; the children are
-// its three pages, each shown only while the serving composition backs it.
-const extensionsEntry = computed(() => settings.value.find((item) => item.path === "/settings/extensions"));
-const extensionChildren = computed(() => EXTENSION_CHILDREN.filter((child) => settings.value.some((item) => item.path === child.path)));
+const extensionChildren = computed(() => extensionsNav(props.hidden));
 const extensionTarget = computed(() => extensionChildren.value[0]?.path ?? "/settings/extensions");
-const settingsTop = computed(() => settings.value.filter((item) => !extensionPaths.has(item.path)));
+const settingsTop = computed(() => instanceNav(props.hidden));
 const extensionsOpen = ref(false);
 watch(inExtensions, (inside) => { if (inside) extensionsOpen.value = true; }, { immediate: true });
 // Opening Extensions lands on its first available page (Installed) when the
@@ -173,7 +165,7 @@ const currentPath = computed(() =>
                 <TooltipContent side="right">{{ entry.label }}</TooltipContent>
               </Tooltip>
             </li>
-            <li v-if="node.items.some((e) => e.path === '/settings') && extensionsEntry && extensionChildren.length">
+            <li v-if="node.items.some((e) => e.path === '/settings') && extensionChildren.length">
               <button
                 type="button"
                 :aria-expanded="open && extensionsOpen"

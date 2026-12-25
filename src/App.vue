@@ -58,6 +58,12 @@ const detailCrumb = computed(() => {
   const id = String(route.params.id);
   return route.name === "run" || UUID_RE.test(id) ? id.slice(0, 8) : id;
 });
+// Instance pages name themselves after the section crumb, the way the
+// Extensions pages do, so the breadcrumb's last word is the page's own h1.
+const settingsPageCrumb = computed(() => {
+  if (route.meta.settings !== true || inExtensionsRoute.value || route.path === "/settings" || detailCrumb.value) return "";
+  return typeof route.meta.label === "string" ? route.meta.label : "";
+});
 // The redirect below must not run during the router's first navigation: route
 // is still the start location then, so a deep link would be replaced by the
 // landing page before it resolves.
@@ -177,6 +183,10 @@ watch(() => accounts.status?.user, (user) => {
               </template>
               <template v-else>
                 <BreadcrumbItem><SectionCrumb :hidden="hidden" :link="sectionLink" /></BreadcrumbItem>
+                <template v-if="settingsPageCrumb">
+                  <BreadcrumbSeparator class="max-md:hidden" />
+                  <BreadcrumbItem class="min-w-0 max-md:hidden"><BreadcrumbPage class="truncate">{{ settingsPageCrumb }}</BreadcrumbPage></BreadcrumbItem>
+                </template>
                 <template v-if="detailCrumb">
                   <BreadcrumbSeparator class="max-md:hidden" />
                   <BreadcrumbItem class="min-w-0 max-md:hidden"><BreadcrumbPage class="truncate" :class="route.name === 'run' && 'font-mono'">{{ detailCrumb }}</BreadcrumbPage></BreadcrumbItem>

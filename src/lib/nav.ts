@@ -3,10 +3,11 @@ import { hiddenRoutes, type CapabilitySections } from "./capabilities";
 import {
   buildNav,
   flattenRoutes,
+  type NavEntry,
   type NavNode,
   type NavRouteNode,
 } from "./nav-tree";
-import { orgSpecs, settings, specs, unlisted } from "./nav-specs";
+import { extensionPaths, orgSpecs, settings, specs, unlisted } from "./nav-specs";
 
 export type { NavEntry,   NavNode } from "./nav-tree";
 export { currentNavPath, pageNavPath, pathIsOrUnder } from "./nav-tree";
@@ -38,6 +39,23 @@ export function settingsNav(hidden: string[] = []) {
   const nodes = buildNav(table, [settings], hidden).tree;
   const group = nodes.find((node) => node.kind === "group");
   return group?.kind === "group" ? group.items : [];
+}
+
+/** extensionsNav is the Extensions group the Instance surfaces show under
+ * their own label, in extensionPaths order, each page wearing its route's
+ * label. */
+export function extensionsNav(hidden: string[] = []): NavEntry[] {
+  const items = settingsNav(hidden);
+  return extensionPaths
+    .map((path) => items.find((item) => item.path === path))
+    .filter((item): item is NavEntry => item !== undefined);
+}
+
+/** instanceNav is the Instance list without the Extensions pages, which the
+ * surfaces group under the Extensions label instead. */
+export function instanceNav(hidden: string[] = []): NavEntry[] {
+  const extensions = new Set<string>(extensionPaths);
+  return settingsNav(hidden).filter((item) => !extensions.has(item.path));
 }
 
 /**
