@@ -10,7 +10,7 @@ export const redirects: RouteRecordRaw[] = [
     path: "/settings",
     redirect: "/settings/models",
     meta: {
-      label: "Instance",
+      label: "Instance Configuration",
       description:
         "Every instance-wide setting: models, prompts, connections, runtime and status.",
     },

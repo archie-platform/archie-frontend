@@ -38,7 +38,7 @@ const links = computed(() =>
 const nodes = computed(() => navTree(props.hidden));
 const settings = computed(() => settingsNav(props.hidden));
 const currentSetting = computed(() => currentNavPath(route.path, settings.value.map((item) => item.path)));
-// The Instance submenu groups the Extensions pages under their own label,
+// The Instance Configuration submenu groups the Extensions pages under their own label,
 // the same grouping the sidebar accordion wears, both from the shared nav
 // definition.
 const instanceItems = computed(() => instanceNav(props.hidden));

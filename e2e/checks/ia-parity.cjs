@@ -7,7 +7,7 @@ const path = require('path');
 const UNLISTED_PATHS = new Set(['/account', '/account/appearance', '/memory']);
 const LABEL_ALIASES = new Map([
   ['Overview', ['/org']],
-  ['Org settings', ['/org']],
+  ['Organisation Settings', ['/org']],
   ['Organisation', ['/org']],
 ]);
 

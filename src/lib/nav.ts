@@ -34,14 +34,14 @@ export function orgNav(hidden: string[] = []) {
   return buildNav(table, orgSpecs, hidden).jumpTargets;
 }
 
-/** settingsNav is the Instance sidebar; each section labels its first item. */
+/** settingsNav is the Instance Configuration sidebar; each section labels its first item. */
 export function settingsNav(hidden: string[] = []) {
   const nodes = buildNav(table, [settings], hidden).tree;
   const group = nodes.find((node) => node.kind === "group");
   return group?.kind === "group" ? group.items : [];
 }
 
-/** extensionsNav is the Extensions group the Instance surfaces show under
+/** extensionsNav is the Extensions group the Instance Configuration surfaces show under
  * their own label, in extensionPaths order, each page wearing its route's
  * label. */
 export function extensionsNav(hidden: string[] = []): NavEntry[] {
@@ -51,7 +51,7 @@ export function extensionsNav(hidden: string[] = []): NavEntry[] {
     .filter((item): item is NavEntry => item !== undefined);
 }
 
-/** instanceNav is the Instance list without the Extensions pages, which the
+/** instanceNav is the Instance Configuration list without the Extensions pages, which the
  * surfaces group under the Extensions label instead. */
 export function instanceNav(hidden: string[] = []): NavEntry[] {
   const extensions = new Set<string>(extensionPaths);

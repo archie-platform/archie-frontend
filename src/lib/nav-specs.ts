@@ -7,11 +7,11 @@
  */
 import type { NavSpec } from "./nav-tree";
 
-/** The main sidebar: operations, automation, governance and administration. */
+/** The main sidebar: administration, automation, governance and configuration. */
 export const specs: NavSpec[] = [
   {
     kind: "group",
-    label: "Operations",
+    label: "Administration",
     sections: [{ paths: ["/", "/runs", "/alerts", "/proposals"] }],
   },
   {
@@ -26,7 +26,7 @@ export const specs: NavSpec[] = [
   },
   {
     kind: "group",
-    label: "Administration",
+    label: "Configuration",
     sections: [{ paths: ["/org", "/settings"] }],
   },
 ];
@@ -36,7 +36,7 @@ export const orgSpecs: NavSpec[] = [
   { kind: "link", path: "/org", label: "Overview" },
   {
     kind: "group",
-    label: "Org settings",
+    label: "Organisation Settings",
     sections: [
       {
         label: "People & access",
@@ -46,11 +46,11 @@ export const orgSpecs: NavSpec[] = [
   },
 ];
 
-/** The Instance sidebar: infrastructure and instance limits an administrator
+/** The Instance Configuration sidebar: infrastructure and instance limits an administrator
  * controls. Organisation resources are not listed here. */
 export const settings: NavSpec = {
   kind: "group",
-  label: "Instance",
+  label: "Instance Configuration",
   sections: [
     {
       label: "Models & prompts",

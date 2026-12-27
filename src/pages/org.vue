@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePage({
   meta: {
-    label: "Org settings",
+    label: "Organisation Settings",
     description: "People, access and policies.",
     navPath: "/org",
     section: "org",
@@ -57,8 +57,8 @@ onMounted(load);
 
 <template>
   <div>
-    <PageHeader title="Org settings" />
-    <NavStrip label="Org settings" variant="line" :items="items" class="mb-4" />
+    <PageHeader title="Organisation Settings" />
+    <NavStrip label="Organisation Settings" variant="line" :items="items" class="mb-4" />
 
     <!-- The topbar names the org you act in. Only an instance admin who
          opened another org from Instance > Organisations needs it named here,

@@ -42,7 +42,7 @@ function toggleSettings(): void {
   settingsOpen.value = !settingsOpen.value;
 }
 
-// Extensions is its own accordion in Administration: Installed, Marketplace
+// Extensions is its own accordion in Configuration: Installed, Marketplace
 // and Packages, from the shared nav definition so the breadcrumb switcher
 // groups them the same way. Its label opens the first available child
 // (Installed), and the chevron opens the list.

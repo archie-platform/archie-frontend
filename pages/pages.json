@@ -66,7 +66,7 @@
   },
   {
     "path": "/org",
-    "label": "Org settings",
+    "label": "Organisation Settings",
     "description": "People, access and policies."
   },
   {
@@ -136,7 +136,7 @@
   },
   {
     "path": "/settings",
-    "label": "Instance",
+    "label": "Instance Configuration",
     "description": "Every instance-wide setting: models, prompts, connections, runtime and status."
   },
   {

@@ -58,7 +58,7 @@ const detailCrumb = computed(() => {
   const id = String(route.params.id);
   return route.name === "run" || UUID_RE.test(id) ? id.slice(0, 8) : id;
 });
-// Instance pages name themselves after the section crumb, the way the
+// Instance Configuration pages name themselves after the section crumb, the way the
 // Extensions pages do, so the breadcrumb's last word is the page's own h1.
 const settingsPageCrumb = computed(() => {
   if (route.meta.settings !== true || inExtensionsRoute.value || route.path === "/settings" || detailCrumb.value) return "";
@@ -107,7 +107,7 @@ watch([() => route.path, hidden], () => {
 // address the browser opened: writing one for the start location reads as a
 // missing page for as long as that takes.
 watch(() => [route.path, accounts.instance, routerReady.value], () => {
-  const scope = route.meta.org ? "Org settings" : route.meta.settings ? "Instance" : "";
+  const scope = route.meta.org ? "Organisation Settings" : route.meta.settings ? "Instance Configuration" : "";
   const title = pageTitle(routerReady.value, typeof route.meta.label === "string" ? route.meta.label : "", scope, accounts.instance ?? "", errors.base.notFound.title);
   if (title) document.title = title;
 }, { immediate: true });
