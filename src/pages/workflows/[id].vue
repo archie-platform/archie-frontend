@@ -12,6 +12,7 @@ definePage({
 
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import PageHeader from "@/base/PageHeader.vue";
 import { Badge } from "@/components/ui/badge";
 import ActionError from "@/components/ui/action-error/ActionError.vue";
 import { ReadError } from "@/components/ui/read-error";
@@ -108,8 +109,11 @@ async function copy(id: string): Promise<void> {
 
 <template>
   <div class="max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col">
-    <ReadError v-if="workflows.error" :message="workflows.error" retry-label="Retry" class="mb-4" @retry="workflows.load(selected)" />
+    <!-- The editor draws its own title row; every other state keeps the page's h1 here. -->
+    <PageHeader v-if="!loaded || !known" :title="name || 'Workflow'" />
+    <ActionError v-if="workflows.error && loaded" :message="workflows.error" class="mb-4" />
     <ActionError v-if="actionError" :message="actionError" class="mb-4" />
+    <ReadError v-if="workflows.error && !loaded" :message="workflows.error" retry-label="Retry" class="mb-4" @retry="workflows.load(selected)" />
     <p v-else-if="!loaded" class="flex items-center gap-2 text-label text-fg-muted"><Spinner />Loading workflow…</p>
     <Empty v-else-if="!known">
       <EmptyHeader>
