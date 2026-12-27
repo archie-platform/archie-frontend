@@ -325,13 +325,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    'settings-secret-engines': RouteRecordInfo<
-      'settings-secret-engines',
-      '/settings/secret-engines',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     'system-status': RouteRecordInfo<
       'system-status',
       '/settings/status',
@@ -698,14 +691,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/settings/organisations.vue': {
       routes:
         | 'settings-organisations'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/settings/secret-engines.vue': {
-      routes:
-        | 'settings-secret-engines'
       views:
         | never
       pathParamNames:

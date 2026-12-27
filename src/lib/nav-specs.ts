@@ -62,7 +62,6 @@ export const settings: NavSpec = {
         "/settings/extensions",
         "/settings/extensions/marketplace",
         "/settings/extensions/packages",
-        "/settings/secret-engines",
         "/settings/credentials",
       ],
     },

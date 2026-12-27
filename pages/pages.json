@@ -185,11 +185,6 @@
     "description": "The organisations on this instance, and which one is active."
   },
   {
-    "path": "/settings/secret-engines",
-    "label": "Secret engines",
-    "description": "Installed secret engines."
-  },
-  {
     "path": "/settings/status",
     "label": "Status",
     "description": "Module and connector health, and the running version."

@@ -316,7 +316,7 @@ const tones = {
           <SettingRow v-if="hasOtherSettings" label="Other settings" for="ext-settings" hint="key=value, one per line. A key ending in _ref takes engine:key.">
             <Textarea id="ext-settings" v-model="other" class="font-mono" rows="3" />
             <p class="mt-1 text-caption text-fg-muted">
-              Manage <RouterLink to="/settings/secret-engines" class="underline">secret engines</RouterLink> or <RouterLink to="/settings/credentials" class="underline">credentials</RouterLink>.
+              Manage <RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'secret-engines' } }" class="underline">secret engines</RouterLink> or <RouterLink to="/settings/credentials" class="underline">credentials</RouterLink>.
             </p>
           </SettingRow>
           <ActionError v-if="saveError" :message="saveError" class="pt-2 text-caption text-danger" />

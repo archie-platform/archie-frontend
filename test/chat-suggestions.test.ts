@@ -18,7 +18,6 @@ const pages: Array<[SuggestionRoute, string]> = [
   [{ name: "org-schedule-runs", path: "/org/schedules/7/runs", params: { id: "7" } }, "schedules"],
   [{ name: "system-models", path: "/settings/models", meta: { settings: true, label: "Models" } }, "settings"],
   [{ name: "settings-tools", path: "/settings/tools" }, "settings"],
-  [{ path: "/settings/secret-engines" }, "settings"],
   [{ name: "dashboard", path: "/" }, "default"],
   [{ name: "org-members", path: "/org/members" }, "default"],
   [{ name: "not-found", path: "/nope" }, "default"],
