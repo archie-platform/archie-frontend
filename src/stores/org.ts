@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 
 import { api } from "../lib/api.ts";
-import type { Member, Org } from "../org/org.ts";
+import type { Org, User } from "../org/org.ts";
 
 interface OrgList {
   orgs: Org[];
@@ -10,7 +10,7 @@ interface OrgList {
   instance_admin: boolean;
 }
 
-/** The orgs the caller can see, the one the Org area shows, and the members of
+/** The orgs the caller can see, the one the Org area shows, and the users of
  * each. Read once and shared: every Org tab draws the same header, so a
  * per-mount fetch would flash it on every switch. */
 export const useOrgStore = defineStore("org", () => {
@@ -21,18 +21,20 @@ export const useOrgStore = defineStore("org", () => {
   /** The org the Org area shows; an instance admin can point it elsewhere. */
   const org = ref<Org | null>(null);
   let pending: Promise<void> | null = null;
-  const membersByOrg = ref(new Map<string, Member[]>());
-  const memberReads = new Map<string, Promise<Member[]>>();
+  const usersByOrg = ref(new Map<string, User[]>());
+  const userReads = new Map<string, Promise<User[]>>();
 
-  function readMembers(id: string, refresh = false): Promise<Member[]> {
+  function readUsers(id: string, refresh = false): Promise<User[]> {
     if (!id) return Promise.resolve([]);
-    const current = memberReads.get(id);
+    const current = userReads.get(id);
     if (current && !refresh) return current;
-    const read = api.orgMembers<{ members: Member[] }>(id).then(({ members }) => {
-      if (memberReads.get(id) === read) membersByOrg.value.set(id, members);
-      return members;
+    // users is canonical; members is the deprecated alias during the window.
+    const read = api.orgUsers<{ users: User[] | null; members?: User[] | null }>(id).then((response) => {
+      const users = response.users ?? response.members ?? [];
+      if (userReads.get(id) === read) usersByOrg.value.set(id, users);
+      return users;
     });
-    memberReads.set(id, read);
+    userReads.set(id, read);
     return read;
   }
 
@@ -80,8 +82,8 @@ export const useOrgStore = defineStore("org", () => {
     homeOrg,
     org,
     loadOrg,
-    membersByOrg,
-    readMembers,
+    usersByOrg,
+    readUsers,
     viewOrg,
     renameOrg,
   };

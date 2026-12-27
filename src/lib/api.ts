@@ -544,46 +544,46 @@ export const api = {
   // orgHistory lists the org's appended name changes, newest first.
   orgHistory: <T = unknown>(id: string) =>
     request<T>(`/api/orgs/${encodeURIComponent(id)}/history`),
-  orgMembers: <T = unknown>(id: string) =>
-    request<T>(`/api/orgs/${encodeURIComponent(id)}/members`),
-  orgMemberDetail: (id: string, identity: string) =>
-    request<OrgMemberDetail>(
-      `/api/orgs/${encodeURIComponent(id)}/members/${encodeURIComponent(identity)}`,
+  orgUsers: <T = unknown>(id: string) =>
+    request<T>(`/api/orgs/${encodeURIComponent(id)}/users`),
+  orgUserDetail: (id: string, identity: string) =>
+    request<OrgUserDetail>(
+      `/api/orgs/${encodeURIComponent(id)}/users/${encodeURIComponent(identity)}`,
     ),
-  orgMemberCandidates: <T = unknown>(id: string) =>
-    request<T>(`/api/orgs/${encodeURIComponent(id)}/member-candidates`),
-  addOrgMember: <T = unknown>(
+  orgUserCandidates: <T = unknown>(id: string) =>
+    request<T>(`/api/orgs/${encodeURIComponent(id)}/user-candidates`),
+  addOrgUser: <T = unknown>(
     id: string,
-    member: { subject?: string; email?: string; role: string },
+    user: { subject?: string; email?: string; role: string },
   ) =>
-    request<T>(`/api/orgs/${encodeURIComponent(id)}/members`, {
+    request<T>(`/api/orgs/${encodeURIComponent(id)}/users`, {
       method: "POST",
-      body: member,
+      body: user,
     }),
-  setOrgMember: <T = unknown>(
+  setOrgUser: <T = unknown>(
     id: string,
     identity: string,
-    member: { role: string; workspace?: string },
+    user: { role: string; workspace?: string },
   ) =>
     request<T>(
-      `/api/orgs/${encodeURIComponent(id)}/members/${encodeURIComponent(identity)}`,
-      { method: "PUT", body: member },
+      `/api/orgs/${encodeURIComponent(id)}/users/${encodeURIComponent(identity)}`,
+      { method: "PUT", body: user },
     ),
-  removeOrgMember: (id: string, identity: string, workspace?: string) =>
+  removeOrgUser: (id: string, identity: string, workspace?: string) =>
     request<void>(
-      `/api/orgs/${encodeURIComponent(id)}/members/${encodeURIComponent(identity)}` +
+      `/api/orgs/${encodeURIComponent(id)}/users/${encodeURIComponent(identity)}` +
         qs({ workspace }),
       { method: "DELETE", parse: false },
     ),
-  /** Suspending stops a member acting at once; their memberships stay. */
-  suspendOrgMember: (id: string, identity: string) =>
+  /** Suspending stops a user acting at once; their roles stay. */
+  suspendOrgUser: (id: string, identity: string) =>
     request<void>(
-      `/api/orgs/${encodeURIComponent(id)}/members/${encodeURIComponent(identity)}/suspend`,
+      `/api/orgs/${encodeURIComponent(id)}/users/${encodeURIComponent(identity)}/suspend`,
       { method: "POST", parse: false },
     ),
-  reactivateOrgMember: (id: string, identity: string) =>
+  reactivateOrgUser: (id: string, identity: string) =>
     request<void>(
-      `/api/orgs/${encodeURIComponent(id)}/members/${encodeURIComponent(identity)}/reactivate`,
+      `/api/orgs/${encodeURIComponent(id)}/users/${encodeURIComponent(identity)}/reactivate`,
       { method: "POST", parse: false },
     ),
   channelLinks: () => request<ChannelLinks>("/api/account/channels"),
@@ -872,7 +872,7 @@ export type AuditVocabulary = components["schemas"]["AuditVocabularyBody"];
 
 export type AccessVocabulary = components["schemas"]["GovernanceAccessVocabularyBody"];
 
-export type OrgMemberDetail = components["schemas"]["GovernanceMemberDetail"];
+export type OrgUserDetail = components["schemas"]["GovernanceUserDetail"];
 
 export interface AuditEvent {
   id: string;

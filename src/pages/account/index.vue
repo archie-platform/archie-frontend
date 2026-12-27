@@ -39,7 +39,7 @@ const change=()=>run(async()=>{await api.changePassword(current.value,next.value
   <PageHeader title="Your account"><span class="text-label text-fg-muted">{{accounts.status?.user?.display_name}}</span></PageHeader>
   <Alert v-if="$route.query.welcome" class="mb-4">
    <AlertDescription>
-    <p>Your organisation and admin account are ready. Add a passkey, <RouterLink class="underline" to="/org/members">add members</RouterLink>, or <RouterLink class="underline" to="/settings/authentication">configure OIDC</RouterLink>.</p>
+    <p>Your organisation and admin account are ready. Add a passkey, <RouterLink class="underline" to="/org/members">add users</RouterLink>, or <RouterLink class="underline" to="/settings/authentication">configure OIDC</RouterLink>.</p>
    </AlertDescription>
   </Alert>
   <ActionError v-if="error" :message="error" :session-expired="sessionExpired" class="mb-4" />

@@ -3,7 +3,7 @@ definePage({
   name: "org-members",
   meta: {
     section: "org_members",
-    label: "Members",
+    label: "Users",
     navPath: "/org",
     description: "People in the organisation and their roles.",
   },
@@ -39,15 +39,15 @@ import { MoreMenu } from "@/components/ui/more-menu";
 import { api, describeError } from "@/lib/api";
 import { errors } from "@/copy/errors";
 import { useOrgStore } from "@/stores/org";
-import { KIND_LABELS, MEMBER_STATUS, ROLE_LABELS, ROLES, type Candidate, type Member, type Role } from "@/org/org";
+import { KIND_LABELS, ROLE_LABELS, ROLES, USER_STATUS, type Candidate, type Role, type User } from "@/org/org";
 import UserReference from "@/org/UserReference.vue";
 
 /**
- * The org's members and the role each holds. A membership is org-wide, or
- * scoped to one workspace when the row names one; changing a role or removing
- * a member touches exactly that membership.
+ * The org's users and the role each holds. A role is org-wide, or scoped to
+ * one workspace when the row names one; changing a role or removing a user
+ * touches exactly that assignment.
  */
-const members = ref<Member[]>([]);
+const users = ref<User[]>([]);
 const candidates = ref<Candidate[]>([]);
 const error = ref("");
 const loadError = ref("");
@@ -55,14 +55,15 @@ const loading = ref(true);
 const busy = ref("");
 const identities = useOrgStore();
 const route = useRoute();
+// Legacy bookmarks still arrive with ?member=; no link produces it now.
 const selected = computed(() => typeof route.query.member === "string" ? route.query.member : "");
 const focused = computed(() => !!selected.value);
 const org = computed(() => selected.value && typeof route.query.org === "string"
   ? identities.orgs.find((entry) => entry.id === route.query.org)
   : identities.org);
-const visibleMembers = computed(() => selected.value
-  ? members.value.filter((member) => member.identity_id === selected.value && member.kind === "user")
-  : members.value);
+const visibleUsers = computed(() => selected.value
+  ? users.value.filter((user) => user.identity_id === selected.value && user.kind === "user")
+  : users.value);
 
 const picked = ref("");
 const pickedRole = ref<Role>("viewer");
@@ -71,15 +72,15 @@ const pickedRole = ref<Role>("viewer");
 // address takes over the identity, or the provider's first assertion of it.
 const person = ref("");
 const personRole = ref<Role>("viewer");
-const pending = ref<Member | null>(null);
-const statusOf = (member: Member) =>
-  MEMBER_STATUS[member.status] ?? { label: member.status || "–", tone: "idle" as const };
+const pending = ref<User | null>(null);
+const statusOf = (user: User) =>
+  USER_STATUS[user.status] ?? { label: user.status || "–", tone: "idle" as const };
 
-// The same columns the Runs and Guards tables wear: the member and the role
+// The same columns the Runs and Guards tables wear: the user and the role
 // stay put, the rest the operator can pick, and narrow screens drop the
 // widest ones rather than scrolling sideways.
-const columns: DataTableColumn<Member>[] = [
-  { id: "member", label: "Member", fixed: true, width: "auto" },
+const columns: DataTableColumn<User>[] = [
+  { id: "user", label: "User", fixed: true, width: "auto" },
   { id: "kind", label: "Kind", width: "7rem", hide: "sm" },
   { id: "workspace", label: "Workspace", width: "11rem", hide: "md" },
   { id: "role", label: "Role", fixed: true, width: "10rem" },
@@ -94,11 +95,11 @@ async function load(): Promise<void> {
   const revision = ++loadRevision;
   try {
     const [list, offered] = await Promise.all([
-      identities.readMembers(id, true),
-      focused.value ? null : api.orgMemberCandidates<{ identities: Candidate[] }>(id),
+      identities.readUsers(id, true),
+      focused.value ? null : api.orgUserCandidates<{ identities: Candidate[] }>(id),
     ]);
     if (revision !== loadRevision) return;
-    members.value = list;
+    users.value = list;
     candidates.value = offered?.identities ?? [];
     loadError.value = "";
   } catch (cause) {
@@ -108,7 +109,7 @@ async function load(): Promise<void> {
 
 watch([() => org.value?.id, focused], async ([id, isFocused]) => {
   if (!id) loadRevision++;
-  members.value = [];
+  users.value = [];
   candidates.value = [];
   pending.value = null;
   loadError.value = "";
@@ -133,7 +134,7 @@ async function run(key: string, action: () => Promise<void>): Promise<void> {
 const add = () =>
   run("add", async () => {
     if (!org.value || !picked.value) return;
-    await api.setOrgMember(org.value.id, picked.value, { role: pickedRole.value });
+    await api.setOrgUser(org.value.id, picked.value, { role: pickedRole.value });
     picked.value = "";
     await load();
   });
@@ -142,7 +143,7 @@ const addPerson = () =>
   run("person", async () => {
     const value = person.value.trim();
     if (!org.value || !value) return;
-    await api.addOrgMember(org.value.id, {
+    await api.addOrgUser(org.value.id, {
       ...(value.includes("@") ? { email: value } : { subject: value }),
       role: personRole.value,
     });
@@ -150,39 +151,39 @@ const addPerson = () =>
     await load();
   });
 
-const setRole = (member: Member, role: unknown) =>
-  run(member.identity_id + (member.workspace_id ?? ""), async () => {
+const setRole = (user: User, role: unknown) =>
+  run(user.identity_id + (user.workspace_id ?? ""), async () => {
     if (!org.value) return;
-    await api.setOrgMember(org.value.id, member.identity_id, {
+    await api.setOrgUser(org.value.id, user.identity_id, {
       role: String(role),
-      workspace: member.workspace_id,
+      workspace: user.workspace_id,
     });
     await load();
   });
 
-const toggleStatus = (member: Member) =>
-  run(member.identity_id + "status", async () => {
+const toggleStatus = (user: User) =>
+  run(user.identity_id + "status", async () => {
     if (!org.value) return;
-    await (member.status === "suspended" ? api.reactivateOrgMember : api.suspendOrgMember)(
+    await (user.status === "suspended" ? api.reactivateOrgUser : api.suspendOrgUser)(
       org.value.id,
-      member.identity_id,
+      user.identity_id,
     );
     await load();
   });
 
-const remove = (member: Member) =>
-  run(member.identity_id + (member.workspace_id ?? ""), async () => {
+const remove = (user: User) =>
+  run(user.identity_id + (user.workspace_id ?? ""), async () => {
     if (!org.value) return;
-    await api.removeOrgMember(org.value.id, member.identity_id, member.workspace_id);
+    await api.removeOrgUser(org.value.id, user.identity_id, user.workspace_id);
     await load();
   });
 </script>
 
 <template>
   <div>
-    <PageHeader title="Members" as="h2">
+    <PageHeader title="Users" as="h2">
       <span v-if="org && org.id !== identities.org?.id" class="text-label text-fg-muted">{{ org.name }}</span>
-      <Button v-if="selected" as-child variant="outline" size="sm"><RouterLink :to="{ name: 'org-members' }">All members</RouterLink></Button>
+      <Button v-if="selected" as-child variant="outline" size="sm"><RouterLink :to="{ name: 'org-members' }">All users</RouterLink></Button>
     </PageHeader>
 
     <ReadError v-if="loadError" :message="loadError" retry-label="Retry" class="mb-4" @retry="load" />
@@ -192,11 +193,11 @@ const remove = (member: Member) =>
       <DataTable
         v-else
         :columns="columns"
-        :rows="visibleMembers"
-        :row-key="(member) => member.identity_id + (member.workspace_id ?? '')"
+        :rows="visibleUsers"
+        :row-key="(user) => user.identity_id + (user.workspace_id ?? '')"
         storage-key="org-members"
       >
-        <template #cell-member="{ row }">
+        <template #cell-user="{ row }">
           <span class="font-medium">
             <UserReference v-if="!focused" :id="row.identity_id" :name="row.display_name" :kind="row.kind" :org-id="org?.id" />
             <template v-else>{{ row.display_name || row.identity_id }}</template>
@@ -236,7 +237,7 @@ const remove = (member: Member) =>
         <template #empty>
           <Empty class="py-6">
             <EmptyHeader>
-              <EmptyTitle>{{ selected ? 'Member not found in this organisation' : 'No members yet' }}</EmptyTitle>
+              <EmptyTitle>{{ selected ? 'User not found in this organisation' : 'No users yet' }}</EmptyTitle>
             </EmptyHeader>
           </Empty>
         </template>
@@ -265,7 +266,7 @@ const remove = (member: Member) =>
             </SelectContent>
           </Select>
           <Button type="submit" size="sm" :disabled="!picked || busy !== ''">
-            <Plus data-icon="inline-start" /> Add member</Button>
+            <Plus data-icon="inline-start" /> Add user</Button>
         </form>
       </Section>
 
@@ -300,12 +301,12 @@ const remove = (member: Member) =>
 <AlertDialog :open="pending !== null" @update:open="(v: boolean) => { if (!v) pending = null; }">
   <AlertDialogContent>
     <AlertDialogHeader>
-      <AlertDialogTitle>Remove member?</AlertDialogTitle>
+      <AlertDialogTitle>Remove user?</AlertDialogTitle>
       <AlertDialogDescription>Remove {{ pending?.display_name }} from this organisation? Their access stops immediately.</AlertDialogDescription>
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <Button @click="if (pending) { const m = pending; pending = null; remove(m); }">Remove member</Button>
+      <Button @click="if (pending) { const m = pending; pending = null; remove(m); }">Remove user</Button>
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>

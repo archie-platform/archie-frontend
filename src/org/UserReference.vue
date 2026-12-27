@@ -15,20 +15,20 @@ const recordName = computed(() => props.name === props.id ? undefined : props.na
 
 watch(() => [props.id, props.kind, props.orgId] as const, ([id, kind, orgId]) => {
   if (!id || id === SYSTEM_IDENTITY_ID || (kind && kind !== "user")) return;
-  void org.loadOrg().then(() => org.readMembers(orgId || org.homeOrg))
-    .catch(() => { /* Without a member list, keep the attribution supplied by the record. */ });
+  void org.loadOrg().then(() => org.readUsers(orgId || org.homeOrg))
+    .catch(() => { /* Without a user list, keep the attribution supplied by the record. */ });
 }, { immediate: true });
 
-const member = computed(() => org.membersByOrg.get(scope.value)?.find((entry) => entry.identity_id === props.id));
+const user = computed(() => org.usersByOrg.get(scope.value)?.find((entry) => entry.identity_id === props.id));
 const account = computed(() => accounts.status?.user?.id === props.id ? accounts.status?.user : undefined);
-const kind = computed(() => props.kind || (isSystem.value ? "system" : undefined) || member.value?.kind || account.value?.kind);
-// The member this page is already showing is not a link to the page it is on.
+const kind = computed(() => props.kind || (isSystem.value ? "system" : undefined) || user.value?.kind || account.value?.kind);
+// The user this page is already showing is not a link to the page it is on.
 const route = useRoute();
 const here = computed(
   () => route.name === "org-member" && String(route.params.id) === props.id,
 );
 
-const label = computed(() => recordName.value || member.value?.display_name || account.value?.display_name || (isSystem.value ? "System" : undefined) || props.id || props.fallback);
+const label = computed(() => recordName.value || user.value?.display_name || account.value?.display_name || (isSystem.value ? "System" : undefined) || props.id || props.fallback);
 </script>
 
 <template>

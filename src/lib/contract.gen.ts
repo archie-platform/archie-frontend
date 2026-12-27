@@ -1673,7 +1673,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List active identities that can be added as members */
+        /**
+         * List active identities that can be added as users
+         * @deprecated
+         * @description Deprecated alias for GET /api/orgs/{id}/user-candidates.
+         */
         get: operations["list-org-member-candidates"];
         put?: never;
         post?: never;
@@ -1690,10 +1694,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List an organisation's members */
+        /**
+         * List an organisation's users
+         * @deprecated
+         * @description Deprecated alias for GET /api/orgs/{id}/users.
+         */
         get: operations["list-org-members"];
         put?: never;
-        /** Add a person by email or provider subject */
+        /**
+         * Add a user by email or provider subject
+         * @deprecated
+         * @description Deprecated alias for POST /api/orgs/{id}/users.
+         */
         post: operations["add-org-member"];
         delete?: never;
         options?: never;
@@ -1708,12 +1720,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get one member's detail in an organisation */
-        get: operations["get-org-member"];
-        /** Give a member a role */
+        get?: never;
+        /**
+         * Give a user a role
+         * @deprecated
+         * @description Deprecated alias for PUT /api/orgs/{id}/users/{identity}.
+         */
         put: operations["set-org-member"];
         post?: never;
-        /** Remove a membership */
+        /**
+         * Remove a user from an organisation
+         * @deprecated
+         * @description Deprecated alias for DELETE /api/orgs/{id}/users/{identity}.
+         */
         delete: operations["remove-org-member"];
         options?: never;
         head?: never;
@@ -1729,7 +1748,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reactivate a member's identity */
+        /**
+         * Reactivate a user's identity
+         * @deprecated
+         * @description Deprecated alias for POST /api/orgs/{id}/users/{identity}/reactivate.
+         */
         post: operations["reactivate-org-member"];
         delete?: never;
         options?: never;
@@ -1745,7 +1768,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Grant or revoke security administration */
+        /**
+         * Grant or revoke security administration
+         * @deprecated
+         * @description Deprecated alias for PUT /api/orgs/{id}/users/{identity}/security-admin.
+         */
         put: operations["set-org-member-security-admin"];
         post?: never;
         delete?: never;
@@ -1763,8 +1790,117 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Suspend a member's identity */
+        /**
+         * Suspend a user's identity
+         * @deprecated
+         * @description Deprecated alias for POST /api/orgs/{id}/users/{identity}/suspend.
+         */
         post: operations["suspend-org-member"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{id}/user-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active identities that can be added as users */
+        get: operations["list-org-user-candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{id}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List an organisation's users */
+        get: operations["list-org-users"];
+        put?: never;
+        /** Add a user by email or provider subject */
+        post: operations["add-org-user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{id}/users/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one user's detail in an organisation */
+        get: operations["get-org-user"];
+        /** Give a user a role */
+        put: operations["set-org-user"];
+        post?: never;
+        /** Remove a user from an organisation */
+        delete: operations["remove-org-user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{id}/users/{identity}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate a user's identity */
+        post: operations["reactivate-org-user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{id}/users/{identity}/security-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Grant or revoke security administration */
+        put: operations["set-org-user-security-admin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{id}/users/{identity}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend a user's identity */
+        post: operations["suspend-org-user"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3447,16 +3583,16 @@ export interface components {
             /** @description The package script, TypeScript or JavaScript */
             script: string;
         };
-        AddMemberInputBody: {
-            /** @description Name shown for a new person; defaults to the email or subject */
+        AddUserInputBody: {
+            /** @description Name shown for a new user; defaults to the email or subject */
             display_name?: string;
-            /** @description The person's email; give this or a subject */
+            /** @description The user's email; give this or a subject */
             email?: string;
             /** @description The role to hold */
             role: string;
             /** @description The subject the identity provider asserts; give this or an email */
             subject?: string;
-            /** @description Scope the membership to this workspace; empty is organisation-wide */
+            /** @description Scope the role to this workspace; empty is organisation-wide */
             workspace?: string;
         };
         AlertsAlert: {
@@ -4812,7 +4948,7 @@ export interface components {
             to: string;
         };
         GovernanceCandidatesBody: {
-            identities: components["schemas"]["GovernanceMemberCandidate"][] | null;
+            identities: components["schemas"]["GovernanceUserCandidate"][] | null;
         };
         GovernanceCapabilitiesBody: {
             sections: {
@@ -4871,54 +5007,6 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             url: string;
-        };
-        GovernanceMember: {
-            display_name: string;
-            identity_id: string;
-            kind: string;
-            /** Format: date-time */
-            last_sign_in?: string;
-            role: string;
-            status: string;
-            workspace_id?: string;
-        };
-        GovernanceMemberCandidate: {
-            /** @description Name shown for the identity */
-            display_name: string;
-            /** @description Identity ID */
-            id: string;
-            /** @description Identity kind */
-            kind: string;
-        };
-        GovernanceMemberDetail: {
-            display_name: string;
-            identity_id: string;
-            /** Format: date-time */
-            joined_at: string;
-            kind: string;
-            /** Format: date-time */
-            last_sign_in?: string;
-            role?: string;
-            security_admin: boolean;
-            status: string;
-            workspaces: components["schemas"]["GovernanceWorkspaceMembership"][] | null;
-        };
-        GovernanceMemberSecurityAdminBody: {
-            /** @description Whether the member now holds security administration */
-            granted: boolean;
-            identity: string;
-        };
-        GovernanceMembersBody: {
-            members: components["schemas"]["GovernanceMember"][] | null;
-        };
-        GovernanceMembership: {
-            identity_id: string;
-            org_id: string;
-            role: string;
-            workspace_id?: string;
-        };
-        GovernanceMembershipBody: {
-            membership: components["schemas"]["GovernanceMembership"];
         };
         GovernanceModel: {
             readonly api_key_credential?: string;
@@ -5012,6 +5100,16 @@ export interface components {
         GovernanceOrgEventsBody: {
             events: components["schemas"]["GovernanceOrgEvent"][] | null;
         };
+        GovernanceOrgUser: {
+            display_name: string;
+            identity_id: string;
+            kind: string;
+            /** Format: date-time */
+            last_sign_in?: string;
+            role: string;
+            status: string;
+            workspace_id?: string;
+        };
         GovernanceOrgView: {
             id: string;
             name: string;
@@ -5022,8 +5120,13 @@ export interface components {
         GovernanceOrgsBody: {
             current: string;
             instance_admin: boolean;
-            member_orgs: string[] | null;
+            /**
+             * @deprecated
+             * @description Deprecated alias for user_orgs
+             */
+            member_orgs?: string[] | null;
             orgs: components["schemas"]["GovernanceOrgView"][] | null;
+            user_orgs: string[] | null;
         };
         GovernancePasskey: {
             id: string;
@@ -5118,7 +5221,7 @@ export interface components {
         GovernanceRoleTerm: {
             /** @description What the role grants */
             description: string;
-            /** @description The role identifier a membership carries */
+            /** @description The role identifier a user holds */
             id: string;
             /** @description A short name for the role */
             label: string;
@@ -5194,6 +5297,54 @@ export interface components {
         GovernanceUserBody: {
             user: components["schemas"]["GovernanceIdentity"];
         };
+        GovernanceUserCandidate: {
+            /** @description Name shown for the identity */
+            display_name: string;
+            /** @description Identity ID */
+            id: string;
+            /** @description Identity kind */
+            kind: string;
+        };
+        GovernanceUserDetail: {
+            display_name: string;
+            identity_id: string;
+            /** Format: date-time */
+            joined_at: string;
+            kind: string;
+            /** Format: date-time */
+            last_sign_in?: string;
+            role?: string;
+            security_admin: boolean;
+            status: string;
+            workspaces: components["schemas"]["GovernanceWorkspaceRole"][] | null;
+        };
+        GovernanceUserRole: {
+            identity_id: string;
+            org_id: string;
+            role: string;
+            workspace_id?: string;
+        };
+        GovernanceUserRoleBody: {
+            /**
+             * @deprecated
+             * @description Deprecated alias for user
+             */
+            membership?: components["schemas"]["GovernanceUserRole"];
+            user: components["schemas"]["GovernanceUserRole"];
+        };
+        GovernanceUserSecurityAdminBody: {
+            /** @description Whether the user now holds security administration */
+            granted: boolean;
+            identity: string;
+        };
+        GovernanceUsersBody: {
+            /**
+             * @deprecated
+             * @description Deprecated alias for users
+             */
+            members?: components["schemas"]["GovernanceOrgUser"][] | null;
+            users: components["schemas"]["GovernanceOrgUser"][] | null;
+        };
         GovernanceWorkspace: {
             environment?: string;
             id: string;
@@ -5205,7 +5356,7 @@ export interface components {
         GovernanceWorkspaceBody: {
             workspace: components["schemas"]["GovernanceWorkspace"];
         };
-        GovernanceWorkspaceMembership: {
+        GovernanceWorkspaceRole: {
             /** Format: date-time */
             joined_at: string;
             role: string;
@@ -6285,14 +6436,8 @@ export interface components {
             /** @enum {string} */
             level: "act_quietly" | "act_and_tell" | "propose_and_wait" | "escalate" | "never";
         };
-        SetMemberInputBody: {
-            /** @description The role to hold */
-            role: string;
-            /** @description Scope the membership to this workspace; empty is organisation-wide */
-            workspace?: string;
-        };
         SetSecurityAdminInputBody: {
-            /** @description Whether the member holds security administration */
+            /** @description Whether the user holds security administration */
             granted: boolean;
         };
         SetUpInputBody: {
@@ -6301,6 +6446,12 @@ export interface components {
             password: string;
             /** @description The public origin of this Archie instance */
             public_url: string;
+        };
+        SetUserInputBody: {
+            /** @description The role to hold */
+            role: string;
+            /** @description Scope the role to this workspace; empty is organisation-wide */
+            workspace?: string;
         };
         SignInInputBody: {
             email: string;
@@ -10137,7 +10288,7 @@ export interface operations {
             path: {
                 /** @description Organisation ID */
                 id: string;
-                /** @description Identity ID of the member */
+                /** @description Identity ID of the agent */
                 identity: string;
             };
             cookie?: never;
@@ -10171,7 +10322,7 @@ export interface operations {
             path: {
                 /** @description Organisation ID */
                 id: string;
-                /** @description Identity ID of the member */
+                /** @description Identity ID of the agent */
                 identity: string;
             };
             cookie?: never;
@@ -10281,7 +10432,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GovernanceMembersBody"];
+                    "application/json": components["schemas"]["GovernanceUsersBody"];
                 };
             };
             /** @description Error */
@@ -10307,7 +10458,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddMemberInputBody"];
+                "application/json": components["schemas"]["AddUserInputBody"];
             };
         };
         responses: {
@@ -10317,41 +10468,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GovernanceMembershipBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-org-member": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Organisation ID */
-                id: string;
-                /** @description Identity ID of the member */
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GovernanceMemberDetail"];
+                    "application/json": components["schemas"]["GovernanceUserRoleBody"];
                 };
             };
             /** @description Error */
@@ -10372,14 +10489,14 @@ export interface operations {
             path: {
                 /** @description Organisation ID */
                 id: string;
-                /** @description Identity ID of the member */
+                /** @description Identity ID of the user */
                 identity: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetMemberInputBody"];
+                "application/json": components["schemas"]["SetUserInputBody"];
             };
         };
         responses: {
@@ -10389,7 +10506,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GovernanceMembershipBody"];
+                    "application/json": components["schemas"]["GovernanceUserRoleBody"];
                 };
             };
             /** @description Error */
@@ -10406,14 +10523,14 @@ export interface operations {
     "remove-org-member": {
         parameters: {
             query?: {
-                /** @description Remove the membership scoped to this workspace; empty removes the organisation-wide one */
+                /** @description Remove the role scoped to this workspace; empty removes the organisation-wide one */
                 workspace?: string;
             };
             header?: never;
             path: {
                 /** @description Organisation ID */
                 id: string;
-                /** @description Identity ID of the member */
+                /** @description Identity ID of the user */
                 identity: string;
             };
             cookie?: never;
@@ -10445,7 +10562,7 @@ export interface operations {
             path: {
                 /** @description Organisation ID */
                 id: string;
-                /** @description Identity ID of the member */
+                /** @description Identity ID of the user */
                 identity: string;
             };
             cookie?: never;
@@ -10477,7 +10594,7 @@ export interface operations {
             path: {
                 /** @description Organisation ID */
                 id: string;
-                /** @description Identity ID of the member */
+                /** @description Identity ID of the user */
                 identity: string;
             };
             cookie?: never;
@@ -10494,7 +10611,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GovernanceMemberSecurityAdminBody"];
+                    "application/json": components["schemas"]["GovernanceUserSecurityAdminBody"];
                 };
             };
             /** @description Error */
@@ -10515,7 +10632,316 @@ export interface operations {
             path: {
                 /** @description Organisation ID */
                 id: string;
-                /** @description Identity ID of the member */
+                /** @description Identity ID of the user */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-org-user-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceCandidatesBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-org-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceUsersBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-org-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddUserInputBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceUserRoleBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-org-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the user */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceUserDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-org-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the user */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetUserInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceUserRoleBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-org-user": {
+        parameters: {
+            query?: {
+                /** @description Remove the role scoped to this workspace; empty removes the organisation-wide one */
+                workspace?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the user */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "reactivate-org-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the user */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-org-user-security-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the user */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSecurityAdminInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceUserSecurityAdminBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "suspend-org-user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the user */
                 identity: string;
             };
             cookie?: never;

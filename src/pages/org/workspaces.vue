@@ -48,7 +48,7 @@ const loadError = ref("");
 const loading = ref(true);
 const busy = ref(false);
 
-// A server that reports no role is the older one: it still lets any member
+// A server that reports no role is the older one: it still lets any user
 // create a workspace and has no rename route.
 const canCreate = computed(() => !org.value?.role || org.value.role === "owner" || org.value.role === "admin");
 const canRename = computed(() => typeof org.value?.version === "number" && org.value.role === "owner");

@@ -101,7 +101,7 @@
   },
   {
     "path": "/org/members",
-    "label": "Members",
+    "label": "Users",
     "description": "People in the organisation and their roles."
   },
   {

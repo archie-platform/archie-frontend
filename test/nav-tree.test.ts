@@ -160,7 +160,7 @@ test("a section tab stays selected on pages beneath it", () => {
 });
 
 // Guards the Organisation and Instance strips announcing two current pages:
-// /org/members lit Overview (`/org`) and Members at once.
+// /org/members lit Overview (`/org`) and Users at once.
 test("only the deepest matching entry is the current page", () => {
   const orgItems = ["/org", "/org/members", "/org/audit"];
   const cases: [path: string, paths: string[], want: string][] = [
@@ -183,9 +183,9 @@ test("only a link that is the page claims to be the current page", () => {
   const sidebar = ["/", "/org", "/settings", "/runs", "/controls/guards"];
   const cases: [name: string, path: string, detailOf: string, want: string][] = [
     ["the page itself", "/org", "", "/org"],
-    ["a section's member page", "/org/members", "", ""],
+    ["a section's user page", "/org/members", "", ""],
     ["a detail of an entry", "/runs/d9042bd", "/runs", "/runs"],
-    ["a detail of a member of a section", "/org/members/42", "", ""],
+    ["a detail of a user of a section", "/org/members/42", "", ""],
     ["an entry the sidebar does not carry", "/settings/models", "", ""],
     ["the root", "/", "", "/"],
   ];

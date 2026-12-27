@@ -51,28 +51,28 @@ export const KIND_LABELS: Record<string, string> = {
   system: "System",
 };
 
-/** How each membership state reads in a row, with the badge tone that carries
- * it. A state this build does not know falls back in the page. */
-export const MEMBER_STATUS: Record<string, { label: string; tone: StatusKind }> = {
+/** How each user state reads in a row, with the badge tone that carries it. A
+ * state this build does not know falls back in the page. */
+export const USER_STATUS: Record<string, { label: string; tone: StatusKind }> = {
   active: { label: "Active", tone: "ok" },
   suspended: { label: "Suspended", tone: "warn" },
   retired: { label: "Retired", tone: "idle" },
 };
 
-/** An identity that can be added to the org as a member. */
+/** An identity that can be added to the org as a user. */
 export interface Candidate {
   id: string;
   kind: string;
   display_name: string;
 }
 
-export interface Member {
+export interface User {
   identity_id: string;
   kind: string;
   display_name: string;
   workspace_id?: string;
   role: Role;
-  /** The identity's lifecycle; a suspended member keeps the role but cannot act. */
+  /** The identity's lifecycle; a suspended user keeps the role but cannot act. */
   status: "active" | "suspended" | "retired";
   last_sign_in?: string;
 }

@@ -262,7 +262,7 @@ async function save(): Promise<void> {
             </Button>
           </div>
         </SettingRow>
-        <SettingRow label="Redirect URI" hint="Add permitted people in Organisation → Members.">
+        <SettingRow label="Redirect URI" hint="Add permitted people in Organisation → Users.">
           <CodeView :code="redirectURI" />
         </SettingRow>
         <SettingRow label="Back-channel logout URI">

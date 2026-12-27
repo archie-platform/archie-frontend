@@ -13,24 +13,24 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { errors } from "@/copy/errors";
-import { ApiError, api, describeError, type OrgMemberDetail } from "@/lib/api";
+import { ApiError, api, describeError, type OrgUserDetail } from "@/lib/api";
 import { useDetailName } from "@/lib/detail-name";
-import { KIND_LABELS, MEMBER_STATUS, ROLE_LABELS, type Role } from "@/org/org";
+import { KIND_LABELS, ROLE_LABELS, USER_STATUS, type Role } from "@/org/org";
 import { useOrgStore } from "@/stores/org";
 
 definePage({
   name: "org-member",
   meta: {
-    label: "Member",
+    label: "User",
     nav: false,
     navPath: "/org/members",
     section: "org_members",
   },
 });
 
-/** One person's membership, read from the member detail endpoint: what the
- * members list cannot show. The reference that sent the operator here names
- * its org; otherwise the current org, the way the list reads it. */
+/** One user's org standing, read from the user detail endpoint: what the
+ * users list cannot show. The reference that sent the operator here names its
+ * org; otherwise the current org, the way the list reads it. */
 const route = useRoute("org-member");
 const identity = computed(() => String(route.params.id));
 const identities = useOrgStore();
@@ -42,9 +42,9 @@ const org = computed(() => {
 });
 const orgId = computed(() => org.value?.id ?? "");
 
-type WorkspaceRow = NonNullable<OrgMemberDetail["workspaces"]>[number];
+type WorkspaceRow = NonNullable<OrgUserDetail["workspaces"]>[number];
 
-const member = ref<OrgMemberDetail | null>(null);
+const user = ref<OrgUserDetail | null>(null);
 const error = ref("");
 const notFound = ref(false);
 const loading = ref(true);
@@ -60,13 +60,13 @@ async function load(): Promise<void> {
   loading.value = true;
   notFound.value = false;
   try {
-    const reply = await api.orgMemberDetail(id, identity.value);
+    const reply = await api.orgUserDetail(id, identity.value);
     if (mine !== revision) return;
-    member.value = reply;
+    user.value = reply;
     error.value = "";
   } catch (cause) {
     if (mine !== revision) return;
-    member.value = null;
+    user.value = null;
     if (cause instanceof ApiError && cause.status === 404) {
       notFound.value = true;
       error.value = "";
@@ -80,13 +80,13 @@ async function load(): Promise<void> {
 
 watch([orgId, identity], () => void load(), { immediate: true });
 
-useDetailName(() => member.value?.display_name);
+useDetailName(() => user.value?.display_name);
 
-const statusOf = (status: string) => MEMBER_STATUS[status] ?? { label: status || "–", tone: "idle" as const };
+const statusOf = (status: string) => USER_STATUS[status] ?? { label: status || "–", tone: "idle" as const };
 const roleLabel = (role: string | undefined) => (role ? ROLE_LABELS[role as Role] ?? role : "–");
 
 const rows = computed(() => {
-  const m = member.value;
+  const m = user.value;
   if (!m) return [];
   return [
     { label: "Kind", value: KIND_LABELS[m.kind] ?? m.kind },
@@ -107,32 +107,32 @@ const workspaceColumns: DataTableColumn<WorkspaceRow>[] = [
 
 <template>
   <div>
-    <PageHeader :title="member?.display_name ?? identity" as="h2">
-      <Button as-child variant="outline" size="sm"><RouterLink :to="{ name: 'org-members' }">All members</RouterLink></Button>
+    <PageHeader :title="user?.display_name ?? identity" as="h2">
+      <Button as-child variant="outline" size="sm"><RouterLink :to="{ name: 'org-members' }">All users</RouterLink></Button>
     </PageHeader>
 
     <ReadError v-if="error" :message="error" retry-label="Retry" class="mb-4" @retry="load" />
     <Skeleton v-if="loading" class="h-16 w-full" />
     <Empty v-else-if="notFound" class="py-6">
-      <EmptyHeader><EmptyTitle>No such member in this organisation</EmptyTitle></EmptyHeader>
+      <EmptyHeader><EmptyTitle>No such user in this organisation</EmptyTitle></EmptyHeader>
     </Empty>
-    <template v-else-if="member">
-      <Section title="Membership">
+    <template v-else-if="user">
+      <Section title="Overview">
         <MetadataList :rows="rows">
           <template #value="{ row }">
-            <Badge v-if="row.label === 'Status'" :variant="statusOf(member.status).tone">{{ row.value }}</Badge>
-            <Timestamp v-else-if="row.label === 'Joined'" :at="member.joined_at" />
-            <Timestamp v-else-if="row.label === 'Last sign-in' && member.last_sign_in" :at="member.last_sign_in" />
+            <Badge v-if="row.label === 'Status'" :variant="statusOf(user.status).tone">{{ row.value }}</Badge>
+            <Timestamp v-else-if="row.label === 'Joined'" :at="user.joined_at" />
+            <Timestamp v-else-if="row.label === 'Last sign-in' && user.last_sign_in" :at="user.last_sign_in" />
             <span v-else-if="row.label === 'Last sign-in'">–</span>
             <span v-else>{{ row.value }}</span>
           </template>
         </MetadataList>
       </Section>
 
-      <Section v-if="member.workspaces?.length" title="Workspaces">
+      <Section v-if="user.workspaces?.length" title="Workspaces">
         <DataTable
           :columns="workspaceColumns"
-          :rows="member.workspaces"
+          :rows="user.workspaces"
           :row-key="(row) => row.workspace_id"
           storage-key="org-member-workspaces"
         >

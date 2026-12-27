@@ -210,6 +210,9 @@ function mockedApiResponse(pathname, origin) {
   if (/^\/api\/orgs\/[^/]+\/members$/.test(pathname)) {
     return { status: 200, body: { members: [] } };
   }
+  if (/^\/api\/orgs\/[^/]+\/users$/.test(pathname)) {
+    return { status: 200, body: { users: [] } };
+  }
   if (/^\/api\/orgs\/[^/]+\/members\/[^/]+$/.test(pathname)) {
     return {
       status: 200,
@@ -225,7 +228,25 @@ function mockedApiResponse(pathname, origin) {
       },
     };
   }
+  if (/^\/api\/orgs\/[^/]+\/users\/[^/]+$/.test(pathname)) {
+    return {
+      status: 200,
+      body: {
+        display_name: 'Mock User',
+        identity_id: 'mock-user',
+        kind: 'user',
+        role: 'viewer',
+        status: 'active',
+        security_admin: false,
+        joined_at: '2026-01-01T00:00:00Z',
+        workspaces: [],
+      },
+    };
+  }
   if (/^\/api\/orgs\/[^/]+\/member-candidates$/.test(pathname)) {
+    return { status: 200, body: { identities: [] } };
+  }
+  if (/^\/api\/orgs\/[^/]+\/user-candidates$/.test(pathname)) {
     return { status: 200, body: { identities: [] } };
   }
   if (/^\/api\/orgs\/[^/]+\/workspaces$/.test(pathname)) {

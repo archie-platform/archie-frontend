@@ -44,7 +44,7 @@ import {
 } from "./approvals/lib/settings";
 import { api, describeError, type OrgSettings } from "@/lib/api";
 import { useOrgStore } from "@/stores/org";
-import type { Member } from "@/org/org";
+import type { User } from "@/org/org";
 
 // The select has no empty option value, so "no default owner" is this marker.
 const NONE = "none";
@@ -55,15 +55,15 @@ const orgStore = useOrgStore();
 const { org } = storeToRefs(orgStore);
 
 const saved = ref<OrgSettings | null>(null);
-const people = ref<Member[]>([]);
+const people = ref<User[]>([]);
 const draft = ref<ApprovalsDraft | null>(null);
 const loadError = ref("");
 const saveError = ref("");
 const busy = ref(false);
 
-// Only people with an org-wide membership can approve; the server rejects anyone else.
-const eligible = computed(() => people.value.filter((member) => member.kind === "user" && !member.workspace_id));
-const nameOf = (id: string) => eligible.value.find((member) => member.identity_id === id)?.display_name ?? id;
+// Only people with an org-wide role can approve; the server rejects anyone else.
+const eligible = computed(() => people.value.filter((user) => user.kind === "user" && !user.workspace_id));
+const nameOf = (id: string) => eligible.value.find((user) => user.identity_id === id)?.display_name ?? id;
 
 const dirty = computed(() => saved.value !== null && JSON.stringify(draft.value) !== JSON.stringify(toDraft(saved.value)));
 
@@ -72,8 +72,11 @@ async function load(): Promise<void> {
   try {
     await orgStore.loadOrg();
     if (!org.value) return;
-    const [settings, members] = await Promise.all([api.orgSettings(), api.orgMembers<{ members: Member[] }>(org.value.id)]);
-    people.value = members.members;
+    const [settings, response] = await Promise.all([
+      api.orgSettings(),
+      api.orgUsers<{ users: User[] | null; members?: User[] | null }>(org.value.id),
+    ]);
+    people.value = response.users ?? response.members ?? [];
     saved.value = settings;
     draft.value = toDraft(settings);
   } catch (cause) {
@@ -85,7 +88,7 @@ async function load(): Promise<void> {
 // selection plus the people not used by other steps.
 function choices(account: string) {
   const taken = new Set(draft.value?.escalation.map((step) => step.account));
-  return eligible.value.filter((member) => member.identity_id === account || !taken.has(member.identity_id));
+  return eligible.value.filter((user) => user.identity_id === account || !taken.has(user.identity_id));
 }
 
 const canAdd = computed(() => draft.value !== null && choices("").length > 0);
@@ -150,8 +153,8 @@ onMounted(load);
             </SelectTrigger>
             <SelectContent>
               <SelectItem :value="NONE">None</SelectItem>
-              <SelectItem v-for="member in eligible" :key="member.identity_id" :value="member.identity_id">
-                {{ member.display_name }}
+              <SelectItem v-for="user in eligible" :key="user.identity_id" :value="user.identity_id">
+                {{ user.display_name }}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -242,8 +245,8 @@ onMounted(load);
                 <SelectValue>{{ nameOf(step.account) }}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem v-for="member in choices(step.account)" :key="member.identity_id" :value="member.identity_id">
-                  {{ member.display_name }}
+                <SelectItem v-for="user in choices(step.account)" :key="user.identity_id" :value="user.identity_id">
+                  {{ user.display_name }}
                 </SelectItem>
               </SelectContent>
             </Select>

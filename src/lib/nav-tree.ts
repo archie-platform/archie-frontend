@@ -105,7 +105,7 @@ export function pathIsOrUnder(path: string, navPath: string): boolean {
  * detail of an entry (its meta says nav: false and names the entry), that
  * entry. A page that lives inside a section without being its index is not the
  * section's link, so no link claims to be the current page: /org/members is
- * Members, and never also Overview.
+ * Users, and never also Overview.
  */
 export function pageNavPath(path: string, paths: string[], detailOf = ""): string {
   if (paths.includes(path)) return path;
@@ -114,7 +114,7 @@ export function pageNavPath(path: string, paths: string[], detailOf = ""): strin
 
 /**
  * currentNavPath is the one entry a strip marks as the page itself: /org/members
- * is Members, not also the Overview above it, so only one link claims
+ * is Users, not also the Overview above it, so only one link claims
  * aria-current. An address with no entry of its own keeps its deepest section
  * current.
  */
