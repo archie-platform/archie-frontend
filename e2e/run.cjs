@@ -302,8 +302,8 @@ function mockedApiResponse(pathname, origin) {
   if (pathname.startsWith('/api/policies/')) {
     return { status: 200, body: { kind: pathname.split('/').pop() || 'basic', body: '', version: 1 } };
   }
-  if (pathname === '/api/bundles/export') {
-    return { status: 200, body: { bundle_yaml: '' } };
+  if (pathname === '/api/update-sets/export') {
+    return { status: 200, body: { update_set_yaml: '', digest: '', exported_at: '', schema_version: '' } };
   }
   if (
     pathname === '/api/runs' ||

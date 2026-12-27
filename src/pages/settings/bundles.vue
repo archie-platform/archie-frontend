@@ -5,8 +5,8 @@ definePage({
   meta: {
     navPath: "/settings",
     settings: true,
-    label: "Promotion bundles",
-    description: "Export, diff and apply immutable environment bundles.",
+    label: "Update sets",
+    description: "Export, diff and apply immutable update sets.",
     section: "settings",
   },
 });
@@ -38,24 +38,24 @@ import { errors } from "@/copy/errors";
 import {
   api,
   describeError,
-  type BundleApplyReply,
-  type BundleDiffReply,
-  type BundleExportReply,
+  type UpdateSetApplyReply,
+  type UpdateSetDiffReply,
+  type UpdateSetExportReply,
 } from "@/lib/api";
 
-const exported = ref<BundleExportReply | null>(null);
+const exported = ref<UpdateSetExportReply | null>(null);
 const exportBusy = ref(false);
 const exportError = ref("");
 
-const bundleYaml = ref("");
+const updateSetYaml = ref("");
 const bindingsYaml = ref("");
 const expectDigest = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
 
 const actionBusy = ref(false);
 const actionError = ref("");
-const diffResult = ref<BundleDiffReply | null>(null);
-const applyResult = ref<BundleApplyReply | null>(null);
+const diffResult = ref<UpdateSetDiffReply | null>(null);
+const applyResult = ref<UpdateSetApplyReply | null>(null);
 const confirmOpen = ref(false);
 
 let exportAttempt = 0;
@@ -66,7 +66,7 @@ async function loadExport(): Promise<void> {
   exportBusy.value = true;
   exportError.value = "";
   try {
-    const reply = await api.exportBundle();
+    const reply = await api.exportUpdateSet();
     if (seq !== exportAttempt) return;
     exported.value = reply;
   } catch (cause) {
@@ -90,13 +90,15 @@ const exportRows = computed(() => {
   ];
 });
 
+const exportYaml = computed(() => exported.value?.update_set_yaml ?? exported.value?.bundle_yaml ?? "");
+
 function downloadExport(): void {
   if (!exported.value) return;
-  const blob = new Blob([exported.value.bundle_yaml], { type: "application/yaml;charset=utf-8" });
+  const blob = new Blob([exportYaml.value], { type: "application/yaml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `archie-bundle-${exported.value.digest.slice(0, 12)}.yaml`;
+  link.download = `archie-update-set-${exported.value.digest.slice(0, 12)}.yaml`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -105,7 +107,7 @@ async function onFileChange(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  bundleYaml.value = await file.text();
+  updateSetYaml.value = await file.text();
   diffResult.value = null;
   applyResult.value = null;
   actionError.value = "";
@@ -119,7 +121,7 @@ async function runDiff(): Promise<void> {
   diffResult.value = null;
   applyResult.value = null;
   try {
-    const reply = await api.diffBundle({ bundle_yaml: bundleYaml.value });
+    const reply = await api.diffUpdateSet({ update_set_yaml: updateSetYaml.value });
     if (seq !== actionAttempt) return;
     diffResult.value = reply;
   } catch (cause) {
@@ -137,8 +139,8 @@ async function runApply(dryRun: boolean): Promise<void> {
   diffResult.value = null;
   applyResult.value = null;
   try {
-    const reply = await api.applyBundle({
-      bundle_yaml: bundleYaml.value,
+    const reply = await api.applyUpdateSet({
+      update_set_yaml: updateSetYaml.value,
       bindings_yaml: bindingsYaml.value.trim() ? bindingsYaml.value : undefined,
       dry_run: dryRun,
       expect_digest: expectDigest.value.trim() || undefined,
@@ -182,9 +184,9 @@ const resultRows = computed(() => {
 
 <template>
   <div>
-    <PageHeader title="Promotion bundles" />
+    <PageHeader title="Update sets" />
 
-    <Section title="Current bundle">
+    <Section title="Current update set">
       <template #action>
         <div class="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" :disabled="exportBusy" @click="loadExport">
@@ -197,7 +199,7 @@ const resultRows = computed(() => {
       </template>
 
       <ReadError v-if="exportError" :message="exportError" retry-label="Retry" @retry="loadExport" />
-      <div v-else-if="exportBusy && !exported" role="status" aria-label="Exporting bundle" class="space-y-2 py-2">
+      <div v-else-if="exportBusy && !exported" role="status" aria-label="Exporting update set" class="space-y-2 py-2">
         <Skeleton class="h-6 w-1/2" />
         <Skeleton class="h-40 w-full" />
       </div>
@@ -208,14 +210,14 @@ const resultRows = computed(() => {
             <span v-else>{{ row.value }}</span>
           </template>
         </MetadataList>
-        <CodeView :code="exported.bundle_yaml" lang="yaml" class="mt-4" />
+        <CodeView :code="exportYaml" lang="yaml" class="mt-4" />
       </template>
     </Section>
 
-    <Section title="Promote bundle">
+    <Section title="Apply update set">
       <SettingRow
-        label="Bundle YAML"
-        for="bundle-yaml"
+        label="Update set YAML"
+        for="update-set-yaml"
       >
         <div class="space-y-2">
           <div class="flex items-center gap-2">
@@ -231,8 +233,8 @@ const resultRows = computed(() => {
             </Button>
           </div>
           <Textarea
-            id="bundle-yaml"
-            v-model="bundleYaml"
+            id="update-set-yaml"
+            v-model="updateSetYaml"
             rows="10"
             class="font-mono"
             placeholder="schema_version: v1"
@@ -257,15 +259,15 @@ const resultRows = computed(() => {
       <SettingRow
         label="Expected digest (optional)"
         for="expect-digest"
-        hint="Rejects apply if the parsed bundle digest does not match."
+        hint="Rejects apply if the parsed update set digest does not match."
       >
         <Input id="expect-digest" v-model="expectDigest" class="max-w-xl font-mono" placeholder="sha256 digest" />
       </SettingRow>
 
       <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-        <Button type="button" variant="outline" :disabled="actionBusy || !bundleYaml.trim()" @click="runDiff">Diff</Button>
-        <Button type="button" variant="outline" :disabled="actionBusy || !bundleYaml.trim()" @click="runApply(true)">Dry run</Button>
-        <Button type="button" :disabled="actionBusy || !bundleYaml.trim()" @click="confirmOpen = true">Apply bundle</Button>
+        <Button type="button" variant="outline" :disabled="actionBusy || !updateSetYaml.trim()" @click="runDiff">Diff</Button>
+        <Button type="button" variant="outline" :disabled="actionBusy || !updateSetYaml.trim()" @click="runApply(true)">Dry run</Button>
+        <Button type="button" :disabled="actionBusy || !updateSetYaml.trim()" @click="confirmOpen = true">Apply update set</Button>
       </div>
 
       <ActionError v-if="actionError" :message="actionError" class="mt-3 text-caption text-danger" />
@@ -282,7 +284,7 @@ const resultRows = computed(() => {
     <Dialog v-model:open="confirmOpen">
       <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Apply promotion bundle?</DialogTitle>
+          <DialogTitle>Apply update set?</DialogTitle>
           <DialogDescription>
             This updates workflows, non-shipped access policies, judgement rules and action type metadata in this environment.
           </DialogDescription>

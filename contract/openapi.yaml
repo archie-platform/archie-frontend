@@ -314,13 +314,39 @@ components:
         - target_kind
         - environment
       type: object
-    ArchieBundleApplyReply:
+    ArchiePackageVersionChange:
+      additionalProperties: false
+      properties:
+        from:
+          type: string
+        name:
+          type: string
+        op:
+          type: string
+        to:
+          type: string
+      required:
+        - op
+        - name
+      type: object
+    ArchieRuleChange:
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+        op:
+          type: string
+      required:
+        - op
+        - kind
+      type: object
+    ArchieUpdateSetApplyReply:
       additionalProperties: false
       properties:
         applied:
           type: boolean
         diff:
-          $ref: "#/components/schemas/ArchieBundleDiff"
+          $ref: "#/components/schemas/ArchieUpdateSetDiff"
         digest:
           type: string
         dry_run:
@@ -339,7 +365,7 @@ components:
         - formatted
         - diff
       type: object
-    ArchieBundleDiff:
+    ArchieUpdateSetDiff:
       additionalProperties: false
       properties:
         access_policies:
@@ -373,11 +399,11 @@ components:
             - array
             - "null"
       type: object
-    ArchieBundleDiffReply:
+    ArchieUpdateSetDiffReply:
       additionalProperties: false
       properties:
         diff:
-          $ref: "#/components/schemas/ArchieBundleDiff"
+          $ref: "#/components/schemas/ArchieUpdateSetDiff"
         digest:
           type: string
         empty:
@@ -390,10 +416,12 @@ components:
         - formatted
         - diff
       type: object
-    ArchieBundleExportReply:
+    ArchieUpdateSetExportReply:
       additionalProperties: false
       properties:
         bundle_yaml:
+          deprecated: true
+          description: Deprecated alias for update_set_yaml
           type: string
         digest:
           type: string
@@ -402,37 +430,14 @@ components:
           type: string
         schema_version:
           type: string
+        update_set_yaml:
+          description: Portable update set YAML
+          type: string
       required:
         - schema_version
         - exported_at
         - digest
-        - bundle_yaml
-      type: object
-    ArchiePackageVersionChange:
-      additionalProperties: false
-      properties:
-        from:
-          type: string
-        name:
-          type: string
-        op:
-          type: string
-        to:
-          type: string
-      required:
-        - op
-        - name
-      type: object
-    ArchieRuleChange:
-      additionalProperties: false
-      properties:
-        kind:
-          type: string
-        op:
-          type: string
-      required:
-        - op
-        - kind
+        - update_set_yaml
       type: object
     ArchieWorkflowChange:
       additionalProperties: false
@@ -594,33 +599,6 @@ components:
             - "null"
       required:
         - public_url
-      type: object
-    BundleApplyInputBody:
-      additionalProperties: false
-      properties:
-        bindings_yaml:
-          description: Optional stage-local bindings YAML
-          type: string
-        bundle_yaml:
-          description: Portable promotion bundle YAML
-          type: string
-        dry_run:
-          description: Validate and compute diff without mutating state
-          type: boolean
-        expect_digest:
-          description: Expected canonical bundle SHA-256 digest
-          type: string
-      required:
-        - bundle_yaml
-      type: object
-    BundleDiffInputBody:
-      additionalProperties: false
-      properties:
-        bundle_yaml:
-          description: Portable promotion bundle YAML
-          type: string
-      required:
-        - bundle_yaml
       type: object
     CaptureInputBody:
       additionalProperties: false
@@ -950,6 +928,12 @@ components:
         events:
           items:
             $ref: "#/components/schemas/ConnectorsCapability"
+          type:
+            - array
+            - "null"
+        key_fields:
+          items:
+            type: string
           type:
             - array
             - "null"
@@ -1481,6 +1465,9 @@ components:
             - "null"
         enabled:
           type: boolean
+        name:
+          description: What a binding calls the installation. On create, defaults to the package's name; on update, omit to keep the current name
+          type: string
         runner_label:
           description: The label of the remote runners that run this installation's judged actions. Empty runs them in the archie process
           type: string
@@ -1913,7 +1900,7 @@ components:
         enabled:
           type: boolean
         name:
-          description: "What a binding calls the installation. Default: the package's name"
+          description: What a binding calls the installation. On create, defaults to the package's name; on update, omit to keep the current name
           type: string
         package:
           description: The accepted package to install
@@ -3237,6 +3224,48 @@ components:
             type: string
           type: object
       type: object
+    GovernanceAccessVocabularyBody:
+      additionalProperties: false
+      properties:
+        policies:
+          items:
+            $ref: "#/components/schemas/GovernancePolicyTerm"
+          type:
+            - array
+            - "null"
+        roles:
+          items:
+            $ref: "#/components/schemas/GovernanceRoleTerm"
+          type:
+            - array
+            - "null"
+      required:
+        - policies
+        - roles
+      type: object
+    GovernanceAgentAssignmentBody:
+      additionalProperties: false
+      properties:
+        agent:
+          $ref: "#/components/schemas/GovernanceIdentity"
+        assigned:
+          type: boolean
+      required:
+        - assigned
+        - agent
+      type: object
+    GovernanceAgentsBody:
+      additionalProperties: false
+      properties:
+        agents:
+          items:
+            $ref: "#/components/schemas/GovernanceIdentity"
+          type:
+            - array
+            - "null"
+      required:
+        - agents
+      type: object
     GovernanceAuthStatusBody:
       additionalProperties: false
       properties:
@@ -3415,14 +3444,16 @@ components:
         kind:
           type: string
         level:
+          description: "The deciding level: the deepest level whose policies allowed the request, or for a denial the level that refused it. Each decider in policies also carries the level that evaluated it"
           type: string
         org:
           type: string
         outcome:
           type: string
         policies:
+          description: The policies that decided the request, each with the level that evaluated it. A permit lists every policy that granted at any level; a denial lists the refusing policy, or every policy at the refusing level when none matched
           items:
-            type: string
+            $ref: "#/components/schemas/GovernancePolicyDecider"
           type:
             - array
             - "null"
@@ -3557,6 +3588,42 @@ components:
         - id
         - kind
         - display_name
+      type: object
+    GovernanceMemberDetail:
+      additionalProperties: false
+      properties:
+        display_name:
+          type: string
+        identity_id:
+          type: string
+        joined_at:
+          format: date-time
+          type: string
+        kind:
+          type: string
+        last_sign_in:
+          format: date-time
+          type: string
+        role:
+          type: string
+        security_admin:
+          type: boolean
+        status:
+          type: string
+        workspaces:
+          items:
+            $ref: "#/components/schemas/GovernanceWorkspaceMembership"
+          type:
+            - array
+            - "null"
+      required:
+        - identity_id
+        - kind
+        - display_name
+        - workspaces
+        - status
+        - security_admin
+        - joined_at
       type: object
     GovernanceMemberSecurityAdminBody:
       additionalProperties: false
@@ -3926,7 +3993,7 @@ components:
             - array
             - "null"
         shipped:
-          description: IDs of the org policies Archie ships. They can be edited but not deleted, and a reset restores them
+          description: IDs of the policies Archie ships. They can be edited but not deleted, and a reset restores them
           items:
             type: string
           type:
@@ -3957,6 +4024,44 @@ components:
         - id
         - level
         - text
+      type: object
+    GovernancePolicyDecider:
+      additionalProperties: false
+      properties:
+        id:
+          description: The policy ID, which the access vocabulary describes
+          type: string
+        level:
+          description: "The level whose policy set evaluated this policy: instance, org, workspace or object"
+          type: string
+      required:
+        - id
+        - level
+      type: object
+    GovernancePolicyTerm:
+      additionalProperties: false
+      properties:
+        description:
+          description: What the policy grants or refuses
+          type: string
+        id:
+          description: The policy ID a decision lists
+          type: string
+        label:
+          description: A short name for the policy
+          type: string
+        level:
+          description: "The level the policy applies at: instance, org, workspace or object"
+          type: string
+        shipped:
+          description: "Whether Archie provides the policy: shipped and restored on reset, or enforced structurally"
+          type: boolean
+      required:
+        - id
+        - label
+        - description
+        - level
+        - shipped
       type: object
     GovernancePolicyVersionBody:
       additionalProperties: false
@@ -4023,6 +4128,23 @@ components:
         - display_name
         - password
       type: object
+    GovernanceRoleTerm:
+      additionalProperties: false
+      properties:
+        description:
+          description: What the role grants
+          type: string
+        id:
+          description: The role identifier a membership carries
+          type: string
+        label:
+          description: A short name for the role
+          type: string
+      required:
+        - id
+        - label
+        - description
+      type: object
     GovernanceSecurityAdminState:
       additionalProperties: false
       properties:
@@ -4052,6 +4174,27 @@ components:
         approval_deadline:
           type: string
         attempts_per_run:
+          format: int64
+          type: integer
+        chat_org_tokens_per_day:
+          format: int64
+          type: integer
+        chat_org_tool_calls_per_hour:
+          format: int64
+          type: integer
+        chat_org_turns_per_hour:
+          format: int64
+          type: integer
+        chat_person_tokens_per_day:
+          format: int64
+          type: integer
+        chat_person_tool_calls_per_hour:
+          format: int64
+          type: integer
+        chat_person_turns_per_hour:
+          format: int64
+          type: integer
+        chat_turn_tokens:
           format: int64
           type: integer
         default_owner:
@@ -4188,6 +4331,23 @@ components:
           $ref: "#/components/schemas/GovernanceWorkspace"
       required:
         - workspace
+      type: object
+    GovernanceWorkspaceMembership:
+      additionalProperties: false
+      properties:
+        joined_at:
+          format: date-time
+          type: string
+        role:
+          type: string
+        workspace_id:
+          type: string
+        workspace_name:
+          type: string
+      required:
+        - workspace_id
+        - role
+        - joined_at
       type: object
     GovernanceWorkspacesBody:
       additionalProperties: false
@@ -4721,6 +4881,8 @@ components:
           type: boolean
         error:
           type: string
+        id:
+          type: string
         installation_id:
           type: string
         latest:
@@ -4748,6 +4910,7 @@ components:
         version:
           type: string
       required:
+        - id
         - name
         - advisory
         - enabled
@@ -6335,6 +6498,12 @@ components:
           type:
             - array
             - "null"
+        repo:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
         sandbox:
           type: boolean
         workflows:
@@ -7074,6 +7243,37 @@ components:
       required:
         - policy
       type: object
+    UpdateSetApplyInputBody:
+      additionalProperties: false
+      properties:
+        bindings_yaml:
+          description: Optional stage-local bindings YAML
+          type: string
+        bundle_yaml:
+          deprecated: true
+          description: Deprecated alias for update_set_yaml
+          type: string
+        dry_run:
+          description: Validate and compute diff without mutating state
+          type: boolean
+        expect_digest:
+          description: Expected canonical update set SHA-256 digest
+          type: string
+        update_set_yaml:
+          description: Portable update set YAML
+          type: string
+      type: object
+    UpdateSetDiffInputBody:
+      additionalProperties: false
+      properties:
+        bundle_yaml:
+          deprecated: true
+          description: Deprecated alias for update_set_yaml
+          type: string
+        update_set_yaml:
+          description: Portable update set YAML
+          type: string
+      type: object
     Usage:
       additionalProperties: false
       properties:
@@ -7261,6 +7461,25 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Create or replace an access policy
+      tags:
+        - Access
+  /api/access/vocabulary:
+    get:
+      operationId: list-access-vocabulary
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GovernanceAccessVocabularyBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List the policies and roles an access decision names, with their labels and descriptions
       tags:
         - Access
   /api/account/channels:
@@ -7542,12 +7761,12 @@ paths:
     get:
       operationId: list-action-types
       parameters:
-        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
           explode: false
           in: query
           name: sys_query
           schema:
-            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
             type: string
       responses:
         "200":
@@ -8445,19 +8664,20 @@ paths:
         - Accounts
   /api/bundles/apply:
     post:
+      deprecated: true
       operationId: apply-bundle
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BundleApplyInputBody"
+              $ref: "#/components/schemas/UpdateSetApplyInputBody"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ArchieBundleApplyReply"
+                $ref: "#/components/schemas/ArchieUpdateSetApplyReply"
           description: OK
         default:
           content:
@@ -8465,24 +8685,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Apply a promotion bundle atomically
+      summary: Apply an update set atomically (deprecated; use POST /api/update-sets/apply)
       tags:
-        - Bundles
+        - Update sets
   /api/bundles/diff:
     post:
+      deprecated: true
       operationId: diff-bundle
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/BundleDiffInputBody"
+              $ref: "#/components/schemas/UpdateSetDiffInputBody"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ArchieBundleDiffReply"
+                $ref: "#/components/schemas/ArchieUpdateSetDiffReply"
           description: OK
         default:
           content:
@@ -8490,18 +8711,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Diff a promotion bundle against the active stage
+      summary: Diff an update set against the active stage (deprecated; use POST /api/update-sets/diff)
       tags:
-        - Bundles
+        - Update sets
   /api/bundles/export:
     get:
+      deprecated: true
       operationId: export-bundle
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ArchieBundleExportReply"
+                $ref: "#/components/schemas/ArchieUpdateSetExportReply"
           description: OK
         default:
           content:
@@ -8509,9 +8731,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Export a deterministic promotion bundle
+      summary: Export a deterministic update set (deprecated; use GET /api/update-sets/export)
       tags:
-        - Bundles
+        - Update sets
   /api/capabilities:
     get:
       operationId: get-capabilities
@@ -9025,6 +9247,33 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List each guard with its last recorded judgement
+      tags:
+        - Controls
+  /api/controls/guards/{id}:
+    get:
+      operationId: get-guard-control
+      parameters:
+        - description: The guard's stable id, or its name as a deprecated alias
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The guard's stable id, or its name as a deprecated alias
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JudgementGuardControl"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get one guard with its last recorded judgement
       tags:
         - Controls
   /api/credential-kinds:
@@ -9623,14 +9872,16 @@ paths:
       summary: List the guards the caller can use
       tags:
         - Guards
-  /api/guards/{name}:
+  /api/guards/{id}:
     delete:
       operationId: remove-guard
       parameters:
-        - in: path
-          name: name
+        - description: The guard's stable id, or its name as a deprecated alias
+          in: path
+          name: id
           required: true
           schema:
+            description: The guard's stable id, or its name as a deprecated alias
             type: string
       responses:
         "200":
@@ -10267,6 +10518,96 @@ paths:
       summary: Rename an organisation
       tags:
         - Organisations
+  /api/orgs/{id}/agents:
+    get:
+      operationId: list-org-agents
+      parameters:
+        - description: Organisation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Organisation ID
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GovernanceAgentsBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List agent identities assigned to an organisation
+      tags:
+        - Access
+  /api/orgs/{id}/agents/{identity}:
+    delete:
+      operationId: remove-org-agent
+      parameters:
+        - description: Organisation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Organisation ID
+            type: string
+        - description: Identity ID of the member
+          in: path
+          name: identity
+          required: true
+          schema:
+            description: Identity ID of the member
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove an agent identity from an organisation
+      tags:
+        - Access
+    put:
+      operationId: assign-org-agent
+      parameters:
+        - description: Organisation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Organisation ID
+            type: string
+        - description: Identity ID of the member
+          in: path
+          name: identity
+          required: true
+          schema:
+            description: Identity ID of the member
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GovernanceAgentAssignmentBody"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Assign an agent identity to an organisation
+      tags:
+        - Access
   /api/orgs/{id}/history:
     get:
       operationId: list-org-events
@@ -10424,6 +10765,39 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Remove a membership
+      tags:
+        - Access
+    get:
+      operationId: get-org-member
+      parameters:
+        - description: Organisation ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Organisation ID
+            type: string
+        - description: Identity ID of the member
+          in: path
+          name: identity
+          required: true
+          schema:
+            description: Identity ID of the member
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GovernanceMemberDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get one member's detail in an organisation
       tags:
         - Access
     put:
@@ -11071,12 +11445,12 @@ paths:
               - superseded
               - withdrawn
             type: string
-        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
           explode: false
           in: query
           name: sys_query
           schema:
-            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
             type: string
       responses:
         "200":
@@ -11552,12 +11926,12 @@ paths:
             description: Only runs created at or before this time, as RFC 3339
             format: date-time
             type: string
-        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
           explode: false
           in: query
           name: sys_query
           schema:
-            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
             type: string
       responses:
         "200":
@@ -13496,6 +13870,75 @@ paths:
       summary: Publish a new trigger version reverted from an earlier version
       tags:
         - Events
+  /api/update-sets/apply:
+    post:
+      operationId: apply-update-set
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSetApplyInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchieUpdateSetApplyReply"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Apply an update set atomically
+      tags:
+        - Update sets
+  /api/update-sets/diff:
+    post:
+      operationId: diff-update-set
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSetDiffInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchieUpdateSetDiffReply"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Diff an update set against the active stage
+      tags:
+        - Update sets
+  /api/update-sets/export:
+    get:
+      operationId: export-update-set
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchieUpdateSetExportReply"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Export a deterministic update set
+      tags:
+        - Update sets
   /api/workflow-drafts:
     get:
       operationId: list-workflow-drafts
@@ -13583,12 +14026,12 @@ paths:
     get:
       operationId: list-workflows
       parameters:
-        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+        - description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
           explode: false
           in: query
           name: sys_query
           schema:
-            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns"
+            description: "Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext"
             type: string
         - description: How many workflows to return
           explode: false

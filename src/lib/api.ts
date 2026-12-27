@@ -658,15 +658,15 @@ export const api = {
     request<AuditEventsResponse>("/api/audit/events" + qs(params)),
   auditExportUrl: (params: QueryParams = {}) =>
     "/api/audit/events/export" + qs(params),
-  exportBundle: () => request<BundleExportReply>("/api/bundles/export"),
-  diffBundle: (body: { bundle_yaml: string }) =>
-    request<BundleDiffReply>("/api/bundles/diff", { method: "POST", body }),
-  applyBundle: (body: {
-    bundle_yaml: string;
+  exportUpdateSet: () => request<UpdateSetExportReply>("/api/update-sets/export"),
+  diffUpdateSet: (body: { update_set_yaml: string }) =>
+    request<UpdateSetDiffReply>("/api/update-sets/diff", { method: "POST", body }),
+  applyUpdateSet: (body: {
+    update_set_yaml: string;
     bindings_yaml?: string;
     dry_run?: boolean;
     expect_digest?: string;
-  }) => request<BundleApplyReply>("/api/bundles/apply", { method: "POST", body }),
+  }) => request<UpdateSetApplyReply>("/api/update-sets/apply", { method: "POST", body }),
 };
 
 /** One note, in one memory class. A note is readable only in its scope: a
@@ -892,11 +892,11 @@ export interface AuditEventsResponse {
   more: boolean;
 }
 
-export type BundleExportReply = components["schemas"]["ArchieBundleExportReply"];
+export type UpdateSetExportReply = components["schemas"]["ArchieUpdateSetExportReply"];
 
-export type BundleDiffReply = components["schemas"]["ArchieBundleDiffReply"];
+export type UpdateSetDiffReply = components["schemas"]["ArchieUpdateSetDiffReply"];
 
-export type BundleApplyReply = components["schemas"]["ArchieBundleApplyReply"];
+export type UpdateSetApplyReply = components["schemas"]["ArchieUpdateSetApplyReply"];
 
 interface Decision {
   id: string;

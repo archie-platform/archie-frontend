@@ -146,8 +146,8 @@
   },
   {
     "path": "/settings/bundles",
-    "label": "Promotion bundles",
-    "description": "Export, diff and apply immutable environment bundles."
+    "label": "Update sets",
+    "description": "Export, diff and apply immutable update sets."
   },
   {
     "path": "/settings/credentials",

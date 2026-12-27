@@ -169,7 +169,7 @@ function detailRows(row: AuditEvent): { label: string; value: string; mono?: boo
               <SelectItem v-for="action in actionChoices" :key="action" :value="action">{{ action }}</SelectItem>
             </SelectContent>
           </Select>
-          <Input v-else id="audit-action" v-model="store.filters.action" placeholder="login, bundle.apply…" />
+          <Input v-else id="audit-action" v-model="store.filters.action" placeholder="login, update_set.apply…" />
         </div>
         <div>
           <label for="audit-actor" class="mb-1 block text-caption text-fg-muted">Actor</label>

@@ -40,6 +40,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/access/vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the policies and roles an access decision names, with their labels and descriptions */
+        get: operations["list-access-vocabulary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/channels": {
         parameters: {
             query?: never;
@@ -646,7 +663,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Apply a promotion bundle atomically */
+        /**
+         * Apply an update set atomically (deprecated; use POST /api/update-sets/apply)
+         * @deprecated
+         */
         post: operations["apply-bundle"];
         delete?: never;
         options?: never;
@@ -663,7 +683,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Diff a promotion bundle against the active stage */
+        /**
+         * Diff an update set against the active stage (deprecated; use POST /api/update-sets/diff)
+         * @deprecated
+         */
         post: operations["diff-bundle"];
         delete?: never;
         options?: never;
@@ -678,7 +701,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Export a deterministic promotion bundle */
+        /**
+         * Export a deterministic update set (deprecated; use GET /api/update-sets/export)
+         * @deprecated
+         */
         get: operations["export-bundle"];
         put?: never;
         post?: never;
@@ -972,6 +998,23 @@ export interface paths {
         };
         /** List each guard with its last recorded judgement */
         get: operations["list-guard-controls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controls/guards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one guard with its last recorded judgement */
+        get: operations["get-guard-control"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1275,7 +1318,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/guards/{name}": {
+    "/api/guards/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1571,6 +1614,41 @@ export interface paths {
         patch: operations["rename-org"];
         trace?: never;
     };
+    "/api/orgs/{id}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List agent identities assigned to an organisation */
+        get: operations["list-org-agents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{id}/agents/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign an agent identity to an organisation */
+        put: operations["assign-org-agent"];
+        post?: never;
+        /** Remove an agent identity from an organisation */
+        delete: operations["remove-org-agent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{id}/history": {
         parameters: {
             query?: never;
@@ -1630,7 +1708,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get one member's detail in an organisation */
+        get: operations["get-org-member"];
         /** Give a member a role */
         put: operations["set-org-member"];
         post?: never;
@@ -3082,6 +3161,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/update-sets/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply an update set atomically */
+        post: operations["apply-update-set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/update-sets/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Diff an update set against the active stage */
+        post: operations["diff-update-set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/update-sets/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export a deterministic update set */
+        get: operations["export-update-set"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflow-drafts": {
         parameters: {
             query?: never;
@@ -3458,35 +3588,6 @@ export interface components {
             op: string;
             target_kind: string;
         };
-        ArchieBundleApplyReply: {
-            applied: boolean;
-            diff: components["schemas"]["ArchieBundleDiff"];
-            digest: string;
-            dry_run: boolean;
-            empty: boolean;
-            formatted: string;
-            restart_error?: string;
-        };
-        ArchieBundleDiff: {
-            access_policies?: components["schemas"]["ArchieAccessPolicyChange"][] | null;
-            action_types?: components["schemas"]["ArchieActionTypeChange"][] | null;
-            extensions?: components["schemas"]["ArchiePackageVersionChange"][] | null;
-            judgement_rules?: components["schemas"]["ArchieRuleChange"][] | null;
-            workflows?: components["schemas"]["ArchieWorkflowChange"][] | null;
-        };
-        ArchieBundleDiffReply: {
-            diff: components["schemas"]["ArchieBundleDiff"];
-            digest: string;
-            empty: boolean;
-            formatted: string;
-        };
-        ArchieBundleExportReply: {
-            bundle_yaml: string;
-            digest: string;
-            /** Format: date-time */
-            exported_at: string;
-            schema_version: string;
-        };
         ArchiePackageVersionChange: {
             from?: string;
             name: string;
@@ -3496,6 +3597,41 @@ export interface components {
         ArchieRuleChange: {
             kind: string;
             op: string;
+        };
+        ArchieUpdateSetApplyReply: {
+            applied: boolean;
+            diff: components["schemas"]["ArchieUpdateSetDiff"];
+            digest: string;
+            dry_run: boolean;
+            empty: boolean;
+            formatted: string;
+            restart_error?: string;
+        };
+        ArchieUpdateSetDiff: {
+            access_policies?: components["schemas"]["ArchieAccessPolicyChange"][] | null;
+            action_types?: components["schemas"]["ArchieActionTypeChange"][] | null;
+            extensions?: components["schemas"]["ArchiePackageVersionChange"][] | null;
+            judgement_rules?: components["schemas"]["ArchieRuleChange"][] | null;
+            workflows?: components["schemas"]["ArchieWorkflowChange"][] | null;
+        };
+        ArchieUpdateSetDiffReply: {
+            diff: components["schemas"]["ArchieUpdateSetDiff"];
+            digest: string;
+            empty: boolean;
+            formatted: string;
+        };
+        ArchieUpdateSetExportReply: {
+            /**
+             * @deprecated
+             * @description Deprecated alias for update_set_yaml
+             */
+            bundle_yaml?: string;
+            digest: string;
+            /** Format: date-time */
+            exported_at: string;
+            schema_version: string;
+            /** @description Portable update set YAML */
+            update_set_yaml: string;
         };
         ArchieWorkflowChange: {
             details?: string[] | null;
@@ -3559,20 +3695,6 @@ export interface components {
             session_max_lifetime_s?: number;
             sso_only?: boolean;
             trusted_proxies?: string[] | null;
-        };
-        BundleApplyInputBody: {
-            /** @description Optional stage-local bindings YAML */
-            bindings_yaml?: string;
-            /** @description Portable promotion bundle YAML */
-            bundle_yaml: string;
-            /** @description Validate and compute diff without mutating state */
-            dry_run?: boolean;
-            /** @description Expected canonical bundle SHA-256 digest */
-            expect_digest?: string;
-        };
-        BundleDiffInputBody: {
-            /** @description Portable promotion bundle YAML */
-            bundle_yaml: string;
         };
         CaptureInputBody: {
             capture: boolean;
@@ -3681,6 +3803,7 @@ export interface components {
             actions: components["schemas"]["ConnectorsCapability"][] | null;
             deliveries: components["schemas"]["ConnectorsCapability"][] | null;
             events: components["schemas"]["ConnectorsCapability"][] | null;
+            key_fields?: string[] | null;
             links_accounts: boolean;
             listens: boolean;
             lookups: components["schemas"]["ConnectorsCapability"][] | null;
@@ -3863,6 +3986,8 @@ export interface components {
             /** @description Every host the extension may reach. An empty list grants no egress */
             egress?: string[] | null;
             enabled: boolean;
+            /** @description What a binding calls the installation. On create, defaults to the package's name; on update, omit to keep the current name */
+            name?: string;
             /** @description The label of the remote runners that run this installation's judged actions. Empty runs them in the archie process */
             runner_label?: string;
             settings?: {
@@ -4024,7 +4149,7 @@ export interface components {
             /** @description Every host the extension may reach. An empty list grants no egress */
             egress?: string[] | null;
             enabled: boolean;
-            /** @description What a binding calls the installation. Default: the package's name */
+            /** @description What a binding calls the installation. On create, defaults to the package's name; on update, omit to keep the current name */
             name?: string;
             /** @description The accepted package to install */
             package: string;
@@ -4653,6 +4778,17 @@ export interface components {
                 [key: string]: string;
             };
         };
+        GovernanceAccessVocabularyBody: {
+            policies: components["schemas"]["GovernancePolicyTerm"][] | null;
+            roles: components["schemas"]["GovernanceRoleTerm"][] | null;
+        };
+        GovernanceAgentAssignmentBody: {
+            agent: components["schemas"]["GovernanceIdentity"];
+            assigned: boolean;
+        };
+        GovernanceAgentsBody: {
+            agents: components["schemas"]["GovernanceIdentity"][] | null;
+        };
         GovernanceAuthStatusBody: {
             instance: string;
             oidc: boolean;
@@ -4723,10 +4859,12 @@ export interface components {
             /** Format: int64 */
             count: number;
             kind: string;
+            /** @description The deciding level: the deepest level whose policies allowed the request, or for a denial the level that refused it. Each decider in policies also carries the level that evaluated it */
             level: string;
             org: string;
             outcome: string;
-            policies: string[] | null;
+            /** @description The policies that decided the request, each with the level that evaluated it. A permit lists every policy that granted at any level; a denial lists the refusing policy, or every policy at the refusing level when none matched */
+            policies: components["schemas"]["GovernancePolicyDecider"][] | null;
             principal: string;
             resource: string;
         };
@@ -4780,6 +4918,19 @@ export interface components {
             id: string;
             /** @description Identity kind */
             kind: string;
+        };
+        GovernanceMemberDetail: {
+            display_name: string;
+            identity_id: string;
+            /** Format: date-time */
+            joined_at: string;
+            kind: string;
+            /** Format: date-time */
+            last_sign_in?: string;
+            role?: string;
+            security_admin: boolean;
+            status: string;
+            workspaces: components["schemas"]["GovernanceWorkspaceMembership"][] | null;
         };
         GovernanceMemberSecurityAdminBody: {
             /** @description Whether the member now holds security administration */
@@ -4932,7 +5083,7 @@ export interface components {
         };
         GovernancePoliciesBody: {
             policies: components["schemas"]["GovernancePolicy"][] | null;
-            /** @description IDs of the org policies Archie ships. They can be edited but not deleted, and a reset restores them */
+            /** @description IDs of the policies Archie ships. They can be edited but not deleted, and a reset restores them */
             shipped: string[] | null;
         };
         GovernancePolicy: {
@@ -4943,6 +5094,24 @@ export interface components {
             org_id?: string;
             text: string;
             workspace_id?: string;
+        };
+        GovernancePolicyDecider: {
+            /** @description The policy ID, which the access vocabulary describes */
+            id: string;
+            /** @description The level whose policy set evaluated this policy: instance, org, workspace or object */
+            level: string;
+        };
+        GovernancePolicyTerm: {
+            /** @description What the policy grants or refuses */
+            description: string;
+            /** @description The policy ID a decision lists */
+            id: string;
+            /** @description A short name for the policy */
+            label: string;
+            /** @description The level the policy applies at: instance, org, workspace or object */
+            level: string;
+            /** @description Whether Archie provides the policy: shipped and restored on reset, or enforced structurally */
+            shipped: boolean;
         };
         GovernancePolicyVersionBody: {
             /**
@@ -4975,6 +5144,14 @@ export interface components {
             password: string;
             role?: string;
         };
+        GovernanceRoleTerm: {
+            /** @description What the role grants */
+            description: string;
+            /** @description The role identifier a membership carries */
+            id: string;
+            /** @description A short name for the role */
+            label: string;
+        };
         GovernanceSecurityAdminState: {
             /** @description Whether this session has activated it with a passkey assertion */
             active: boolean;
@@ -4994,6 +5171,20 @@ export interface components {
             approval_deadline: string;
             /** Format: int64 */
             attempts_per_run: number;
+            /** Format: int64 */
+            chat_org_tokens_per_day?: number;
+            /** Format: int64 */
+            chat_org_tool_calls_per_hour?: number;
+            /** Format: int64 */
+            chat_org_turns_per_hour?: number;
+            /** Format: int64 */
+            chat_person_tokens_per_day?: number;
+            /** Format: int64 */
+            chat_person_tool_calls_per_hour?: number;
+            /** Format: int64 */
+            chat_person_turns_per_hour?: number;
+            /** Format: int64 */
+            chat_turn_tokens?: number;
             default_owner: string;
             escalation: components["schemas"]["GovernanceStepRequest"][] | null;
             frozen: boolean;
@@ -5042,6 +5233,13 @@ export interface components {
         };
         GovernanceWorkspaceBody: {
             workspace: components["schemas"]["GovernanceWorkspace"];
+        };
+        GovernanceWorkspaceMembership: {
+            /** Format: date-time */
+            joined_at: string;
+            role: string;
+            workspace_id: string;
+            workspace_name?: string;
         };
         GovernanceWorkspacesBody: {
             workspaces: components["schemas"]["GovernanceWorkspace"][] | null;
@@ -5250,6 +5448,7 @@ export interface components {
             digest?: string;
             enabled: boolean;
             error?: string;
+            id: string;
             installation_id?: string;
             latest?: components["schemas"]["JudgementJudgeStanding"];
             name: string;
@@ -5926,6 +6125,7 @@ export interface components {
             memory?: boolean;
             proposals?: boolean;
             read_only_agents?: string[] | null;
+            repo?: string[] | null;
             sandbox?: boolean;
             workflows?: string[] | null;
         };
@@ -6245,6 +6445,30 @@ export interface components {
             /** @enum {string} */
             policy: "manual" | "auto";
         };
+        UpdateSetApplyInputBody: {
+            /** @description Optional stage-local bindings YAML */
+            bindings_yaml?: string;
+            /**
+             * @deprecated
+             * @description Deprecated alias for update_set_yaml
+             */
+            bundle_yaml?: string;
+            /** @description Validate and compute diff without mutating state */
+            dry_run?: boolean;
+            /** @description Expected canonical update set SHA-256 digest */
+            expect_digest?: string;
+            /** @description Portable update set YAML */
+            update_set_yaml?: string;
+        };
+        UpdateSetDiffInputBody: {
+            /**
+             * @deprecated
+             * @description Deprecated alias for update_set_yaml
+             */
+            bundle_yaml?: string;
+            /** @description Portable update set YAML */
+            update_set_yaml?: string;
+        };
         Usage: {
             /** Format: int64 */
             cache_creation_tokens?: number;
@@ -6393,6 +6617,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-access-vocabulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceAccessVocabularyBody"];
+                };
             };
             /** @description Error */
             default: {
@@ -6730,7 +6983,7 @@ export interface operations {
     "list-action-types": {
         parameters: {
             query?: {
-                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns */
+                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext */
                 sys_query?: string;
             };
             header?: never;
@@ -7636,7 +7889,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BundleApplyInputBody"];
+                "application/json": components["schemas"]["UpdateSetApplyInputBody"];
             };
         };
         responses: {
@@ -7646,7 +7899,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ArchieBundleApplyReply"];
+                    "application/json": components["schemas"]["ArchieUpdateSetApplyReply"];
                 };
             };
             /** @description Error */
@@ -7669,7 +7922,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BundleDiffInputBody"];
+                "application/json": components["schemas"]["UpdateSetDiffInputBody"];
             };
         };
         responses: {
@@ -7679,7 +7932,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ArchieBundleDiffReply"];
+                    "application/json": components["schemas"]["ArchieUpdateSetDiffReply"];
                 };
             };
             /** @description Error */
@@ -7708,7 +7961,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ArchieBundleExportReply"];
+                    "application/json": components["schemas"]["ArchieUpdateSetExportReply"];
                 };
             };
             /** @description Error */
@@ -8334,6 +8587,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HttpapiListGuardControl"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-guard-control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The guard's stable id, or its name as a deprecated alias */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JudgementGuardControl"];
                 };
             };
             /** @description Error */
@@ -9069,7 +9354,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                name: string;
+                /** @description The guard's stable id, or its name as a deprecated alias */
+                id: string;
             };
             cookie?: never;
         };
@@ -9841,6 +10127,104 @@ export interface operations {
             };
         };
     };
+    "list-org-agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceAgentsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "assign-org-agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the member */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceAgentAssignmentBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-org-agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the member */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-org-events": {
         parameters: {
             query?: {
@@ -9963,6 +10347,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GovernanceMembershipBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-org-member": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organisation ID */
+                id: string;
+                /** @description Identity ID of the member */
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceMemberDetail"];
                 };
             };
             /** @description Error */
@@ -10723,7 +11141,7 @@ export interface operations {
             query?: {
                 /** @description Only proposals in this state */
                 state?: "pending" | "approved" | "rejected" | "published" | "superseded" | "withdrawn";
-                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns */
+                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext */
                 sys_query?: string;
             };
             header?: never;
@@ -11253,7 +11671,7 @@ export interface operations {
                 since?: string;
                 /** @description Only runs created at or before this time, as RFC 3339 */
                 until?: string;
-                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns */
+                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext */
                 sys_query?: string;
             };
             header?: never;
@@ -13678,6 +14096,101 @@ export interface operations {
             };
         };
     };
+    "apply-update-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSetApplyInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchieUpdateSetApplyReply"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "diff-update-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSetDiffInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchieUpdateSetDiffReply"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "export-update-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchieUpdateSetExportReply"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-workflow-drafts": {
         parameters: {
             query?: {
@@ -13773,7 +14286,7 @@ export interface operations {
     "list-workflows": {
         parameters: {
             query?: {
-                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext; applied to the rows the limit returns */
+                /** @description Conditions every row must meet, joined by ^: field=value, field!=value or fieldLIKEtext */
                 sys_query?: string;
                 /** @description How many workflows to return */
                 limit?: number;
