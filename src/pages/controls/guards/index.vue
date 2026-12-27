@@ -41,7 +41,7 @@ const statuses = computed(() => new Map((data.value?.statuses ?? []).map((s) => 
 const statusOf = (g: Guard) => statuses.value.get(g.status) ?? { value: g.status, label: g.status, tone: "idle" };
 const statusKind = (g: Guard) => statusKindOf(statusOf(g).tone);
 
-const guardKey = (g: Guard) => g.installation_id || g.name;
+const guardKey = (g: Guard) => g.id;
 const guardPath = (g: Guard) => `/controls/guards/${encodeURIComponent(guardKey(g))}`;
 
 // The guard controls carry no override capabilities; the caller's own

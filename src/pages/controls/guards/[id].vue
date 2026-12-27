@@ -37,7 +37,7 @@ onMounted(() => void reload());
 
 const guard = computed(() => {
   const list = data.value?.items ?? [];
-  return list.find((j) => j.installation_id === id.value || j.name === id.value) ?? null;
+  return list.find((j) => j.id === id.value || j.installation_id === id.value || j.name === id.value) ?? null;
 });
 useDetailName(() => guard.value?.name);
 
