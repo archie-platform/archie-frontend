@@ -357,6 +357,9 @@ function mockedApiResponse(pathname, origin) {
     pathname === '/api/workflow-stats' ||
     pathname === '/api/extension-kinds' ||
     pathname === '/api/extensions' ||
+    pathname === '/api/connectors' ||
+    pathname === '/api/guards' ||
+    pathname === '/api/secret-engines' ||
     pathname === '/api/packages' ||
     pathname === '/api/credentials' ||
     pathname === '/api/credential-kinds' ||
@@ -387,6 +390,12 @@ function mockedApiResponse(pathname, origin) {
   }
   if (/^\/api\/action-types\/[^/]+$/.test(pathname)) {
     return { status: 404, body: { detail: 'Action type not found in mocked mode' } };
+  }
+  if (/^\/api\/triggers\/[^/]+\/draft$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Trigger draft not found in mocked mode' } };
+  }
+  if (/^\/api\/schedules\/[^/]+\/draft$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Schedule draft not found in mocked mode' } };
   }
   return { status: 200, body: {} };
 }
