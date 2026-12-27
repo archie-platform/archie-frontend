@@ -2622,24 +2622,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/settings/instructions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the organisation's standing instructions */
-        get: operations["get-instructions"];
-        /** Change the organisation's standing instructions */
-        put: operations["put-instructions"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/settings/model-classes": {
         parameters: {
             query?: never;
@@ -4884,17 +4866,6 @@ export interface components {
             updated_at: string;
             /** Format: int64 */
             version: number;
-        };
-        GovernanceInstructionsBody: {
-            /** @description Standing instructions given to every agent in the organisation */
-            text: string;
-            /**
-             * Format: date-time
-             * @description When the instructions were last changed
-             */
-            updated_at?: string;
-            /** @description The identity that last changed the instructions. Empty until someone does */
-            updated_by?: string;
         };
         GovernanceLinkStart: {
             /** Format: date-time */
@@ -12722,68 +12693,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-instructions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GovernanceInstructionsBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-instructions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GovernanceInstructionsBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GovernanceInstructionsBody"];
-                };
             };
             /** @description Error */
             default: {
