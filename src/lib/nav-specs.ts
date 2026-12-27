@@ -42,10 +42,6 @@ export const orgSpecs: NavSpec[] = [
         label: "People & access",
         paths: ["/org/members", "/org/approvals", "/org/workspaces", "/org/policies", "/org/decisions", "/org/audit"],
       },
-      {
-        label: "Agents",
-        paths: ["/org/instructions"],
-      },
     ],
   },
 ];

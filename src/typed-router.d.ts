@@ -180,7 +180,6 @@ declare module 'vue-router/auto-routes' {
       | 'org-approvals'
       | 'org-audit'
       | 'org-decisions'
-      | 'org-instructions'
       | 'org-members'
       | 'org-overview'
       | 'org-policies'
@@ -210,13 +209,6 @@ declare module 'vue-router/auto-routes' {
     'org-decisions': RouteRecordInfo<
       'org-decisions',
       '/org/decisions',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    'org-instructions': RouteRecordInfo<
-      'org-instructions',
-      '/org/instructions',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -542,7 +534,6 @@ declare module 'vue-router/auto-routes' {
         | 'org-approvals'
         | 'org-audit'
         | 'org-decisions'
-        | 'org-instructions'
         | 'org-members'
         | 'org-overview'
         | 'org-policies'
@@ -579,14 +570,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/org/decisions.vue': {
       routes:
         | 'org-decisions'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/org/instructions.vue': {
-      routes:
-        | 'org-instructions'
       views:
         | never
       pathParamNames:

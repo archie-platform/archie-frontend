@@ -299,9 +299,6 @@ function mockedApiResponse(pathname, origin) {
   if (pathname === '/api/settings') {
     return { status: 200, body: { approval_deadline: '', default_owner: '', escalation: [] } };
   }
-  if (pathname === '/api/settings/instructions') {
-    return { status: 200, body: { text: '' } };
-  }
   if (pathname.startsWith('/api/policies/')) {
     return { status: 200, body: { kind: pathname.split('/').pop() || 'basic', body: '', version: 1 } };
   }

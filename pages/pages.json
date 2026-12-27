@@ -67,7 +67,7 @@
   {
     "path": "/org",
     "label": "Org settings",
-    "description": "People, access, policies and agent instructions."
+    "description": "People, access and policies."
   },
   {
     "path": "/org/alerts",
@@ -98,11 +98,6 @@
     "path": "/org/decisions",
     "label": "Access decisions",
     "description": "Access requests the policy chain allowed or refused, newest first."
-  },
-  {
-    "path": "/org/instructions",
-    "label": "Instructions",
-    "description": "Standing instructions given to every agent in the organisation."
   },
   {
     "path": "/org/members",

@@ -19,13 +19,11 @@ async function scenario(t, path) {
     '/api/settings/model-providers': [provider],
     '/api/settings/model-classes': [{ class: 'openai' }],
     '/api/settings/model-policy': { workflow_aliases: null, chat_aliases: null },
-    '/api/settings/instructions': { text: 'Original instructions' },
   };
   const moduleWrites = {
     '/api/settings/agent-model': (body) => (saved['/api/settings/agent-models'].default = body),
     [`/api/settings/model-providers/${id}`]: (body) => Object.assign(provider, body),
     '/api/settings/model-policy': (body) => (saved['/api/settings/model-policy'] = body),
-    '/api/settings/instructions': (body) => (saved['/api/settings/instructions'] = { text: body.text.trim() }),
     '/api/settings/agent-model/test': (body) => ({ model: body.model, answer: 'Ready' }),
   };
   const writes = [];
@@ -107,34 +105,4 @@ test('Testing a model runs immediately without saving its draft', async (t) => {
   const dialog = await review(page);
   await dialog.getByText('After: try-this').waitFor();
   assert.deepEqual(writes, [['POST', '/api/settings/agent-model/test', { provider_id: id, model: 'try-this' }]]);
-});
-
-test('Instructions can be discarded or retried from the review', async (t) => {
-  const { page, writes, saved, failed, legacy } = await scenario(t, '/org/instructions');
-  const text = page.getByRole('textbox', { name: 'Instructions' });
-  await text.fill('Discard me');
-  let dialog = await review(page);
-  await dialog.getByText('Discard me', { exact: false }).waitFor();
-  await dialog.getByRole('button', { name: 'Discard all' }).click();
-  assert.equal(await text.inputValue(), 'Original instructions');
-  await text.fill('New instructions');
-  dialog = await review(page);
-  const path = '/api/settings/instructions';
-  assert.deepEqual(writes, [], 'discard and review do not write');
-  const confirm = dialog.getByRole('button', { name: 'Save', exact: true });
-  saved[path].text = 'Changed in another tab';
-  await confirm.click();
-  await dialog.getByText('Changed elsewhere. Latest values loaded.').waitFor();
-  await dialog.getByText('Changed in another tab').waitFor();
-  assert.deepEqual(writes, [], 'a newer value needs another review before it is overwritten');
-  failed.add(path);
-  await confirm.click();
-  await dialog.getByText('Save temporarily unavailable').waitFor();
-  const command = ['PUT', path, { text: 'New instructions' }];
-  assert.deepEqual(writes, [command]);
-  await confirm.click();
-  await dialog.waitFor({ state: 'hidden' });
-  assert.deepEqual(writes, [command, command]);
-  assert.equal(saved[path].text, 'New instructions');
-  assert.deepEqual(legacy, []);
 });
