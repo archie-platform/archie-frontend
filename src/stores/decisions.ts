@@ -1,9 +1,9 @@
 import { defineStore } from "pinia";
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 
 import type { AccessDecision, AccessDecisionsResponse } from "@/audit/decisions";
 import { errors } from "@/copy/errors";
-import { ApiError, api, describeError } from "@/lib/api";
+import { ApiError, api, describeError, type AccessVocabulary } from "@/lib/api";
 import { LIST_PAGE_SIZE_DENSE } from "@/lib/page-sizes";
 
 /** What narrows the list; an empty field matches everything. `since` and
@@ -29,6 +29,8 @@ export const useDecisionsStore = defineStore("decisions", () => {
   const more = ref(false);
   const loading = ref(false);
   const error = ref("");
+  const vocabulary = ref<AccessVocabulary | null>(null);
+  const policyTerms = computed(() => new Map((vocabulary.value?.policies ?? []).map((term) => [term.id, term])));
   // A response for filters or a page the operator has since replaced is dropped.
   let attempt = 0;
 
@@ -48,6 +50,7 @@ export const useDecisionsStore = defineStore("decisions", () => {
         offset: next ? decisions.value.length : 0,
       });
       if (mine !== attempt) return;
+      if (!vocabulary.value) void loadVocabulary();
       decisions.value = next ? [...decisions.value, ...(response.decisions ?? [])] : (response.decisions ?? []);
       more.value = response.more;
       error.value = "";
@@ -61,10 +64,23 @@ export const useDecisionsStore = defineStore("decisions", () => {
     }
   }
 
+  /** Labels are an enhancement: a failed vocabulary read falls back to raw ids. */
+  async function loadVocabulary(): Promise<void> {
+    try {
+      vocabulary.value = await api.accessVocabulary();
+    } catch {
+      vocabulary.value = null;
+    }
+  }
+
+  function policyTerm(id: string) {
+    return policyTerms.value.get(id);
+  }
+
   function clear(): void {
     Object.assign(filters, noFilters());
     void load();
   }
 
-  return { decisions, filters, more, loading, error, load, clear };
+  return { decisions, filters, more, loading, error, vocabulary, policyTerm, loadVocabulary, load, clear };
 });

@@ -31,6 +31,10 @@ import { decisionResource, type AccessDecision } from "@/audit/decisions";
 const store = useDecisionsStore();
 const { decisions, filters, more, loading, error } = storeToRefs(store);
 
+// Decider labels come from the access vocabulary; unknown ids show raw.
+const deciderLabel = (id: string): string => store.policyTerm(id)?.label ?? id;
+const deciderNote = (id: string): string => store.policyTerm(id)?.description ?? "";
+
 // The server reports whether older decisions match, not how many exist.
 const shown = computed(() =>
   more.value
@@ -107,8 +111,9 @@ onMounted(() => void store.load());
           <template #cell-level="{ row }"><Badge variant="idle">{{ row.level }}</Badge></template>
           <template #cell-policies="{ row }">
             <span v-if="!row.policies?.length" class="text-caption text-fg-muted">–</span>
-            <span v-else class="inline-flex min-w-0 flex-wrap items-center gap-1 font-mono text-caption text-fg-muted">
-              <span>{{ row.policies[0] }}</span>
+            <span v-else class="inline-flex min-w-0 flex-wrap items-center gap-1 text-caption">
+              <Badge variant="idle">{{ deciderLabel(row.policies[0].id) }}</Badge>
+              <span class="text-fg-muted">{{ row.policies[0].level }}</span>
               <Popover v-if="row.policies.length > 1">
                 <PopoverTrigger as-child>
                   <Button
@@ -120,8 +125,13 @@ onMounted(() => void store.load());
                     <Badge variant="idle">+{{ row.policies.length - 1 }}</Badge>
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent align="start" class="w-64 font-mono text-caption">
-                  <p v-for="policy in row.policies" :key="policy">{{ policy }}</p>
+                <PopoverContent align="start" class="w-72 text-caption">
+                  <div v-for="decider in row.policies" :key="`${decider.id}:${decider.level}`" class="mb-2 last:mb-0">
+                    <p class="font-medium">{{ deciderLabel(decider.id) }}</p>
+                    <p class="text-fg-muted">
+                      {{ decider.level }}<template v-if="deciderNote(decider.id)"> · {{ deciderNote(decider.id) }}</template>
+                    </p>
+                  </div>
                 </PopoverContent>
               </Popover>
             </span>

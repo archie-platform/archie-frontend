@@ -654,6 +654,7 @@ export const api = {
       signal: opts.signal,
     }),
   auditVocabulary: () => request<AuditVocabulary>("/api/audit/vocabulary"),
+  accessVocabulary: () => request<AccessVocabulary>("/api/access/vocabulary"),
   auditEvents: (params: QueryParams = {}) =>
     request<AuditEventsResponse>("/api/audit/events" + qs(params)),
   auditExportUrl: (params: QueryParams = {}) =>
@@ -864,6 +865,8 @@ export type ChatTool = components["schemas"]["ChatChatTool"];
 export type ChatTools = components["schemas"]["ChatChatToolsBody"];
 export type AuditCategoryActions = components["schemas"]["AuditCategoryActions"];
 export type AuditVocabulary = components["schemas"]["AuditVocabularyBody"];
+
+export type AccessVocabulary = components["schemas"]["GovernanceAccessVocabularyBody"];
 
 export interface AuditEvent {
   id: string;

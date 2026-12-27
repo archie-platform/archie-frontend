@@ -228,6 +228,9 @@ function mockedApiResponse(pathname, origin) {
   if (pathname === '/api/access/decisions') {
     return { status: 200, body: { decisions: [], more: false } };
   }
+  if (pathname === '/api/access/vocabulary') {
+    return { status: 200, body: { policies: [], roles: [] } };
+  }
   if (pathname === '/api/access/policies') {
     return { status: 200, body: { policies: [], version: 1 } };
   }

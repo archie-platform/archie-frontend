@@ -1,5 +1,11 @@
 /** Access decisions as the dashboard reads them from /api/access/decisions:
  * one recorded outcome, coalesced per minute into a count. */
+/** One policy that decided a request, with the level whose policy set evaluated it. */
+export interface AccessPolicyDecider {
+  id: string;
+  level: string;
+}
+
 export interface AccessDecision {
   principal: string;
   org: string;
@@ -8,7 +14,7 @@ export interface AccessDecision {
   resource: string;
   outcome: "allowed" | "denied";
   level: string;
-  policies: string[];
+  policies: AccessPolicyDecider[] | null;
   at: string;
   count: number;
 }
