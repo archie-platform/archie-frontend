@@ -25,7 +25,7 @@ const kind = computed(() => props.kind || (isSystem.value ? "system" : undefined
 // The member this page is already showing is not a link to the page it is on.
 const route = useRoute();
 const here = computed(
-  () => route.name === "org-members" && route.query.member === props.id,
+  () => route.name === "org-member" && String(route.params.id) === props.id,
 );
 
 const label = computed(() => recordName.value || member.value?.display_name || account.value?.display_name || (isSystem.value ? "System" : undefined) || props.id || props.fallback);
@@ -34,7 +34,7 @@ const label = computed(() => recordName.value || member.value?.display_name || a
 <template>
   <RouterLink
     v-if="id && kind === 'user' && scope && !here"
-    :to="{ name: 'org-members', query: { org: scope, member: id } }"
+    :to="{ name: 'org-member', params: { id: id ?? '' }, query: { org: scope } }"
     class="text-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
     @click.stop
   >{{ label }}</RouterLink>

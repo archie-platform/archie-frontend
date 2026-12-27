@@ -546,6 +546,10 @@ export const api = {
     request<T>(`/api/orgs/${encodeURIComponent(id)}/history`),
   orgMembers: <T = unknown>(id: string) =>
     request<T>(`/api/orgs/${encodeURIComponent(id)}/members`),
+  orgMemberDetail: (id: string, identity: string) =>
+    request<OrgMemberDetail>(
+      `/api/orgs/${encodeURIComponent(id)}/members/${encodeURIComponent(identity)}`,
+    ),
   orgMemberCandidates: <T = unknown>(id: string) =>
     request<T>(`/api/orgs/${encodeURIComponent(id)}/member-candidates`),
   addOrgMember: <T = unknown>(
@@ -867,6 +871,8 @@ export type AuditCategoryActions = components["schemas"]["AuditCategoryActions"]
 export type AuditVocabulary = components["schemas"]["AuditVocabularyBody"];
 
 export type AccessVocabulary = components["schemas"]["GovernanceAccessVocabularyBody"];
+
+export type OrgMemberDetail = components["schemas"]["GovernanceMemberDetail"];
 
 export interface AuditEvent {
   id: string;

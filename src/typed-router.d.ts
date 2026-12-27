@@ -180,6 +180,7 @@ declare module 'vue-router/auto-routes' {
       | 'org-approvals'
       | 'org-audit'
       | 'org-decisions'
+      | 'org-member'
       | 'org-members'
       | 'org-overview'
       | 'org-policies'
@@ -218,6 +219,13 @@ declare module 'vue-router/auto-routes' {
       '/org/members',
       Record<never, never>,
       Record<never, never>,
+      | never
+    >,
+    'org-member': RouteRecordInfo<
+      'org-member',
+      '/org/members/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
       | never
     >,
     'org-policies': RouteRecordInfo<
@@ -527,6 +535,7 @@ declare module 'vue-router/auto-routes' {
         | 'org-approvals'
         | 'org-audit'
         | 'org-decisions'
+        | 'org-member'
         | 'org-members'
         | 'org-overview'
         | 'org-policies'
@@ -568,13 +577,21 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/org/members.vue': {
+    'src/pages/org/members/index.vue': {
       routes:
         | 'org-members'
       views:
         | never
       pathParamNames:
         | never
+    }
+    'src/pages/org/members/[id].vue': {
+      routes:
+        | 'org-member'
+      views:
+        | never
+      pathParamNames:
+        | 'id'
     }
     'src/pages/org/policies.vue': {
       routes:
