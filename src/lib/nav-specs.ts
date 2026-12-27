@@ -59,7 +59,6 @@ export const settings: NavSpec = {
     {
       label: "Connections & channels",
       paths: [
-        "/settings/extensions",
         "/settings/extensions/marketplace",
         "/settings/extensions/packages",
         "/settings/credentials",
@@ -76,9 +75,8 @@ export const settings: NavSpec = {
  * names only addresses.
  */
 export const extensionPaths = [
-  "/settings/extensions",
-  "/settings/extensions/marketplace",
   "/settings/extensions/packages",
+  "/settings/extensions/marketplace",
 ] as const;
 
 /** Reached from elsewhere, and by Jump to, but not from a sidebar. */

@@ -16,6 +16,19 @@ export const redirects: RouteRecordRaw[] = [
     },
   },
   {
+    path: "/settings/extensions",
+    redirect: (to) => {
+      const query = { ...to.query };
+      delete query.tab;
+      const tab = typeof to.query.tab === "string" ? to.query.tab : "";
+      if (tab === "marketplace") return { path: "/settings/extensions/marketplace", query };
+      if (tab === "packages" || typeof to.query.kind === "string") {
+        return { path: "/settings/extensions/packages", query };
+      }
+      return { path: "/settings/extensions/packages", query: { ...query, kind: "installations" } };
+    },
+  },
+  {
     path: "/org/connections",
     name: "org-connections",
     redirect: "/settings/extensions",

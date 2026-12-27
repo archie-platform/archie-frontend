@@ -130,7 +130,7 @@ const guardColumns: DataTableColumn<Guard>[] = [
           variant="ghost"
           size="sm"
           @click.stop
-        ><RouterLink :to="{ path: '/settings/extensions', query: { tab: 'installations', configure: row.installation_id } }">Configure</RouterLink></Button>
+        ><RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'installations', configure: row.installation_id } }">Configure</RouterLink></Button>
         <MoreMenu v-if="canOverride(row)" :label="`${row.name} use`">
           <template v-for="scope in recordOf(row)?.overridden_by ?? []" :key="`restore-${scope}`">
             <DropdownMenuItem :disabled="overriding" @select="override(row, scope, false)">Use again {{ scope === 'org' ? 'for the organisation' : 'for me' }}</DropdownMenuItem>

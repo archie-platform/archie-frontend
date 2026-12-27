@@ -155,11 +155,6 @@
     "description": "Sealed credentials extensions and models use."
   },
   {
-    "path": "/settings/extensions",
-    "label": "Installed",
-    "description": "Extensions installed on this instance, their grants and settings."
-  },
-  {
     "path": "/settings/extensions/marketplace",
     "label": "Marketplace",
     "description": "Extensions the configured catalogue offers."

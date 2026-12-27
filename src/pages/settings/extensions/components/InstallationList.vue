@@ -4,7 +4,6 @@ import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { ChevronRight, Pencil, Plus, Settings2, Trash2 } from "@lucide/vue";
 
-import PageHeader from "@/base/PageHeader.vue";
 import LinkedChannels from "@/accounts/LinkedChannels.vue";
 import {
   AlertDialog,
@@ -35,30 +34,9 @@ import { stateTone } from "@/runs/state";
 import { grants, stage, useExtensionsStore } from "@/stores/extensions";
 import { useOrgStore } from "@/stores/org";
 import ExtensionSettingField from "@/settings/ExtensionSettingField.vue";
-import InstallationDialog from "./components/InstallationDialog.vue";
-import PackageVersionsDialog from "./components/PackageVersionsDialog.vue";
-import { stateText } from "./lib/state";
-
-definePage({
-  name: "settings-extensions",
-  beforeEnter: (to) => {
-    const { tab, ...query } = to.query;
-    if (tab === "packages") return { path: "/settings/extensions/packages", query, replace: true };
-    if (tab === "marketplace") return { path: "/settings/extensions/marketplace", query, replace: true };
-    if (tab === "installations") return { path: "/settings/extensions", query, replace: true };
-    if (!tab && typeof to.query.kind === "string" && to.query.kind) {
-      return { path: "/settings/extensions/packages", query, replace: true };
-    }
-    return true;
-  },
-  meta: {
-    navPath: "/settings",
-    settings: true,
-    label: "Installed",
-    description: "Extensions installed on this instance, their grants and settings.",
-    section: "extension_catalogue",
-  },
-});
+import InstallationDialog from "./InstallationDialog.vue";
+import PackageVersionsDialog from "./PackageVersionsDialog.vue";
+import { stateText } from "../lib/state";
 
 const route = useRoute();
 const store = useExtensionsStore();
@@ -177,7 +155,6 @@ const tones = {
 
 <template>
   <div>
-    <PageHeader title="Installed" />
     <ReadError v-if="store.installedError" :message="store.installedError" retry-label="Retry" @retry="store.loadInstalled" />
     <Section>
       <div class="mb-2 flex justify-end">

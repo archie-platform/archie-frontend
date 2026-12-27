@@ -291,13 +291,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    'settings-extensions': RouteRecordInfo<
-      'settings-extensions',
-      '/settings/extensions',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     'settings-extensions-marketplace': RouteRecordInfo<
       'settings-extensions-marketplace',
       '/settings/extensions/marketplace',
@@ -660,14 +653,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/settings/credentials.vue': {
       routes:
         | 'settings-credentials'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/settings/extensions/index.vue': {
-      routes:
-        | 'settings-extensions'
       views:
         | never
       pathParamNames:

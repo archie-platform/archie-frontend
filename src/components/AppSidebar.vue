@@ -42,17 +42,18 @@ function toggleSettings(): void {
   settingsOpen.value = !settingsOpen.value;
 }
 
-// Extensions is its own accordion in Configuration: Installed, Marketplace
-// and Packages, from the shared nav definition so the breadcrumb switcher
-// groups them the same way. Its label opens the first available child
-// (Installed), and the chevron opens the list.
+// Extensions is its own accordion in Configuration: Packages (whose
+// Installations tab holds the installation management) and Marketplace, from
+// the shared nav definition so the breadcrumb switcher groups them the same
+// way. Its label opens the first available child (Packages), and the chevron
+// opens the list.
 const EXTENSIONS_LABEL = "Extensions";
 const extensionChildren = computed(() => extensionsNav(props.hidden));
-const extensionTarget = computed(() => extensionChildren.value[0]?.path ?? "/settings/extensions");
+const extensionTarget = computed(() => extensionChildren.value[0]?.path ?? "/settings/extensions/packages");
 const settingsTop = computed(() => instanceNav(props.hidden));
 const extensionsOpen = ref(false);
 watch(inExtensions, (inside) => { if (inside) extensionsOpen.value = true; }, { immediate: true });
-// Opening Extensions lands on its first available page (Installed) when the
+// Opening Extensions lands on its first available page (Packages) when the
 // operator is elsewhere; inside the group it only folds the list.
 function toggleExtensions(): void {
   if (!open.value) {

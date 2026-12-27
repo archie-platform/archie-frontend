@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { useRead } from "@/lib/use-read";
+import InstallationList from "./components/InstallationList.vue";
 import PackageList from "./components/PackageList.vue";
 
 definePage({
@@ -37,7 +38,14 @@ watch(
   },
 );
 
-const active = computed(() => (kinds.data.value ?? []).find((kind) => kind.kind === activeKind.value) ?? kinds.data.value?.[0]);
+// The Installations tab is not a server kind; it hosts the installation
+// management that used to be its own page.
+const showInstallations = computed(() => activeKind.value === "installations");
+const active = computed(() =>
+  showInstallations.value
+    ? undefined
+    : (kinds.data.value ?? []).find((kind) => kind.kind === activeKind.value) ?? kinds.data.value?.[0],
+);
 
 // The open kind is in the address so a copied link reopens it.
 watch(active, (kind) => {
@@ -60,16 +68,18 @@ function selectKind(next: unknown): void {
       <Skeleton class="h-8 w-full" />
       <Skeleton class="h-8 w-full" />
     </div>
-    <template v-else-if="active">
-      <Tabs :model-value="active.kind" class="mb-4" @update:model-value="selectKind">
+    <template v-else-if="kinds.data.value">
+      <Tabs :model-value="showInstallations ? 'installations' : (active?.kind ?? '')" class="mb-4" @update:model-value="selectKind">
         <TabsList variant="line" class="w-full flex-wrap justify-start gap-y-2 group-data-horizontal/tabs:h-auto">
           <TabsTrigger v-for="kind in kinds.data.value" :key="kind.kind" :value="kind.kind" class="flex-none px-3">{{ kind.label }}</TabsTrigger>
+          <TabsTrigger value="installations" class="flex-none px-3">Installations</TabsTrigger>
         </TabsList>
       </Tabs>
-      <PackageList :kind="active.kind" :contract="active.contract" :noun="active.singular" />
+      <InstallationList v-if="showInstallations" />
+      <PackageList v-else-if="active" :kind="active.kind" :contract="active.contract" :noun="active.singular" />
+      <Empty v-else>
+        <EmptyHeader><EmptyTitle>No package kinds</EmptyTitle></EmptyHeader>
+      </Empty>
     </template>
-    <Empty v-else>
-      <EmptyHeader><EmptyTitle>No package kinds</EmptyTitle></EmptyHeader>
-    </Empty>
   </div>
 </template>

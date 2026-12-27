@@ -88,7 +88,7 @@ const settingsEntries = computed(() => {
           v-if="guard && !guard.built_in && guard.installation_id"
           as-child
           size="sm"
-        ><RouterLink :to="{ path: '/settings/extensions', query: { tab: 'installations', configure: guard.installation_id } }">Configure</RouterLink></Button>
+        ><RouterLink :to="{ path: '/settings/extensions/packages', query: { kind: 'installations', configure: guard.installation_id } }">Configure</RouterLink></Button>
       </template>
     </PageHeader>
 
