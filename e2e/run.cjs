@@ -368,6 +368,26 @@ function mockedApiResponse(pathname, origin) {
   ) {
     return { status: 200, body: [] };
   }
+  // Unknown detail ids read as a real server's 404, so detail pages render
+  // their not-found states instead of crashing on an empty 200 shape.
+  if (/^\/api\/runs\/[^/]+$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Run not found in mocked mode' } };
+  }
+  if (/^\/api\/proposals\/[^/]+$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Proposal not found in mocked mode' } };
+  }
+  if (/^\/api\/workflows\/[^/]+$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Workflow not found in mocked mode' } };
+  }
+  if (/^\/api\/workflows\/[^/]+\/draft$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Workflow draft not found in mocked mode' } };
+  }
+  if (/^\/api\/alerts\/[^/]+$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Alert not found in mocked mode' } };
+  }
+  if (/^\/api\/action-types\/[^/]+$/.test(pathname)) {
+    return { status: 404, body: { detail: 'Action type not found in mocked mode' } };
+  }
   return { status: 200, body: {} };
 }
 
